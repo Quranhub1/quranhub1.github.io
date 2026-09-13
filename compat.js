@@ -65,10 +65,11 @@
 
         function playUrl(url) {
             if (!stillCurrent() || !url) return;
-            if (activeObjectUrl) {
+            if (activeObjectUrl && activeObjectUrl !== url) {
                 try { URL.revokeObjectURL(activeObjectUrl); } catch (e) {}
                 activeObjectUrl = null;
             }
+            if (url.indexOf('blob:') === 0) activeObjectUrl = url;
             if (typeof window.loadAndPlay === 'function') window.loadAndPlay(url, fallback);
         }
 
@@ -76,8 +77,7 @@
             window.getAudioBlob(key).then(function (blob) {
                 if (!stillCurrent()) return;
                 if (blob) {
-                    activeObjectUrl = URL.createObjectURL(blob);
-                    playUrl(activeObjectUrl);
+                    playUrl(URL.createObjectURL(blob));
                     return;
                 }
                 return fetch(AUDIO_API_COMPAT + '/' + reciterId + '/' + number + '?language=en')
