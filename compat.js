@@ -9,10 +9,11 @@
     var preserveTime = null;
     var preservePaused = false;
     var playGeneration = 0;
+    var activeObjectUrl = null;
+    var AUDIO_API_COMPAT = 'https://api.quran.com/api/v4/chapter_recitations';
 
     function byId(id) { return document.getElementById(id); }
 
-    /* Reciter changes keep the exact listening position instead of restarting. */
     window.changeReciter = function (id) {
         var player = byId('audioPlayer');
         preserveTime = player && isFinite(player.currentTime) ? player.currentTime : 0;
@@ -21,7 +22,6 @@
         if (typeof originalChangeReciter === 'function') originalChangeReciter(id);
     };
 
-    /* Consume the saved position only for the reciter-switch navigation. */
     window.playSurah = function (number, name, startTime) {
         var time = startTime;
         if (preserveTime !== null && (typeof startTime !== 'number' || startTime === 0)) {
@@ -44,19 +44,12 @@
         }
     };
 
-    /*
-     * Make stale API responses harmless. The original app can have two fetches
-     * in flight when a user taps Surah/reciter buttons quickly. Only the most
-     * recent request is allowed to attach audio to the player.
-     */
     window.loadReciterAudio = function (reciterId, number, name) {
         var myGeneration = playGeneration;
         var key = reciterId + ':' + number;
-        var select = byId('reciterSelect');
-        if (select && select.value) reciterId = parseInt(select.value, 10) || reciterId;
-        key = reciterId + ':' + number;
 
         function stillCurrent() { return myGeneration === playGeneration; }
+
         function fallback() {
             if (!stillCurrent()) return;
             var padded = String(number);
@@ -72,6 +65,10 @@
 
         function playUrl(url) {
             if (!stillCurrent() || !url) return;
+            if (activeObjectUrl) {
+                try { URL.revokeObjectURL(activeObjectUrl); } catch (e) {}
+                activeObjectUrl = null;
+            }
             if (typeof window.loadAndPlay === 'function') window.loadAndPlay(url, fallback);
         }
 
@@ -79,11 +76,11 @@
             window.getAudioBlob(key).then(function (blob) {
                 if (!stillCurrent()) return;
                 if (blob) {
-                    var objectUrl = URL.createObjectURL(blob);
-                    playUrl(objectUrl);
+                    activeObjectUrl = URL.createObjectURL(blob);
+                    playUrl(activeObjectUrl);
                     return;
                 }
-                return fetch(window.AUDIO_API + '/' + reciterId + '/' + number + '?language=en')
+                return fetch(AUDIO_API_COMPAT + '/' + reciterId + '/' + number + '?language=en')
                     .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
                     .then(function (data) {
                         if (!stillCurrent()) return;
@@ -97,7 +94,7 @@
                     .catch(function () { fallback(); });
             }).catch(function () { if (stillCurrent()) fallback(); });
         } else {
-            fetch(window.AUDIO_API + '/' + reciterId + '/' + number + '?language=en')
+            fetch(AUDIO_API_COMPAT + '/' + reciterId + '/' + number + '?language=en')
                 .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
                 .then(function (data) {
                     if (!stillCurrent()) return;
@@ -108,7 +105,6 @@
         }
     };
 
-    /* Persist volume and speed across launches. */
     var savedVolume = null;
     try { savedVolume = parseFloat(localStorage.getItem('quranhub_volume')); } catch (e) {}
     var player = byId('audioPlayer');
@@ -122,24 +118,29 @@
     var storedSpeed = null;
     try { storedSpeed = parseFloat(localStorage.getItem('quranhub_speed')); } catch (e) {}
     if (player && isFinite(storedSpeed) && storedSpeed > 0) {
-        window.playbackSpeed = storedSpeed;
         player.playbackRate = storedSpeed;
         var speedBtn = byId('speedBtn');
         if (speedBtn) speedBtn.textContent = storedSpeed + 'x';
     }
     window.toggleSpeed = function () {
         if (typeof originalToggleSpeed === 'function') originalToggleSpeed();
-        try { localStorage.setItem('quranhub_speed', String(window.playbackSpeed || 1)); } catch (e) {}
+        try {
+            var btn = byId('speedBtn');
+            localStorage.setItem('quranhub_speed', btn ? btn.textContent.replace('x', '') : '1');
+        } catch (e) {}
     };
 
     window.closeAudioPlayer = function () {
         playGeneration++;
         preserveTime = null;
         preservePaused = false;
+        if (activeObjectUrl) {
+            try { URL.revokeObjectURL(activeObjectUrl); } catch (e) {}
+            activeObjectUrl = null;
+        }
         if (typeof originalCloseAudioPlayer === 'function') originalCloseAudioPlayer();
     };
 
-    /* Touch-friendly layout without changing the desktop experience. */
     var style = document.createElement('style');
     style.textContent = '@media (max-width:600px){' +
         '.audio-player-controls{gap:8px;flex-wrap:wrap;justify-content:center;}' +
