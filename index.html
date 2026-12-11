@@ -12,11 +12,11 @@
     <meta name="language" content="English">
     <meta name="revisit-after" content="7 days">
     <meta name="theme-color" content="#1a472a">
-    <link rel="manifest" href="/manifest.json">
+    <link rel="manifest" href="./manifest.json">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="application-name" content="QuranHub">
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="QuranHub">
@@ -61,12 +61,12 @@
     }
     </script>
     
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9651439714273887" crossorigin="anonymous"></script>
     
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    
+    
+    
+    
     
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -209,7 +209,7 @@
         .search-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 30px rgba(212,168,83,0.2); }
         .search-icon { position: absolute; left: 1.5rem; top: 50%; transform: translateY(-50%); color: var(--text-secondary); font-size: 1.2rem; }
         
-        .ad-container { margin: 25px 0; text-align: center; }
+        .ad-container { display:none !important; }
         .ad-banner {
             background: linear-gradient(135deg, #1a3a2a 0%, #0d1f15 100%);
             border: 1px solid var(--border-color); border-radius: 12px; padding: 15px;
@@ -388,7 +388,7 @@
 <body>
     <header>
         <div class="header-content">
-            <div class="logo"><img class="logo-icon" src="/icon-192.png" alt="QuranHub logo" width="50" height="50"><span class="logo-text">QuranHub</span></div>
+            <div class="logo"><img class="logo-icon" src="./icon.svg" alt="QuranHub logo" width="50" height="50"><span class="logo-text">QuranHub</span></div>
             <nav>
                 <a href="#home">Home</a>
                 <a href="#surahs">All Surahs</a>
@@ -797,7 +797,6 @@
             document.getElementById('modalTitle').textContent = title; 
             document.getElementById('modalBody').innerHTML = content; 
             document.getElementById('modalOverlay').classList.add('active'); 
-            try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (error) { console.warn('Ad initialization skipped:', error); }
         }
         function closeModal() { document.getElementById('modalOverlay').classList.remove('active'); }
         document.getElementById('modalOverlay').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
@@ -2233,7 +2232,6 @@
             loadBookmarks();
             loadResume();
             loadDailyHadith();
-            try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (error) { console.warn('Ad initialization skipped:', error); }
 
             const installPromptEl = document.getElementById('installPrompt');
             const installBtn = document.getElementById('installBtn');
@@ -2247,7 +2245,7 @@
     </script>
     <script>
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js').catch((err) => console.error('SW registration failed:', err));
+        navigator.serviceWorker.register('./sw.js').catch((err) => console.error('SW registration failed:', err));
       }
 
       (function(){
