@@ -2,6 +2,8 @@ const CACHE_VERSION = 'v15';
 const CACHE_NAME = 'quranhub-shell-' + CACHE_VERSION;
 const DATA_CACHE = 'quranhub-data-' + CACHE_VERSION;
 const AUDIO_CACHE = 'quranhub-audio-' + CACHE_VERSION;
+const LEGACY_DATA_CACHE = 'quranhub-data-v14';
+const LEGACY_AUDIO_CACHE = 'quranhub-audio-v14';
 
 function appPath(path) {
   return new URL(path, self.registration.scope).pathname;
@@ -23,7 +25,7 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  const whitelist = [CACHE_NAME, DATA_CACHE, AUDIO_CACHE];
+  const whitelist = [CACHE_NAME, DATA_CACHE, AUDIO_CACHE, LEGACY_DATA_CACHE, LEGACY_AUDIO_CACHE];
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(keys.filter((key) => !whitelist.includes(key)).map((key) => caches.delete(key)))
@@ -33,8 +35,11 @@ self.addEventListener('activate', (event) => {
 
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
-  const cached = await cache.match(request);
-  if (cached) return cached;
+  const cached = await caches.match(request);
+  if (cached) {
+    if (cacheName !== CACHE_NAME) await cache.put(request, cached.clone());
+    return cached;
+  }
   const response = await fetch(request);
   if (response && response.ok) await cache.put(request, response.clone());
   return response;
@@ -47,8 +52,11 @@ async function networkFirst(request, cacheName) {
     if (response && response.ok) await cache.put(request, response.clone());
     return response;
   } catch (error) {
-    const cached = await cache.match(request);
-    if (cached) return cached;
+    const cached = await caches.match(request);
+    if (cached) {
+      await cache.put(request, cached.clone());
+      return cached;
+    }
     throw error;
   }
 }
