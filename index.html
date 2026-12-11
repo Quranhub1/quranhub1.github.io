@@ -1097,7 +1097,8 @@
                 });
                 target.innerHTML = html + '</div><p style="margin-top:12px;font-size:.8rem;color:var(--text-secondary);">Source: ' +
                     escapeHtml(selected.author) + ' · ' + escapeHtml(selected.source) + ' · version ' + escapeHtml(selected.version) +
-                    ' · <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a></p>';
+                    ' · <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a></p>' +
+                    '<details style="margin-top:8px;font-size:.8rem;"><summary>Original edition information</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;">' + escapeHtml(selected.transcript || '') + '</pre></details>';
             } catch (error) {
                 console.error('Offline translation load failed:', error);
                 target.innerHTML = '<p>The bundled translation could not be opened. Reinstall the latest verified QuranHub build.</p>';
@@ -1129,7 +1130,8 @@
                 });
                 target.innerHTML = html + '</div><p style="margin-top:12px;font-size:.8rem;color:var(--text-secondary);">Source: ' +
                     escapeHtml(selected.author) + ' · ' + escapeHtml(selected.source) + ' · version ' + escapeHtml(selected.version) +
-                    ' · <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a></p>';
+                    ' · <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a></p>' +
+                    '<details style="margin-top:8px;font-size:.8rem;"><summary>Original edition information</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;">' + escapeHtml(selected.transcript || '') + '</pre></details>';
             } catch (error) {
                 console.error('Offline tafsir load failed:', error);
                 target.innerHTML = '<p>The bundled tafsir could not be opened. Reinstall the latest verified QuranHub build.</p>';
@@ -1235,7 +1237,7 @@
                     let html = '';
                     verses.forEach(v => {
                         const vn = v.verse_key ? v.verse_key.split(':')[1] : v.verse_number;
-                        const txt = (v.text_uthmani || '').trim();
+                        const txt = v.text_uthmani || '';
                         html += `<span class="vis-ayah" data-vkey="${v.verse_key || (number + ':' + vn)}" onclick="playVerse(${number}, ${vn})" title="Tap to play this verse"><span class="ayah-num" style="font-size:0.6em;vertical-align:super;color:var(--accent);margin-left:2px;">${vn}</span> ${txt}</span> `;
                     });
                     loader.innerHTML = '<div style="max-width:1000px;margin:0 auto;text-align:right;line-height:2.4;font-size:2rem;font-weight:normal;font-family:var(--arabic-font);">' + html + '</div>' +
