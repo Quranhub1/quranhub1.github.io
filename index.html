@@ -1146,6 +1146,9 @@
                 '<section style="padding:12px;border:1px solid var(--border-color);border-radius:9px;"><strong>Tafsir</strong><p>7 bundled editions · QuranEnc.com</p><button class="action-btn tafsir" onclick="closeModal();viewTafsir(1, \'Al-Fatihah\')">Browse tafsir</button></section>' +
                 '<section style="padding:12px;border:1px solid var(--border-color);border-radius:9px;"><strong>Hadith Encyclopedia</strong><p>2,328 Arabic and English narrations · 452 topic categories · HadeethEnc.com</p><button class="action-btn hadith" onclick="closeModal();viewHadith(1, \'Al-Fatihah\')">Browse hadith</button></section>' +
                 '<section style="padding:12px;border:1px solid var(--border-color);border-radius:9px;"><strong>Seerah & History</strong><p>Offline narrations from the HadeethEnc Seerah and History topic; not a complete chronological biography.</p><button class="action-btn seerah" onclick="closeModal();viewSeerah(1, \'Al-Fatihah\')">Browse Seerah reports</button></section>' +
+                '<section style="padding:12px;border:1px solid var(--border-color);border-radius:9px;"><strong>Fiqh & worship topics</strong><p>Hadith-based topics covering prayer, fasting, Hajj, Zakat and jurisprudence.</p><button class="action-btn hadith" onclick="closeModal();showOfflineHadithLibrary(\'4\', \'Fiqh and Jurisprudence\')">Browse Fiqh topics</button></section>' +
+                '<section style="padding:12px;border:1px solid var(--border-color);border-radius:9px;"><strong>Dua & Adhkar</strong><p>121 narrations on supplications and remembrance, including morning/evening dhikr.</p><button class="action-btn hadith" onclick="closeModal();showOfflineHadithLibrary(\'268\', \'Supplications and Remembrance\')">Browse Dua & Adhkar topics</button></section>' +
+                '<section style="padding:12px;border:1px solid var(--border-color);border-radius:9px;"><strong>Prayer, fasting & pilgrimage</strong><p>Offline Hadith topics for salah, fasting, Hajj and Umrah.</p><button class="action-btn hadith" onclick="closeModal();showOfflineHadithLibrary(\'134\', \'Prayer and Worship\')">Browse prayer topics</button></section>' +
                 '<section style="padding:12px;border:1px solid var(--border-color);border-radius:9px;"><strong>Reciter audio</strong><p>Download on demand and keep it on this device for future offline playback.</p><button class="action-btn audio" onclick="showAudioLibrary()">Manage audio downloads</button></section>' +
                 '</div><p style="margin-top:14px;font-size:.82rem;color:var(--text-secondary);">Full canonical hadith collections, complete Seerah books, dedicated fiqh manuals, dua/adhkar and prayer guides are not yet bundled.</p>';
             showModal('QuranHub Offline Library', content);
@@ -1203,7 +1206,10 @@
             showModal(modalTitle || 'Hadith Encyclopedia · 2,328 narrations', '<p>Opening the offline Hadith Encyclopedia…</p>');
             loadOfflineHadithLibrary().then(library => {
                 const roots = library.categories.filter(category => category.parent == null);
-                const options = ['<option value="">All topics</option>'].concat(roots.map(category =>
+                const selectedCategory = activeHadithCategoryId ? library.categoryById[activeHadithCategoryId] : null;
+                const availableCategories = selectedCategory && !roots.some(category => String(category.id) === activeHadithCategoryId) ?
+                    [selectedCategory].concat(roots) : roots;
+                const options = ['<option value="">All topics</option>'].concat(availableCategories.map(category =>
                     '<option value="' + escapeHtml(category.id) + '"' + (String(category.id) === activeHadithCategoryId ? ' selected' : '') + '>' +
                     escapeHtml(category.labels.en) + ' · ' + escapeHtml(category.labels.ar) + '</option>'
                 )).join('');
