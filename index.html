@@ -70,6 +70,25 @@
     
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
+        /* Small local icon fallback: the app must remain legible without a CDN font. */
+        .fas, .far, .fab { font-family: Arial, sans-serif; font-style: normal; font-weight: 700; display: inline-block; line-height: 1; }
+        .fa-moon::before { content: "☾"; } .fa-download::before { content: "↓"; }
+        .fa-plus-circle::before { content: "⊕"; } .fa-book::before, .fa-file-alt::before { content: "▤"; }
+        .fa-list::before { content: "☷"; } .fa-city::before { content: "▥"; }
+        .fa-search::before { content: "⌕"; } .fa-bookmark::before { content: "◆"; }
+        .fa-music::before { content: "♫"; } .fa-step-backward::before { content: "◀"; }
+        .fa-play::before, .fa-play-circle::before { content: "▶"; } .fa-step-forward::before { content: "▶"; }
+        .fa-shuffle::before { content: "⤨"; } .fa-repeat::before { content: "↻"; }
+        .fa-volume-up::before { content: "◖))"; } .fa-volume-mute::before { content: "◖×"; }
+        .fa-times::before { content: "×"; } .fa-heart::before { content: "♥"; }
+        .fa-book-open::before, .fa-book-quran::before { content: "▣"; }
+        .fa-file-pdf::before { content: "PDF"; font-size: .7em; } .fa-headphones::before { content: "♫"; }
+        .fa-star-and-crescent::before { content: "☪"; } .fa-language::before { content: "文"; }
+        .fa-info-circle::before { content: "ⓘ"; } .fa-share::before { content: "↗"; }
+        .fa-sun::before { content: "☀"; } .fa-pause::before { content: "Ⅱ"; }
+        .fa-spinner::before { content: "◌"; } .fa-exclamation-circle::before { content: "⚠"; }
+        .fa-spin { animation: qh-icon-spin 1s linear infinite; }
+        @keyframes qh-icon-spin { to { transform: rotate(360deg); } }
         :root {
             --primary: #1a472a; --secondary: #2d5a3d; --accent: #d4a853;
             --background: #0f1f15; --card-bg: #1a2e22; --card-hover: #233d2f;
