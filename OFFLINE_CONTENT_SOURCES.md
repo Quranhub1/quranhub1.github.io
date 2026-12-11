@@ -24,6 +24,17 @@ This document records the third-party text resources included by the Android APK
 - Conditions: preserve the original content without additions, deletions, or changes; credit QuranEnc.com and the translator/publisher; keep version and transcript information; update the content when the source issues a newer version; and do not place inappropriate advertising next to Quran meanings.
 - The repository's code licence does not relicense any third-party content.
 
+## Hadith Encyclopedia and Seerah topic
+
+- Source: HadeethEnc.com (Hadith Encyclopedia), prepared under the supervision of the Dawah and Guidance Association and the Association for Serving Islamic Content in Languages.
+- Publisher site: https://hadeethenc.com/
+- Reuse policy: the source permits reuse provided that the original content is not modified, added to, or deleted from, and HadeethEnc.com is clearly credited wherever its content is displayed.
+- Upstream corpus provenance and source conditions: https://github.com/TheAbubakrAbu/Hadith-JSON-Engine/blob/main/CREDITS.md and https://github.com/TheAbubakrAbu/Hadith-JSON-Engine/blob/main/docs/05-hadeethenc.md
+- The Android build pins the original narration and category files by their Git blob hashes, validates 2,328 unique narrations and 452 categories, checks every category reference, and copies both JSON files byte-for-byte.
+- The corpus contains Arabic and English narration text, explanations, benefits, grades, attributions, and references. The app displays the HadeethEnc source credit alongside every result/detail view.
+- The Seerah & History root topic is included as a curated set of narrations; it is not a complete chronological Seerah book.
+- This is an encyclopedia corpus, not a full offline copy of all canonical hadith collections. QuranHub does not claim ownership of the underlying content.
+
 ## Reciter audio
 
 - Reciter audio is not prepackaged. The user chooses and downloads recordings in the app.
@@ -31,6 +42,6 @@ This document records the third-party text resources included by the Android APK
 
 ## Not yet bundled
 
-Hadith collections, a full scholarly Seerah, fiqh manuals, dua/adhkar, prayer guides, and other Islamic reference libraries are not yet included as complete offline datasets. Each requires its own verified source, exact edition/version metadata, redistribution permission, attribution, and integrity checks. The current Hadith screen still depends on its existing network API; the Seerah screen is a short in-app overview, not a full biography.
+Complete canonical hadith collections, a full scholarly Seerah book, fiqh manuals, dua/adhkar, prayer guides, and other Islamic reference libraries are not yet included as complete offline datasets. The bundled HadeethEnc encyclopedia is a curated 2,328-narration reference corpus, not a replacement for the complete canonical collections. Each additional dataset requires its own verified source, exact edition/version metadata, redistribution permission, attribution, and integrity checks.
 
 Do not remove or weaken source notices, integrity checks, or update obligations when changing the offline-content pipeline.
