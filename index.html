@@ -412,7 +412,7 @@
                 <a href="#home">Home</a>
                 <a href="#surahs">All Surahs</a>
                 <a href="#savedSection" onclick="showSaved(event)">Saved</a>
-                <a href="#" onclick="showAudioLibrary();return false;">Audio Downloads</a>
+                <a href="#" onclick="showOfflineLibraryOverview();return false;">Offline Library</a>\n                <a href="#" onclick="showAudioLibrary();return false;">Audio Downloads</a>
                 <a href="#about">About</a>
                 <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
                     <i class="fas fa-moon" id="themeIcon"></i>
@@ -1136,6 +1136,19 @@
                 console.error('Offline tafsir load failed:', error);
                 target.innerHTML = '<p>The bundled tafsir could not be opened. Reinstall the latest verified QuranHub build.</p>';
             }
+        }
+
+        function showOfflineLibraryOverview() {
+            const content = '<p style="color:var(--text-secondary);margin-bottom:16px;">These learning resources are included in the Android installation and are available without an internet connection. Reciter audio is stored separately when you choose to download it.</p>' +
+                '<div style="display:grid;gap:10px;">' +
+                '<section style="padding:12px;border:1px solid var(--border-color);border-radius:9px;"><strong>Quran text</strong><p>6,236 Arabic verses · Tanzil Uthmani 1.1</p><button class="action-btn translation" onclick="closeModal();viewVisualQuran(1)">Open Quran reader</button></section>' +
+                '<section style="padding:12px;border:1px solid var(--border-color);border-radius:9px;"><strong>Translations</strong><p>25 editions across 19 languages · QuranEnc.com</p><button class="action-btn translation" onclick="closeModal();viewTranslation(1, \'Al-Fatihah\')">Browse translations</button></section>' +
+                '<section style="padding:12px;border:1px solid var(--border-color);border-radius:9px;"><strong>Tafsir</strong><p>7 bundled editions · QuranEnc.com</p><button class="action-btn tafsir" onclick="closeModal();viewTafsir(1, \'Al-Fatihah\')">Browse tafsir</button></section>' +
+                '<section style="padding:12px;border:1px solid var(--border-color);border-radius:9px;"><strong>Hadith Encyclopedia</strong><p>2,328 Arabic and English narrations · 452 topic categories · HadeethEnc.com</p><button class="action-btn hadith" onclick="closeModal();viewHadith(1, \'Al-Fatihah\')">Browse hadith</button></section>' +
+                '<section style="padding:12px;border:1px solid var(--border-color);border-radius:9px;"><strong>Seerah & History</strong><p>Offline narrations from the HadeethEnc Seerah and History topic; not a complete chronological biography.</p><button class="action-btn seerah" onclick="closeModal();viewSeerah(1, \'Al-Fatihah\')">Browse Seerah reports</button></section>' +
+                '<section style="padding:12px;border:1px solid var(--border-color);border-radius:9px;"><strong>Reciter audio</strong><p>Download on demand and keep it on this device for future offline playback.</p><button class="action-btn audio" onclick="showAudioLibrary()">Manage audio downloads</button></section>' +
+                '</div><p style="margin-top:14px;font-size:.82rem;color:var(--text-secondary);">Full canonical hadith collections, complete Seerah books, dedicated fiqh manuals, dua/adhkar and prayer guides are not yet bundled.</p>';
+            showModal('QuranHub Offline Library', content);
         }
 
         // HadeethEnc's Arabic + English encyclopedia corpus is bundled in the APK.
