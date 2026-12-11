@@ -1451,6 +1451,12 @@
                 const blob = await response.blob();
                 if (!blob || !blob.size) throw new Error('Fallback audio is empty');
                 if (token !== audioLoadToken) return;
+                try {
+                    await saveAudioBlob(currentReciterId + ':' + number, blob);
+                } catch (saveError) {
+                    console.warn('Fallback audio could not be saved for future playback:', saveError);
+                }
+                if (token !== audioLoadToken) return;
                 if (currentObjectUrl) { try { URL.revokeObjectURL(currentObjectUrl); } catch (e) {} }
                 currentObjectUrl = URL.createObjectURL(blob);
                 document.getElementById('audioPlayerSubtitle').textContent = 'Al-Sudais (complete Surah)';
@@ -1494,28 +1500,51 @@
         const AUDIO_DB_NAME = 'quranhub_audio';
         const AUDIO_STORE_NAME = 'files';
         let _audioDb = null;
+        let _audioPersistenceRequested = false;
+        async function requestAudioStoragePersistence() {
+            if (_audioPersistenceRequested) return;
+            _audioPersistenceRequested = true;
+            try {
+                if (navigator.storage && navigator.storage.persist) {
+                    await navigator.storage.persist();
+                }
+            } catch (e) {
+                console.warn('Persistent audio storage permission was not granted:', e);
+            }
+        }
         function openAudioDB() {
             return new Promise((resolve, reject) => {
                 if (_audioDb) return resolve(_audioDb);
+                if (!window.indexedDB) return reject(new Error('IndexedDB is unavailable'));
                 const req = indexedDB.open(AUDIO_DB_NAME, 1);
                 req.onupgradeneeded = (e) => {
                     const db = e.target.result;
                     if (!db.objectStoreNames.contains(AUDIO_STORE_NAME)) db.createObjectStore(AUDIO_STORE_NAME);
                 };
-                req.onsuccess = () => { _audioDb = req.result; resolve(_audioDb); };
-                req.onerror = () => reject(req.error);
+                req.onsuccess = async () => {
+                    _audioDb = req.result;
+                    _audioDb.onversionchange = () => { _audioDb.close(); _audioDb = null; };
+                    await requestAudioStoragePersistence();
+                    resolve(_audioDb);
+                };
+                req.onerror = () => reject(req.error || new Error('Could not open audio storage'));
             });
         }
         async function saveAudioBlob(key, blob) {
-            try {
-                const db = await openAudioDB();
-                await new Promise((resolve, reject) => {
-                    const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
-                    tx.objectStore(AUDIO_STORE_NAME).put(blob, key);
-                    tx.oncomplete = () => resolve();
-                    tx.onerror = () => reject(tx.error);
-                });
-            } catch (e) { /* storage unavailable; ignore */ }
+            if (!blob || !blob.size) throw new Error('Cannot save an empty audio file');
+            const db = await openAudioDB();
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+                tx.objectStore(AUDIO_STORE_NAME).put(blob, key);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error || new Error('Audio save failed'));
+                tx.onabort = () => reject(tx.error || new Error('Audio save was interrupted'));
+            });
+            const saved = await getAudioBlob(key);
+            if (!saved || saved.size !== blob.size) {
+                throw new Error('Audio file could not be verified in device storage');
+            }
+            return true;
         }
         async function getAudioBlob(key) {
             try {
@@ -1652,6 +1681,7 @@
         }
 
         function closeAudioPlayer() {
+            audioLoadToken++;
             saveLast();
             audioPlayer.pause();
             audioPlayer.src = '';
@@ -1879,15 +1909,18 @@
             }
             try {
                 const resp = await fetch(url);
+                if (!resp.ok) throw new Error('Audio download failed: ' + resp.status);
                 const blob = await resp.blob();
+                if (!blob || !blob.size) throw new Error('Downloaded audio file is empty');
                 const key = currentReciterId + ':' + number;
                 await saveAudioBlob(key, blob);
                 try { await fetch(`${TRANSLATION_API}/${number}?per_page=300&fields=text_uthmani`); } catch (e) {}
                 setCardDownloadState(number, 'saved');
-                showToast(`Surah ${name} saved on this device`);
+                showToast(`Surah ${name} downloaded and verified on this device`);
             } catch (e) {
+                console.warn('Surah download/storage failed:', e);
                 setCardDownloadState(number, 'error');
-                showToast(`Could not download Surah ${name}`);
+                showToast(`Surah ${name} could not be saved. Check device storage and try again.`);
             }
         }
 
