@@ -1,0 +1,80 @@
+# QuranHub
+
+QuranHub is a Quran resources website and installable web app, with an Android application wrapper for devices running Android 7.0 (API 24) and newer.
+
+**Website:** https://quranhub1.github.io/
+
+## Features
+
+- Access QuranHub through the website or the Android app.
+- Progressive Web App (PWA) support for compatible browsers.
+- Android app built with a native Android WebView that loads the QuranHub website.
+- JavaScript and DOM storage enabled in the Android WebView.
+- Links to external HTTPS websites open in the device browser.
+- Android back navigation returns to the previous page in the app.
+
+## Android compatibility
+
+- **Minimum Android version:** Android 7.0 (Nougat), API 24.
+- **Application ID:** `com.quranhub.app`
+- **Current version:** `1.0.0`
+
+The Android app displays the live website, so an internet connection is required. This first Android version is a WebView-based app, not a fully offline native Quran application. Compatibility should be tested on physical devices, including the Android versions targeted for release.
+
+## Get the Android APK
+
+GitHub Actions builds a debug APK when changes are pushed to the Android project or when the workflow is run manually.
+
+1. Open [Android APK workflow](https://github.com/Quranhub1/quranhub1.github.io/actions/workflows/android-apk.yml).
+2. Select the latest successful workflow run.
+3. Find the **Artifacts** section near the bottom of the run page.
+4. Download **QuranHub-Android-7-plus** and extract the APK.
+5. Transfer the APK to the Android device and install it. You may need to allow installation from the source used to open the APK.
+
+The workflow currently produces a **debug-signed APK for testing and sideloading**. It is not a Play Store release build.
+
+## Build locally
+
+Open the `android/` directory in Android Studio and allow Gradle to sync. Alternatively, with JDK 17 and Gradle 8.9 available, run from the repository root:
+
+```bash
+gradle -p android assembleDebug
+```
+
+The debug APK is generated at:
+
+```
+android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+## Project structure
+
+```
+.
+├── .github/
+│   └── workflows/
+│       └── android-apk.yml
+├── android/
+│   ├── app/
+│   │   ├── build.gradle
+│   │   └── src/main/
+│   │       ├── AndroidManifest.xml
+│   │       └── java/com/quranhub/app/MainActivity.java
+│   ├── build.gradle
+│   ├── gradle.properties
+│   └── settings.gradle
+├── index.html
+├── manifest.json
+└── sw.js
+```
+
+## Notes for contributors
+
+- Keep the website's PWA manifest and service worker in sync with any changes to the site.
+- Increment the service worker cache version when cached assets change.
+- Test website changes in a browser and test Android changes on real devices.
+- Do not commit signing keys, passwords, or other secrets to the repository.
+
+## License
+
+No license is specified in this repository yet. Unless a license is added, the source remains subject to the default copyright rules; permission to reuse or redistribute it should not be assumed.
