@@ -1500,119 +1500,42 @@
             return explanations.join(' ');
         }
 
-        function viewHadith(number, name) {
-            const surah = surahs[number - 1];
-            const safeName = name.replace(/'/g, "\\'");
-            const content = `
-                <div class="arabic-text" style="text-align:center;margin-bottom:20px;">${surah.nameArabic}</div>
-                <p style="color:var(--text-secondary);margin-bottom:10px;"><strong>Surah ${name}</strong> - Hadith search results</p>
-                <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:20px;">Results match the Surah name in the collection search; they are not necessarily narrations specifically about this Surah.</p>
-                <div style="display:flex;gap:12px;justify-content:center;margin-bottom:16px;">
-                    <button class="action-btn audio" onclick="playSurah(${number}, '${safeName}')" title="Play Recitation"><i class="fas fa-play-circle"></i>Play Recitation</button>
-                </div>
-                <div id="hadithContent" style="padding:15px;background:rgba(90,45,90,0.2);border-radius:8px;"><p>Loading hadiths...</p></div>`;
-            showModal(`Hadith - Surah ${name}`, content);
-
+        function viewHadithOnlineFallback(number, name) {
+            showModal('Hadith - Surah ' + name, '<p>Hadith search is available when online. The Android APK includes the offline HadeethEnc encyclopedia.</p>');
             const collections = ['bukhari', 'muslim', 'abudawud', 'tirmidhi', 'ibnmajah'];
-            let hadiths = [];
-
-            const loadHadiths = async () => {
-                try {
-                    const searchPromises = collections.map(col =>
-                        fetch(`${HADITH_API}/search?q=${encodeURIComponent(name)}&collection=${col}`)
-                            .then(r => r.json())
-                            .catch(() => ({ success: false, data: { hadiths: [] } }))
-                    );
-                    const results = await Promise.all(searchPromises);
-                    results.forEach((result, idx) => {
-                        if (result.success && result.data && result.data.hadiths) {
-                            result.data.hadiths.forEach(h => {
-                                hadiths.push({
-                                    ...h,
-                                    english: h.english || h.hadith_english || h.text_english || h.translation || '',
-                                    arabic: h.arabic || h.hadith_arabic || h.text_arabic || '',
-                                    grade: h.grade || h.grading || '',
-                                    collection_name: h.collection_name || h.collection || h.book || collections[idx],
-                                    hadithnumber: h.hadithnumber || h.hadith_number || h.number || '',
-                                    collection_label: collections[idx]
-                                });
-                            });
-                        }
-                    });
-
-                    if (hadiths.length === 0) {
-                        document.getElementById('modalBody').innerHTML = `
-                            <div class="arabic-text" style="text-align:center;margin-bottom:20px;">${surah.nameArabic}</div>
-                            <p style="color:var(--text-secondary);margin-bottom:20px;"><strong>Surah ${name}</strong> - Related Hadiths</p>
-                            <div style="padding:15px;background:rgba(90,45,90,0.2);border-radius:8px;">
-                                <p>No search results mentioning Surah ${name} were found in the selected collections.</p>
-                                <p style="margin-top:10px;">Browse authentic hadith collections:</p>
-                                <ul style="margin-top:10px;padding-left:20px;color:var(--text-secondary);">
-                                    <li>Sahih al-Bukhari</li>
-                                    <li>Sahih Muslim</li>
-                                    <li>Sunan Abu Dawud</li>
-                                    <li>Jami at-Tirmidhi</li>
-                                    <li>Sunan Ibn Majah</li>
-                                </ul>
-                            </div>`;
-                        return;
-                    }
-
-                    let hadithContent = `<div class="arabic-text" style="text-align:center;margin-bottom:20px;">${surah.nameArabic}</div>`;
-                    hadithContent += `<p style="color:var(--text-secondary);margin-bottom:20px;"><strong>Surah ${name}</strong> - ${hadiths.length} related hadith(s) found</p>`;
-
-                    hadiths.forEach(hadith => {
-                        const narratorMatch = hadith.english.match(/Narrated ([^:]+):/);
-                        const narrator = narratorMatch ? narratorMatch[1].trim() : 'Unknown';
-                        const text = hadith.english.replace(/Narrated [^:]+: /, '');
-                        const gradeColor = hadith.grade === 'Sahih' ? '#2e7d32' : hadith.grade === 'Hasan' ? '#f9a825' : '#c62828';
-                        const explanation = generateHadithExplanation(hadith, text, narrator);
-                        hadithContent += `<div style="margin-bottom:20px;padding:15px;background:rgba(26,71,42,0.3);border-radius:12px;border-left:4px solid ${gradeColor};">
-                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:5px;">
-                                <span style="color:var(--accent);font-weight:700;font-size:0.9rem;">${hadith.collection_name} #${hadith.hadithnumber}</span>
-                                <span style="background:${gradeColor};color:#fff;padding:2px 10px;border-radius:12px;font-size:0.8rem;font-weight:600;">${hadith.grade}</span>
-                            </div>
-                            <div style="margin-bottom:10px;color:var(--text-secondary);font-size:0.9rem;"><strong>Narrator:</strong> ${narrator}</div>
-                            <div class="arabic-text" style="text-align:right;margin-bottom:10px;font-size:1.1rem;">${hadith.arabic}</div>
-                            <div style="color:var(--text-primary);line-height:1.7;margin-bottom:10px;"><strong>Meaning:</strong> ${text}</div>
-                            <div style="padding:10px;background:rgba(212,168,83,0.1);border-radius:8px;border-left:3px solid var(--accent);">
-                                <strong style="color:var(--accent);">Detailed Explanation:</strong>
-                                <p style="margin-top:5px;color:var(--text-secondary);line-height:1.6;font-size:0.95rem;">${explanation}</p>
-                            </div>
-                        </div>`;
-                    });
-
-                    document.getElementById('modalBody').innerHTML = hadithContent;
-                } catch (error) {
-                    console.log('Hadith fetch error:', error);
-                    document.getElementById('modalBody').innerHTML = `
-                        <div class="arabic-text" style="text-align:center;margin-bottom:20px;">${surah.nameArabic}</div>
-                        <p style="color:var(--text-secondary);margin-bottom:20px;"><strong>Surah ${name}</strong> - Related Hadiths</p>
-                        <div style="padding:15px;background:rgba(90,45,90,0.2);border-radius:8px;">
-                            <p>Unable to load hadiths. Please try again later.</p>
-                        </div>`;
+            Promise.all(collections.map(col =>
+                fetch(HADITH_API + '/search?q=' + encodeURIComponent(name) + '&collection=' + col)
+                    .then(response => response.json()).catch(() => ({ success: false, data: { hadiths: [] } }))
+            )).then(results => {
+                const target = document.getElementById('modalBody');
+                if (!target) return;
+                let rows = [];
+                results.forEach(result => {
+                    if (result.success && result.data && Array.isArray(result.data.hadiths)) rows.push(...result.data.hadiths);
+                });
+                if (!rows.length) {
+                    target.innerHTML = '<p>No online search results were returned. Use the Android app for the bundled offline encyclopedia.</p>';
+                    return;
                 }
-            };
+                target.innerHTML = rows.slice(0, 30).map(item =>
+                    '<div style="padding:12px;border-bottom:1px solid var(--border-color);"><strong>' +
+                    escapeHtml(item.english || item.title || '') + '</strong><p style="font-size:.8rem;color:var(--text-secondary);">Online source</p></div>'
+                ).join('');
+            }).catch(() => {});
+        }
 
-            loadHadiths();
+        function viewHadith(number, name) {
+            showOfflineHadithLibrary('', 'Hadith Encyclopedia · 2,328 narrations');
+            loadOfflineHadithLibrary().catch(() => viewHadithOnlineFallback(number, name));
         }
 
         function viewSeerah(number, name) {
-            const surah = surahs[number - 1];
-            if (!surah) return;
-            const sections = [
-                ['Early life in Makkah', 'Prophet Muhammad ﷺ was born in Makkah and became known among his people for honesty and trustworthiness.'],
-                ['The first revelation', 'The first revelation came in the Cave of Hira through Angel Jibril, beginning the Prophetic mission.'],
-                ['The Makkan message', 'The early message called people to worship Allah alone, uphold justice, care for the vulnerable and prepare for accountability.'],
-                ['The Hijrah', 'The migration to Madinah marked a new stage in the Muslim community and the establishment of a society built around faith and mutual responsibility.'],
-                ['The Madinan community', 'In Madinah, the Prophet ﷺ taught, led the community, resolved disputes and conveyed the message through changing circumstances.'],
-                ['The final years', 'The Prophet ﷺ completed his mission, delivered his final public guidance and passed away in Madinah.']
-            ];
-            let content = '<p style="color:var(--text-secondary);margin-bottom:16px;">An in-app overview of the life of Prophet Muhammad ﷺ. This is a short introduction, not a detailed scholarly biography.</p>';
-            sections.forEach((item, index) => {
-                content += '<section style="margin:0 0 16px;padding:14px;border-left:3px solid var(--accent);background:rgba(26,71,42,0.22);border-radius:8px;"><h4 style="color:var(--accent);margin-bottom:6px;">' + (index + 1) + '. ' + item[0] + '</h4><p style="line-height:1.7;">' + item[1] + '</p></section>';
+            showOfflineHadithLibrary('7', 'Seerah & History · Offline narrations');
+            loadOfflineHadithLibrary().catch(() => {
+                showModal('Prophetic Seerah · In-app overview',
+                    '<p style="color:var(--text-secondary);margin-bottom:16px;">A short introductory overview. The full HadeethEnc Seerah and History topic is available in the Android offline package.</p>' +
+                    '<p>Prophet Muhammad ﷺ was born in Makkah and became known for honesty and trustworthiness. The first revelation came in the Cave of Hira through Angel Jibril, beginning the Prophetic mission. The early message called people to worship Allah alone, uphold justice and care for the vulnerable. The Hijrah to Madinah marked a new stage in the Muslim community. In Madinah, the Prophet ﷺ taught, led the community and conveyed the message. He completed his mission and passed away in Madinah.</p>');
             });
-            showModal('Prophetic Seerah · In-app overview', content);
         }
 
         function showFullQuranOptions() {
