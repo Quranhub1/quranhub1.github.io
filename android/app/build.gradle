@@ -27,10 +27,14 @@ def websiteRoot = rootProject.projectDir.parentFile
 def bundledWebAssets = layout.projectDirectory.dir('src/main/assets/quranhub')
 def offlineContentDir = layout.projectDirectory.dir('src/main/assets/quranhub/offline-content')
 def quranEncDir = layout.projectDirectory.dir('src/main/assets/quranhub/offline-content/quranenc')
+def hadeethEncDir = layout.projectDirectory.dir('src/main/assets/quranhub/offline-content/hadeethenc')
 def quranEncCatalogueUrl = 'https://raw.githubusercontent.com/m-alhamry/Quran-text-assets/main/api/v1/catalog.json'
 def quranEncCatalogueGitBlobSha1 = '70fcae0d30493a72615fd936b6acc6f3cef0040b'
 def tanzilTextUrl = 'https://raw.githubusercontent.com/iptvchecker/content-tanzil/main/tanzil-uthmani-1.1.txt'
 def tanzilTextSha256 = 'ac0724796cbbda0f4801470fbbd11d0f3c5802067bae0493466d0128b0c667af'
+def hadeethEncBaseUrl = 'https://raw.githubusercontent.com/TheAbubakrAbu/Hadith-JSON-Engine/main/'
+def hadeethEncNarrationsGitBlobSha1 = '0ac1a7d3252532c101375d50acbfe82854fcdb99'
+def hadeethEncCategoriesGitBlobSha1 = 'bf5b0e71be8bb079d3e926f1aaa9556f1788df11'
 
 def fetchBytes = { String sourceUrl ->
     def connection = new URL(sourceUrl).openConnection()
@@ -49,6 +53,17 @@ def verifySha256 = { byte[] bytes, String expected, String label ->
     def actual = hexDigest('SHA-256', bytes)
     if (!actual.equalsIgnoreCase(expected)) {
         throw new GradleException(label + ' checksum mismatch: expected ' + expected + ', received ' + actual)
+    }
+}
+
+def verifyGitBlobSha1 = { byte[] bytes, String expected, String label ->
+    byte[] header = ('blob ' + bytes.length + '\u0000').getBytes('UTF-8')
+    byte[] objectBytes = new byte[header.length + bytes.length]
+    System.arraycopy(header, 0, objectBytes, 0, header.length)
+    System.arraycopy(bytes, 0, objectBytes, header.length, bytes.length)
+    def actual = hexDigest('SHA-1', objectBytes)
+    if (!actual.equalsIgnoreCase(expected)) {
+        throw new GradleException(label + ' Git blob checksum mismatch: expected ' + expected + ', received ' + actual)
     }
 }
 
@@ -202,6 +217,56 @@ Text license: https://tanzil.net/docs/Text_License
 Source: https://tanzil.net/download/
 '''
         logger.lifecycle('Verified and bundled Tanzil Uthmani 1.1 Quran text')
+
+        // HadeethEnc's separately attributed encyclopedia corpus is preserved
+        // byte-for-byte. Pin both upstream files by their Git blob hashes.
+        def hadithDir = hadeethEncDir.asFile
+        hadithDir.mkdirs()
+        byte[] hadithNarrationsBytes = fetchBytes(hadeethEncBaseUrl + 'db/hadeethenc/narrations.json')
+        byte[] hadithCategoriesBytes = fetchBytes(hadeethEncBaseUrl + 'db/hadeethenc/categories.json')
+        verifyGitBlobSha1(hadithNarrationsBytes, hadeethEncNarrationsGitBlobSha1, 'HadeethEnc narrations')
+        verifyGitBlobSha1(hadithCategoriesBytes, hadeethEncCategoriesGitBlobSha1, 'HadeethEnc categories')
+
+        def hadithNarrations = new JsonSlurper().parse(hadithNarrationsBytes)
+        def hadithCategories = new JsonSlurper().parse(hadithCategoriesBytes)
+        if (hadithNarrations.source != 'hadeethenc.com' || hadithNarrations.count != 2328 ||
+            !(hadithNarrations.narrations instanceof List) || hadithNarrations.narrations.size() != 2328) {
+            throw new GradleException('HadeethEnc narration corpus failed its source/count validation')
+        }
+        if (hadithCategories.source != 'hadeethenc.com' || !(hadithCategories.tree instanceof List) ||
+            hadithCategories.tree.size() != 452) {
+            throw new GradleException('HadeethEnc category tree failed its source/count validation')
+        }
+        def categoryIds = hadithCategories.tree.collect { it.id as String } as Set
+        def hadithIds = new HashSet<String>()
+        hadithNarrations.narrations.each { narration ->
+            if (!(narration.id instanceof String) || !hadithIds.add(narration.id) ||
+                !(narration.categories instanceof List) || !(narration.arabic instanceof Map) ||
+                !(narration.english instanceof Map)) {
+                throw new GradleException('Invalid or duplicate HadeethEnc narration record')
+            }
+            ['title','intro','body','explanation','attribution','grade'].each { field ->
+                if (!(narration.arabic[field] instanceof String) || !(narration.english[field] instanceof String)) {
+                    throw new GradleException('Missing HadeethEnc ' + field + ' for narration ' + narration.id)
+                }
+            }
+            narration.categories.each { categoryId ->
+                if (!categoryIds.contains(categoryId as String)) {
+                    throw new GradleException('Unknown HadeethEnc category ' + categoryId + ' in narration ' + narration.id)
+                }
+            }
+        }
+        new File(hadithDir, 'narrations.json').bytes = hadithNarrationsBytes
+        new File(hadithDir, 'categories.json').bytes = hadithCategoriesBytes
+        new File(hadithDir, 'SOURCE-LICENSE.txt').text = '''Hadith Encyclopedia (HadeethEnc.com)
+Source: https://hadeethenc.com/
+Publisher/supervising organisations: Dawah and Guidance Association; Association for Serving Islamic Content in Languages.
+Reuse conditions: do not modify, add to, or delete any of the original content; clearly credit HadeethEnc.com wherever the text is displayed.
+The narration and category JSON files in this directory are preserved byte-for-byte from the pinned upstream source files. Do not edit them.
+Content rights remain with the original source and publishers. QuranHub does not claim ownership or imply endorsement.
+Upstream corpus provenance: https://github.com/TheAbubakrAbu/Hadith-JSON-Engine/blob/main/CREDITS.md
+'''
+        logger.lifecycle('Verified and bundled 2,328 HadeethEnc narrations and 452 categories')
     }
 }
 
