@@ -145,12 +145,12 @@ tasks.register('prepareOfflineContent') {
 
             int totalVerses = 0
             quranVerseCounts.eachWithIndex { expectedCount, index ->
-                def chapter = payload.verses[String(index + 1)]
+                def chapter = payload.verses[(index + 1).toString()]
                 if (!(chapter instanceof Map) || chapter.size() != expectedCount) {
                     throw new GradleException('Incomplete chapter ' + (index + 1) + ' in ' + edition.id)
                 }
                 for (int verse = 1; verse <= expectedCount; verse++) {
-                    def row = chapter[String(verse)]
+                    def row = chapter[verse.toString()]
                     if (!(row instanceof Map) || !(row.text instanceof String) || row.text.trim().isEmpty() ||
                         !(row.footnotes instanceof String)) {
                         throw new GradleException('Invalid verse ' + (index + 1) + ':' + verse + ' in ' + edition.id)
