@@ -1578,6 +1578,24 @@
         function loadDailyHadith() {
             const target = document.getElementById('dailyHadithContent');
             if (!target) return;
+            loadOfflineHadithLibrary().then(library => {
+                const dayIndex = Math.floor(Date.now() / 86400000) % library.narrations.length;
+                const hadith = library.narrations[dayIndex];
+                target.innerHTML = '<div style="margin-bottom:10px;color:var(--text-secondary);font-size:.9rem;"><strong>Daily narration</strong> · ' +
+                    escapeHtml(hadith.english.grade) + '</div>' +
+                    '<div class="arabic-text" dir="rtl" style="text-align:right;margin-bottom:10px;font-size:1.1rem;">' + escapeHtml(hadith.arabic.body) + '</div>' +
+                    '<div style="color:var(--text-primary);line-height:1.7;margin-bottom:10px;">' + escapeHtml(hadith.english.body) + '</div>' +
+                    '<p style="color:var(--text-secondary);font-size:.85rem;line-height:1.6;">' + escapeHtml(hadith.english.explanation) + '</p>' +
+                    '<p style="margin-top:10px;color:var(--text-secondary);font-size:.82rem;">Source: HadeethEnc.com · <a href="https://hadeethenc.com" target="_blank" rel="noopener">HadeethEnc.com</a></p>';
+            }).catch(error => {
+                console.info('Offline daily hadith is unavailable in this website deployment; using its online fallback.', error);
+                loadDailyHadithOnlineFallback();
+            });
+        }
+
+        function loadDailyHadithOnlineFallback() {
+            const target = document.getElementById('dailyHadithContent');
+            if (!target) return;
             const errorMsg = '<p style="color:var(--text-secondary);">Daily hadith is temporarily unavailable. Check your internet connection and try again.</p>';
 
             function render(raw) {
