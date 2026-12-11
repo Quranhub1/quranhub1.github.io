@@ -888,56 +888,36 @@
 
         function viewTafsir(number, name) {
             const surah = surahs[number - 1];
-            const content = `
-                <div class="arabic-text" style="text-align:center;margin-bottom:20px;">${surah.nameArabic}</div>
-                <h3 style="color:var(--accent);margin-bottom:15px;">${surah.name}</h3>
-                <div class="meaning-text"><p><strong>Type:</strong> ${surah.type}</p><p><strong>Verses:</strong> ${surah.verses}</p></div>
-                <div id="tafsirContent" style="margin-top:20px;padding:20px;background:rgba(26,71,42,0.3);border-radius:12px;"><p>Loading tafsir...</p></div>`;
-            showModal(`Tafsir - Surah ${name}`, content);
-            
-            fetch(`${TAFSIR_API}/${number}?translations=20&tafsirs=en-tafsir-ibn-kathir`)
+            if (!surah) return;
+            const content = '<div class="arabic-text" style="text-align:center;margin-bottom:20px;">' + surah.nameArabic + '</div>' +
+                '<h3 style="color:var(--accent);margin-bottom:15px;">' + surah.name + '</h3>' +
+                '<div class="meaning-text"><p><strong>Type:</strong> ' + surah.type + '</p><p><strong>Verses:</strong> ' + surah.verses + '</p></div>' +
+                '<p style="margin:14px 0;"><a href="https://quran.com/' + number + '" target="_blank" rel="noopener" style="color:var(--accent);">Open Surah ' + number + ' and its tafsir on Quran.com</a></p>' +
+                '<div id="tafsirContent" style="margin-top:20px;padding:20px;background:rgba(26,71,42,0.3);border-radius:12px;"><p>Loading tafsir…</p></div>';
+            showModal('Tafsir - Surah ' + name, content);
+            fetch(TAFSIR_API + '/' + number + '?tafsirs=en-tafsir-ibn-kathir')
                 .then(response => {
-                    if (!response.ok) throw new Error('Tafsir API error');
+                    if (!response.ok) throw new Error('Tafsir API error: ' + response.status);
                     return response.json();
                 })
                 .then(data => {
-                    const verses = data.data && data.data.verses ? data.data.verses : [];
-                    let tafsirContent = `<div class="arabic-text" style="text-align:center;margin-bottom:20px;">${surah.nameArabic}</div>`;
-                    tafsirContent += `<h3 style="color:var(--accent);margin-bottom:15px;">${surah.name}</h3>`;
-                    tafsirContent += `<div class="meaning-text"><p><strong>Type:</strong> ${surah.type}</p><p><strong>Verses:</strong> ${surah.verses}</p></div>`;
-                    
-                    if (verses.length > 0) {
-                        let tafsirText = '<div style="max-height:400px;overflow-y:auto;">';
-                        const showCount = verses.length;
-                        for (let i = 0; i < showCount; i++) {
-                            const v = verses[i];
-                            const tafsir = v.tafsirs && v.tafsirs.length > 0 ? v.tafsirs[0].text : '';
-                            const translation = v.translations && v.translations.length > 0 ? v.translations[0].text : '';
-                            tafsirText += `<div style="margin-bottom:15px;padding:10px;background:rgba(26,71,42,0.3);border-radius:8px;">`;
-                            tafsirText += `<button class="verse-play-btn" onclick="playVerse(${number}, ${v.verse_key ? v.verse_key.split(':')[1] : ''})" title="Play verse" style="float:right;margin:0 0 4px 8px;background:var(--accent);color:var(--background);border:none;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;"><i class="fas fa-play" style="font-size:0.65rem;"></i></button><strong style="color:var(--accent);">${v.verse_key}:</strong> `;
-                            tafsirText += `<div style="margin-top:5px;color:var(--text-primary);">${translation}</div>`;
-                            if (tafsir) {
-                                tafsirText += `<div style="margin-top:8px;color:var(--text-secondary);font-size:0.95rem;line-height:1.6;">${tafsir.substring(0, 600)}${tafsir.length > 600 ? '...' : ''}</div>`;
-                            }
-                            tafsirText += `</div>`;
-                        }
-                        tafsirText += '</div>';
-                        tafsirContent += `<div style="margin-top:20px;padding:20px;background:rgba(26,71,42,0.3);border-radius:12px;">${tafsirText}</div>`;
-                    } else {
-                        tafsirContent += `<div style="margin-top:20px;padding:20px;background:rgba(26,71,42,0.3);border-radius:12px;"><p><strong>Tafsir:</strong> Surah ${name} is a ${surah.type.toLowerCase()} chapter revealed to Prophet Muhammad (peace be upon him). It contains ${surah.verses} verses and provides guidance on faith, worship, and morality.</p></div>`;
-                    }
-                    document.getElementById('modalBody').innerHTML = tafsirContent;
+                    const verses = data && data.data && Array.isArray(data.data.verses) ? data.data.verses :
+                        (data && Array.isArray(data.verses) ? data.verses : []);
+                    const target = document.getElementById('tafsirContent');
+                    if (!target) return;
+                    let html = '<div style="max-height:420px;overflow-y:auto;">';
+                    verses.forEach(v => {
+                        const item = v.tafsirs && v.tafsirs.length ? v.tafsirs[0].text : '';
+                        if (item) html += '<div style="margin-bottom:16px;padding:12px;border-bottom:1px solid var(--border-color);"><strong style="color:var(--accent);">' + (v.verse_key || '') + '</strong><p style="margin-top:8px;line-height:1.7;color:var(--text-primary);">' + item + '</p></div>';
+                    });
+                    html += '</div>';
+                    target.innerHTML = html === '<div style="max-height:420px;overflow-y:auto;"></div>' ?
+                        '<p>In-app tafsir is unavailable from the source. Use the Quran.com link above.</p>' : html;
                 })
                 .catch(error => {
-                    console.log('Tafsir fetch error:', error);
-                    document.getElementById('modalBody').innerHTML = `
-                        <div class="arabic-text" style="text-align:center;margin-bottom:20px;">${surah.nameArabic}</div>
-                        <h3 style="color:var(--accent);margin-bottom:15px;">${surah.name}</h3>
-                        <div class="meaning-text"><p><strong>Type:</strong> ${surah.type}</p><p><strong>Verses:</strong> ${surah.verses}</p></div>
-                        <div style="margin-top:20px;padding:20px;background:rgba(26,71,42,0.3);border-radius:12px;">
-                            <p><strong>Tafsir:</strong> Surah ${name} is a ${surah.type.toLowerCase()} chapter revealed to Prophet Muhammad (peace be upon him). It contains ${surah.verses} verses and provides guidance on faith, worship, and morality.</p>
-                            <p style="margin-top:10px;"><a href="https://quran.com/${number}" target="_blank" style="color:var(--accent);">View full tafsir on Quran.com</a></p>
-                        </div>`;
+                    console.warn('Tafsir fetch error:', error);
+                    const target = document.getElementById('tafsirContent');
+                    if (target) target.innerHTML = '<p>Tafsir could not be loaded inside QuranHub. Use the Quran.com link above.</p>';
                 });
         }
 
@@ -983,7 +963,16 @@
         }
 
         function viewTranslation(number, name) { showVersesModal(number, name, 'Translation'); }
-        function viewMeaning(number, name) { showVersesModal(number, name, 'Meaning'); }
+        function viewMeaning(number, name) {
+            const surah = surahs[number - 1];
+            if (!surah) return;
+            showModal('Meaning - Surah ' + name,
+                '<div class="arabic-text" style="text-align:center;margin-bottom:18px;">' + surah.nameArabic + '</div>' +
+                '<h3 style="color:var(--accent);">' + surah.name + '</h3>' +
+                '<p style="font-size:1.15rem;margin:12px 0;"><strong>Name meaning:</strong> ' + surah.meaning + '</p>' +
+                '<p style="color:var(--text-secondary);">' + surah.type + ' Surah · ' + surah.verses + ' verses</p>' +
+                '<p style="margin-top:16px;"><a href="https://quran.com/' + number + '" target="_blank" rel="noopener" style="color:var(--accent);">Read the complete Surah and translations on Quran.com</a></p>');
+        }
 
         function viewVisualQuran(number) {
             const surah = surahs[number - 1];
@@ -1191,35 +1180,12 @@
 
         function viewSeerah(number, name) {
             const surah = surahs[number - 1];
-            const safeName = name.replace(/'/g, "\\'");
-            const seerahEvents = [
-                { title: 'Revelation Context', desc: `Surah ${name} was revealed during a significant period in the Prophet's (PBUH) life. Understanding the Seerah helps us appreciate the divine wisdom behind its revelation.` },
-                { title: "Prophet's Patience", desc: `The Prophet (PBUH) exemplified patience and perseverance when conveying the message of Surah ${name}. His life teaches us to remain steadfast in faith.` },
-                { title: 'Lessons from the Prophet', desc: `From the Seerah, we learn that the Prophet (PBUH) implemented the teachings of Surah ${name} in his daily life, showing us how to live by the Quran's guidance.` }
-            ];
-            
-            let content = `
-                <div class="arabic-text" style="text-align:center;margin-bottom:20px;">${surah.nameArabic}</div>
-                <p style="color:var(--text-secondary);margin-bottom:20px;"><strong>Surah ${name}</strong> - Prophet's Story & Context</p>
-                <div style="display:flex;gap:12px;justify-content:center;margin-bottom:20px;">
-                    <button class="action-btn audio" onclick="playSurah(${number}, '${safeName}')" title="Play Recitation"><i class="fas fa-play-circle"></i>Play Recitation</button>
-                </div>`;
-            
-            seerahEvents.forEach(event => {
-                content += `
-                    <div style="margin-bottom:20px;padding:15px;background:rgba(45,90,90,0.2);border-radius:12px;border-left:4px solid #2d5a5a;">
-                        <h4 style="color:var(--accent);margin-bottom:10px;"><i class="fas fa-star-and-crescent"></i> ${event.title}</h4>
-                        <p style="color:var(--text-primary);line-height:1.7;">${event.desc}</p>
-                    </div>`;
-            });
-            
-            content += `
-                <div style="padding:15px;background:rgba(212,168,83,0.1);border-radius:8px;border-left:3px solid var(--accent);margin-top:20px;">
-                    <strong style="color:var(--accent);">Reflection:</strong>
-                    <p style="margin-top:5px;color:var(--text-secondary);line-height:1.6;">The Seerah of the Prophet (PBUH) provides the perfect example of how to live by the Quran's teachings. May we follow his footsteps.</p>
-                </div>`;
-            
-            showModal(`Seerah - Surah ${name}`, content);
+            if (!surah) return;
+            const content = '<div class="arabic-text" style="text-align:center;margin-bottom:18px;">' + surah.nameArabic + '</div>' +
+                '<h3 style="color:var(--accent);">Surah ' + surah.name + '</h3>' +
+                '<p style="color:var(--text-secondary);margin:12px 0;">Seerah is the biography of Prophet Muhammad ﷺ. It is not a separate biography for each Surah, so QuranHub does not create a Surah-specific story here.</p>' +
+                '<p style="margin-top:16px;"><a href="https://yaqeeninstitute.org.my/topic/life-of-the-prophet-seerah" target="_blank" rel="noopener" style="color:var(--accent);">Explore the Seerah library at Yaqeen Institute</a></p>';
+            showModal('Prophetic Seerah', content);
         }
 
         function showFullQuranOptions() {
@@ -1251,12 +1217,12 @@
 
         function downloadFullQuranPdf() {
             closeModal();
-            window.open('https://www.mp3quran.net/ar/omran/', '_blank');
+            window.open('https://quran.com/', '_blank', 'noopener');
         }
 
         function downloadFullQuranAudio() {
             closeModal();
-            window.open('https://www.mp3quran.net/ar/abdulrahman_al_sudais/', '_blank');
+            window.open('https://mp3quran.net/', '_blank', 'noopener');
         }
 
         function loadDailyHadith() {
