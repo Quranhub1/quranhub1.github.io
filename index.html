@@ -1509,8 +1509,8 @@
                     setPlayIcon(false);
                     updateEqualizer();
                     const subtitle = document.getElementById('audioPlayerSubtitle');
-                    if (subtitle && !subtitle.textContent.includes('streaming')) {
-                        subtitle.textContent = currentReciterName + ' · ready — press Play';
+                    if (subtitle && !subtitle.textContent.includes('ready — press Play')) {
+                        subtitle.textContent += ' · ready — press Play';
                     }
                     return;
                 }
