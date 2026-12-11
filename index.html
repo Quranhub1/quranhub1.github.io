@@ -867,7 +867,7 @@
                         </div>
                         <div class="download-option" onclick="downloadSurahAudio(${number}, '${name}')">
                             <i class="fas fa-headphones"></i>
-                            <h4>MP3 Audio</h4>
+                            <h4>Browse Recitations</h4>
                             <p>Save selected reciter for offline playback</p>
                         </div>
                     </div>
@@ -1192,23 +1192,23 @@
             const content = `
                 <div style="text-align:center;">
                     <i class="fas fa-book-quran" style="font-size:3rem;color:var(--accent);margin-bottom:20px;"></i>
-                    <h3 style="color:var(--text-primary);margin-bottom:10px;">Download Complete Quran</h3>
+                    <h3 style="color:var(--text-primary);margin-bottom:10px;">Quran Resources</h3>
                     <p style="color:var(--text-secondary);margin-bottom:25px;">Choose your preferred format:</p>
                     <div class="full-download-options">
                         <div class="download-option" onclick="downloadFullQuranPdf()">
                             <i class="fas fa-file-pdf"></i>
-                            <h4>PDF</h4>
-                            <p>Full Quran PDF</p>
+                            <h4>Read Online</h4>
+                            <p>Open Quran.com</p>
                         </div>
                         <div class="download-option" onclick="downloadFullQuranAudio()">
                             <i class="fas fa-headphones"></i>
                             <h4>MP3 Audio</h4>
-                            <p>All 114 Surahs</p>
+                            <p>Find reciters and Surah audio</p>
                         </div>
                         <div class="download-option" onclick="downloadFullQuranText()">
                             <i class="fas fa-file-alt"></i>
-                            <h4>Text</h4>
-                            <p>Complete Text</p>
+                            <h4>Surah Index</h4>
+                            <p>Names, meanings and verse counts</p>
                         </div>
                     </div>
                 </div>`;
@@ -1304,12 +1304,12 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'Complete_Quran.txt';
+            a.download = 'Quran_Surah_Index.txt';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            alert('Complete Quran downloaded!');
+            alert('Quran Surah index downloaded. This file contains Surah details, not the full Arabic Quran text.');
         }
 
         function toggleTheme() {
