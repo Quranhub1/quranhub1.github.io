@@ -1407,65 +1407,63 @@
         async function loadReciterAudio(reciterId, number, name) {
             const token = audioLoadToken;
             const key = reciterId + ':' + number;
+            let streamUrl = null;
             try {
                 let blob = null;
                 try { blob = await getAudioBlob(key); } catch (e) { blob = null; }
                 if (token !== audioLoadToken) return;
-                // Use one complete Surah MP3. Download it fully before playback.
+
+                // Always use the selected reciter's complete chapter recording.
                 if (!blob) {
                     const response = await fetch(`${AUDIO_API}/${reciterId}/${number}?language=en`);
-                    if (!response.ok) throw new Error('Full-Surah audio lookup failed');
+                    if (!response.ok) throw new Error('Reciter audio lookup failed: ' + response.status);
                     const data = await response.json();
-                    const url = data && data.audio_file && data.audio_file.audio_url;
-                    if (!url) throw new Error('Full-Surah audio URL missing');
-                    const audioResponse = await fetch(url);
-                    if (!audioResponse.ok) throw new Error('Full-Surah audio download failed');
-                    blob = await audioResponse.blob();
-                    if (!blob || !blob.size) throw new Error('Audio file is empty');
-                    if (token !== audioLoadToken) return;
-                    await saveAudioBlob(key, blob);
-                }
-                if (token !== audioLoadToken) return;
-                if (currentObjectUrl) { try { URL.revokeObjectURL(currentObjectUrl); } catch (e) {} }
-                currentObjectUrl = URL.createObjectURL(blob);
-                loadAndPlay(currentObjectUrl, () => tryFallback(number, name));
-            } catch (error) {
-                if (token !== audioLoadToken) return;
-                console.warn('Full-Surah audio load failed:', error);
-                tryFallback(number, name);
-            }
-        }
+                    streamUrl = data && data.audio_file && data.audio_file.audio_url;
+                    if (!streamUrl) throw new Error('No complete Surah recording is available for this reciter');
+                    document.getElementById('audioPlayerSubtitle').textContent = 'Downloading complete Surah by ' + name + '…';
 
-        async function tryFallback(number, name) {
-            if (audioTriedFallback) {
-                showAudioError('Unable to load audio. Check your internet connection.');
-                return;
-            }
-            audioTriedFallback = true;
-            document.getElementById('audioPlayerSubtitle').textContent = 'Downloading complete Surah audio…';
-            const token = audioLoadToken;
-            const padded = number.toString().padStart(3, '0');
-            try {
-                const response = await fetch(`https://download.quranicaudio.com/quran/abdurrahmaan_as-sudays/${padded}.mp3`);
-                if (!response.ok) throw new Error('Fallback audio unavailable');
-                const blob = await response.blob();
-                if (!blob || !blob.size) throw new Error('Fallback audio is empty');
-                if (token !== audioLoadToken) return;
-                try {
-                    await saveAudioBlob(currentReciterId + ':' + number, blob);
-                } catch (saveError) {
-                    console.warn('Fallback audio could not be saved for future playback:', saveError);
+                    try {
+                        const audioResponse = await fetch(streamUrl);
+                        if (!audioResponse.ok) throw new Error('Audio download failed: ' + audioResponse.status);
+                        blob = await audioResponse.blob();
+                        if (!blob || !blob.size) throw new Error('Audio file is empty');
+                    } catch (downloadError) {
+                        // Some audio hosts permit playback but block cross-origin file downloads.
+                        // Stream the SAME reciter's complete Surah; never substitute another reciter.
+                        if (token !== audioLoadToken) return;
+                        console.warn('Could not download selected reciter audio; trying direct playback:', downloadError);
+                        document.getElementById('audioPlayerSubtitle').textContent = name + ' • streaming (not saved offline)';
+                        loadAndPlay(streamUrl, () => showAudioError('Could not play the complete Surah for ' + name + '. Try another reciter or check your connection.'));
+                        return;
+                    }
+
+                    if (token !== audioLoadToken) return;
+                    try {
+                        await saveAudioBlob(key, blob);
+                        document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved on this device';
+                    } catch (saveError) {
+                        console.warn('Selected reciter audio downloaded but could not be saved:', saveError);
+                        document.getElementById('audioPlayerSubtitle').textContent = name + ' • downloaded for this session only';
+                    }
+                } else {
+                    document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved on this device';
                 }
+
                 if (token !== audioLoadToken) return;
                 if (currentObjectUrl) { try { URL.revokeObjectURL(currentObjectUrl); } catch (e) {} }
                 currentObjectUrl = URL.createObjectURL(blob);
-                document.getElementById('audioPlayerSubtitle').textContent = 'Al-Sudais (complete Surah)';
-                loadAndPlay(currentObjectUrl, () => showAudioError('Unable to play complete Surah. Check your connection.'));
+                loadAndPlay(currentObjectUrl, () => {
+                    if (streamUrl) {
+                        document.getElementById('audioPlayerSubtitle').textContent = name + ' • streaming (not saved offline)';
+                        loadAndPlay(streamUrl, () => showAudioError('Could not play the complete Surah for ' + name + '.'));
+                    } else {
+                        showAudioError('The saved audio for ' + name + ' could not be played. Please download it again.');
+                    }
+                });
             } catch (error) {
-                if (token === audioLoadToken) {
-                    console.warn('Full-Surah fallback failed:', error);
-                    showAudioError('Unable to download complete Surah. Check internet connection.');
-                }
+                if (token !== audioLoadToken) return;
+                console.warn('Selected reciter audio load failed:', error);
+                showAudioError('Unable to load the complete Surah for ' + name + '. Choose another reciter or try again later.');
             }
         }
 
