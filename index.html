@@ -1138,6 +1138,143 @@
             }
         }
 
+        // HadeethEnc's Arabic + English encyclopedia corpus is bundled in the APK.
+        let offlineHadithLibraryPromise = null;
+        let activeHadithCategoryId = '';
+        let activeHadithSearch = '';
+
+        async function loadOfflineHadithLibrary() {
+            if (!offlineHadithLibraryPromise) {
+                offlineHadithLibraryPromise = Promise.all([
+                    fetch('./offline-content/hadeethenc/narrations.json').then(response => {
+                        if (!response.ok) throw new Error('Bundled HadeethEnc narrations are unavailable');
+                        return response.json();
+                    }),
+                    fetch('./offline-content/hadeethenc/categories.json').then(response => {
+                        if (!response.ok) throw new Error('Bundled HadeethEnc categories are unavailable');
+                        return response.json();
+                    })
+                ]).then(([narrations, categories]) => {
+                    if (narrations.source !== 'hadeethenc.com' || narrations.count !== 2328 ||
+                        !Array.isArray(narrations.narrations) || narrations.narrations.length !== 2328 ||
+                        categories.source !== 'hadeethenc.com' || !Array.isArray(categories.tree) ||
+                        categories.tree.length !== 452) throw new Error('Bundled HadeethEnc corpus failed its integrity checks');
+                    const byId = {};
+                    narrations.narrations.forEach(item => { byId[item.id] = item; });
+                    const categoryById = {};
+                    categories.tree.forEach(item => { categoryById[String(item.id)] = item; });
+                    return { narrations: narrations.narrations, byId, categories: categories.tree, categoryById };
+                }).catch(error => { offlineHadithLibraryPromise = null; throw error; });
+            }
+            return offlineHadithLibraryPromise;
+        }
+
+        function getHadithCategoryDescendants(categoryId, categories) {
+            const result = new Set([String(categoryId)]);
+            let changed = true;
+            while (changed) {
+                changed = false;
+                categories.forEach(category => {
+                    if (category.parent != null && result.has(String(category.parent)) && !result.has(String(category.id))) {
+                        result.add(String(category.id));
+                        changed = true;
+                    }
+                });
+            }
+            return result;
+        }
+
+        function showOfflineHadithLibrary(initialCategoryId, modalTitle) {
+            activeHadithCategoryId = initialCategoryId ? String(initialCategoryId) : '';
+            activeHadithSearch = '';
+            showModal(modalTitle || 'Hadith Encyclopedia · 2,328 narrations', '<p>Opening the offline Hadith Encyclopedia…</p>');
+            loadOfflineHadithLibrary().then(library => {
+                const roots = library.categories.filter(category => category.parent == null);
+                const options = ['<option value="">All topics</option>'].concat(roots.map(category =>
+                    '<option value="' + escapeHtml(category.id) + '"' + (String(category.id) === activeHadithCategoryId ? ' selected' : '') + '>' +
+                    escapeHtml(category.labels.en) + ' · ' + escapeHtml(category.labels.ar) + '</option>'
+                )).join('');
+                const body = document.getElementById('modalBody');
+                if (!body) return;
+                body.innerHTML = '<p style="color:var(--text-secondary);margin-bottom:12px;">2,328 curated narrations with Arabic and English text, explanations, benefits, grading and references. Browse by topic or search the full offline corpus.</p>' +
+                    '<input id="offlineHadithSearch" type="search" placeholder="Search titles, narrations and explanations…" style="width:100%;padding:11px;border-radius:8px;border:1px solid var(--border-color);background:var(--card-bg);color:var(--text-primary);margin-bottom:10px;" />' +
+                    '<select id="offlineHadithCategory" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border-color);background:var(--card-bg);color:var(--text-primary);margin-bottom:12px;">' + options + '</select>' +
+                    '<div id="offlineHadithResults"></div><p style="margin-top:12px;font-size:.8rem;color:var(--text-secondary);">Source: HadeethEnc.com · <a href="https://hadeethenc.com" target="_blank" rel="noopener">HadeethEnc.com</a></p>';
+                const search = document.getElementById('offlineHadithSearch');
+                const category = document.getElementById('offlineHadithCategory');
+                if (search) search.oninput = function () { activeHadithSearch = this.value; renderOfflineHadithResults(); };
+                if (category) category.onchange = function () { activeHadithCategoryId = this.value; renderOfflineHadithResults(); };
+                renderOfflineHadithResults();
+            }).catch(error => {
+                console.info('Bundled HadeethEnc content is not present in this web deployment.', error);
+                const body = document.getElementById('modalBody');
+                if (body) body.innerHTML = '<p>The offline Hadith Encyclopedia is included in the Android APK. This website build does not contain the bundled hadith files.</p>';
+            });
+        }
+
+        async function renderOfflineHadithResults() {
+            const target = document.getElementById('offlineHadithResults');
+            if (!target) return;
+            try {
+                const library = await loadOfflineHadithLibrary();
+                const query = String(activeHadithSearch || '').trim().toLocaleLowerCase();
+                const categoryIds = activeHadithCategoryId ? getHadithCategoryDescendants(activeHadithCategoryId, library.categories) : null;
+                const matches = [];
+                for (const narration of library.narrations) {
+                    if (categoryIds && !narration.categories.some(id => categoryIds.has(String(id)))) continue;
+                    if (query) {
+                        const searchable = [narration.english.title, narration.english.body, narration.english.explanation,
+                            narration.arabic.title, narration.arabic.body, narration.arabic.explanation].join(' ').toLocaleLowerCase();
+                        if (!searchable.includes(query)) continue;
+                    }
+                    matches.push(narration);
+                    if (matches.length >= 40) break;
+                }
+                if (!matches.length) {
+                    target.innerHTML = '<p class="saved-empty">No narrations match this search and topic.</p>';
+                    return;
+                }
+                target.innerHTML = '<p style="font-size:.82rem;color:var(--text-secondary);margin-bottom:8px;">Showing up to 40 matches. Refine the search to narrow the list.</p>' +
+                    matches.map(item => '<button type="button" onclick="openOfflineHadith(\'' + escapeHtml(item.id) + '\')" style="display:block;width:100%;text-align:left;padding:12px;margin:0 0 9px;border:1px solid var(--border-color);border-radius:9px;background:rgba(26,71,42,.22);color:var(--text-primary);">' +
+                        '<strong>' + escapeHtml(item.english.title) + '</strong><div dir="rtl" style="margin-top:6px;text-align:right;font-family:var(--arabic-font);">' + escapeHtml(item.arabic.title) + '</div>' +
+                        '<div style="font-size:.8rem;color:var(--text-secondary);margin-top:7px;">' + escapeHtml(item.english.grade) + ' · ' + escapeHtml(item.english.attribution) + ' · HadeethEnc.com</div></button>'
+                    ).join('');
+            } catch (error) { target.innerHTML = '<p>Unable to read the bundled Hadith Encyclopedia.</p>'; }
+        }
+
+        async function openOfflineHadith(id) {
+            const body = document.getElementById('modalBody');
+            if (!body) return;
+            body.innerHTML = '<p>Opening narration…</p>';
+            try {
+                const library = await loadOfflineHadithLibrary();
+                const item = library.byId[String(id)];
+                if (!item) throw new Error('Hadith ID not found');
+                const english = item.english, arabic = item.arabic;
+                const categoryNames = item.categories.map(categoryId => {
+                    const category = library.categoryById[String(categoryId)];
+                    return category ? category.labels.en : '';
+                }).filter(Boolean).join(' · ');
+                const englishBenefits = (english.benefits || []).map(value => '<li style="margin-bottom:7px;">' + escapeHtml(value) + '</li>').join('');
+                const arabicBenefits = (arabic.benefits || []).map(value => '<li style="margin-bottom:7px;">' + escapeHtml(value) + '</li>').join('');
+                const optionalIntro = value => value ? '<p style="color:var(--text-secondary);margin:8px 0;">' + escapeHtml(value) + '</p>' : '';
+                body.innerHTML = '<button type="button" class="reciter-test-btn" onclick="showOfflineHadithLibrary(activeHadithCategoryId, \'Hadith Encyclopedia · 2,328 narrations\')">← Back to results</button>' +
+                    '<section style="margin-top:14px;padding:14px;border-radius:10px;background:rgba(26,71,42,.2);"><h3 style="color:var(--accent);">' + escapeHtml(english.title) + '</h3>' +
+                    optionalIntro(english.intro) + '<p style="line-height:1.8;white-space:pre-wrap;margin:12px 0;">' + escapeHtml(english.body) + '</p>' +
+                    '<p style="font-size:.85rem;color:var(--text-secondary);"><strong>Grade:</strong> ' + escapeHtml(english.grade) + ' · <strong>Attribution:</strong> ' + escapeHtml(english.attribution) + '</p>' +
+                    '<h4 style="margin-top:16px;color:var(--accent);">Explanation</h4><p style="white-space:pre-wrap;line-height:1.8;">' + escapeHtml(english.explanation) + '</p>' +
+                    (englishBenefits ? '<h4 style="margin-top:14px;color:var(--accent);">Benefits</h4><ul style="padding-left:22px;line-height:1.7;">' + englishBenefits + '</ul>' : '') + '</section>' +
+                    '<section dir="rtl" style="margin-top:14px;padding:14px;border-radius:10px;background:rgba(26,71,42,.2);font-family:var(--arabic-font);"><h3 style="color:var(--accent);">' + escapeHtml(arabic.title) + '</h3>' +
+                    optionalIntro(arabic.intro) + '<p style="line-height:2;white-space:pre-wrap;margin:12px 0;font-size:1.15rem;">' + escapeHtml(arabic.body) + '</p>' +
+                    '<p style="font-size:.9rem;color:var(--text-secondary);"><strong>الدرجة:</strong> ' + escapeHtml(arabic.grade) + ' · <strong>العزو:</strong> ' + escapeHtml(arabic.attribution) + '</p>' +
+                    '<h4 style="margin-top:16px;color:var(--accent);">الشرح</h4><p style="white-space:pre-wrap;line-height:2;">' + escapeHtml(arabic.explanation) + '</p>' +
+                    (arabicBenefits ? '<h4 style="margin-top:14px;color:var(--accent);">الفوائد</h4><ul style="padding-right:22px;line-height:2;">' + arabicBenefits + '</ul>' : '') +
+                    (arabic.reference ? '<h4 style="margin-top:14px;color:var(--accent);">التخريج والمراجع</h4><p style="white-space:pre-wrap;line-height:1.9;">' + escapeHtml(arabic.reference) + '</p>' : '') + '</section>' +
+                    '<p style="margin-top:14px;font-size:.82rem;color:var(--text-secondary);">Topics: ' + escapeHtml(categoryNames) + '</p>' +
+                    '<p style="margin-top:8px;font-size:.82rem;color:var(--text-secondary);">Source: HadeethEnc.com · <a href="https://hadeethenc.com" target="_blank" rel="noopener">HadeethEnc.com</a></p>';
+            } catch (error) { body.innerHTML = '<p>Could not open this narration from the offline library.</p>'; }
+        }
+
         async function viewTafsir(number, name) {
             const surah = surahs[number - 1];
             if (!surah) return;
