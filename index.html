@@ -1095,7 +1095,8 @@
             const safeName = name.replace(/'/g, "\\'");
             const content = `
                 <div class="arabic-text" style="text-align:center;margin-bottom:20px;">${surah.nameArabic}</div>
-                <p style="color:var(--text-secondary);margin-bottom:20px;"><strong>Surah ${name}</strong> - Related Hadiths</p>
+                <p style="color:var(--text-secondary);margin-bottom:10px;"><strong>Surah ${name}</strong> - Hadith search results</p>
+                <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:20px;">Results match the Surah name in the collection search; they are not necessarily narrations specifically about this Surah.</p>
                 <div style="display:flex;gap:12px;justify-content:center;margin-bottom:16px;">
                     <button class="action-btn audio" onclick="playSurah(${number}, '${safeName}')" title="Play Recitation"><i class="fas fa-play-circle"></i>Play Recitation</button>
                 </div>
@@ -1116,7 +1117,15 @@
                     results.forEach((result, idx) => {
                         if (result.success && result.data && result.data.hadiths) {
                             result.data.hadiths.forEach(h => {
-                                hadiths.push({ ...h, collection_label: collections[idx] });
+                                hadiths.push({
+                                    ...h,
+                                    english: h.english || h.hadith_english || h.text_english || h.translation || '',
+                                    arabic: h.arabic || h.hadith_arabic || h.text_arabic || '',
+                                    grade: h.grade || h.grading || '',
+                                    collection_name: h.collection_name || h.collection || h.book || collections[idx],
+                                    hadithnumber: h.hadithnumber || h.hadith_number || h.number || '',
+                                    collection_label: collections[idx]
+                                });
                             });
                         }
                     });
@@ -1126,7 +1135,7 @@
                             <div class="arabic-text" style="text-align:center;margin-bottom:20px;">${surah.nameArabic}</div>
                             <p style="color:var(--text-secondary);margin-bottom:20px;"><strong>Surah ${name}</strong> - Related Hadiths</p>
                             <div style="padding:15px;background:rgba(90,45,90,0.2);border-radius:8px;">
-                                <p>No specific hadiths found directly linked to Surah ${name}.</p>
+                                <p>No search results mentioning Surah ${name} were found in the selected collections.</p>
                                 <p style="margin-top:10px;">Browse authentic hadith collections:</p>
                                 <ul style="margin-top:10px;padding-left:20px;color:var(--text-secondary);">
                                     <li>Sahih al-Bukhari</li>
