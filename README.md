@@ -17,7 +17,11 @@ QuranHub is a Quran resources website and installable web app, with an Android a
 
 ### Offline-content status
 
-The local Android shell and previously downloaded reciter audio work offline. The current Quran translation, tafsir, and hadith screens still use their existing content APIs; the service worker caches successful responses after they have been requested, but a clean installation does **not yet contain the complete Quran text, translations, tafsir, or hadith library**. Those datasets must be bundled into `offline-content/` after their redistribution terms and source attribution are verified. The Android Gradle build copies that directory into the APK when it exists.
+The Android build now downloads and verifies the Tanzil Uthmani 1.1 text and the pinned QuranEnc.com content catalogue during APK assembly. It packages the full 6,236-verse Arabic text, all 32 enabled QuranEnc editions (25 translation editions and 7 tafsir editions across 19 languages), and their source metadata into the APK. Every QuranEnc package is checked against its published compressed SHA-256, uncompressed byte count, edition metadata, and complete 114-surah / 6,236-verse structure before it is included. The catalogue itself is pinned by its Git blob hash. The Arabic Tanzil file is kept verbatim and checked against its published SHA-256.
+
+The reader loads Arabic Quran text, translations, and tafsir from those bundled files without an API request. Users can switch between all bundled translation and tafsir editions from the in-app selectors. QuranEnc text and footnotes are preserved, source attribution and edition versions are displayed, and the Tanzil reader links to its source and licence. The build fails closed if the pinned catalogue, package checksums, verse coverage, or source file hash changes.
+
+**Remaining offline-content work:** the Hadith section still uses its existing network search API, and the Seerah screen is still a short built-in overview rather than a complete offline biography library. Fiqh, dua, adhkar, prayer guides, and other Islamic reference collections also need separately sourced, licensed, versioned content packages. Do not describe those sections as fully offline until their complete datasets are bundled and verified.
 
 ## Android compatibility
 
