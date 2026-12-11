@@ -27,7 +27,7 @@ The reader loads Arabic Quran text, translations, and tafsir from those bundled 
 
 - **Minimum Android version:** Android 7.0 (Nougat), API 24.
 - **Application ID:** `com.quranhub.app`
-- **Current version:** `1.1.1` (offline-first packaging work in PR; not yet merged)
+- **Current version:** `1.2.0` (offline-first packaging work in PR; not yet merged)
 
 The Android app now loads the first-party web interface from assets bundled in the APK. Some study-content features still require a first online fetch and are not yet included as a complete offline content pack. Compatibility should be tested on physical devices, including the Android versions targeted for release.
 
