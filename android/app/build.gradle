@@ -1,10 +1,10 @@
-plugins {
-    id 'com.android.application'
-}
-
 import groovy.json.JsonSlurper
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
+
+plugins {
+    id 'com.android.application'
+}
 
 android {
     namespace 'com.quranhub.app'
