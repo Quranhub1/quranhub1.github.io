@@ -1,21 +1,31 @@
 {
+  "id": "/",
   "name": "QuranHub - Digital Quran Resources",
   "short_name": "QuranHub",
-  "start_url": "/",
+  "description": "Read, listen to, and save all 114 surahs with translations, tafsir, and audio recitations.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
   "background_color": "#0f1f15",
   "theme_color": "#1a472a",
-  "description": "Read, listen, and download all 114 surahs with translations, tafsir, and audio recitations.",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
