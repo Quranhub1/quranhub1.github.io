@@ -1389,6 +1389,7 @@
 
         let currentSurahNumber = 0;
         let isPlaying = false;
+        let audioReady = false;
         const MODES = ['shuffle', 'repeat-all', 'repeat-one'];
         let playbackMode = storageGet('quranhub_playbackMode') || 'single';
         let pendingStartTime = 0;
@@ -1421,6 +1422,7 @@
             document.getElementById('totalTime').textContent = '0:00';
 
             audioPlayer.pause();
+            audioReady = false;
             audioPlayer.removeAttribute('src');
             audioPlayer.loop = (playbackMode === 'repeat-one');
             setPlayIcon(false);
@@ -1501,6 +1503,7 @@
                 audioPlayer.removeEventListener('canplay', onCanPlay);
                 audioPlayer.removeEventListener('error', onError);
                 clearTimeout(timeout);
+                audioReady = true;
                 if (!shouldAutoStart) {
                     isPlaying = false;
                     setPlayIcon(false);
@@ -1671,6 +1674,7 @@
         }
 
         function showAudioError(message) {
+            audioReady = false;
             isPlaying = false;
             document.getElementById('playPauseIcon').classList.remove('fa-pause');
             document.getElementById('playPauseIcon').classList.add('fa-play');
@@ -1688,6 +1692,10 @@
                 document.getElementById('playPauseIcon').classList.add('fa-play');
                 updateEqualizer();
             } else {
+                if (!audioReady) {
+                    showToast('Preparing the complete Surah. Please wait until it is ready.');
+                    return;
+                }
                 if (audioPlayer.src) {
                     audioPlayer.play().then(() => {
                         isPlaying = true;
@@ -1722,6 +1730,7 @@
             saveLast();
             audioPlayer.pause();
             audioPlayer.src = '';
+            audioReady = false;
             isPlaying = false;
             document.getElementById('audioPlayerBar').classList.remove('active');
             document.body.classList.remove('audio-player-active');
