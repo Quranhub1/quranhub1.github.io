@@ -1,8 +1,18 @@
-const CACHE_NAME = 'quranhub-shell-v14';
-const DATA_CACHE = 'quranhub-data-v14';
-const AUDIO_CACHE = 'quranhub-audio-v14';
+const CACHE_VERSION = 'v15';
+const CACHE_NAME = 'quranhub-shell-' + CACHE_VERSION;
+const DATA_CACHE = 'quranhub-data-' + CACHE_VERSION;
+const AUDIO_CACHE = 'quranhub-audio-' + CACHE_VERSION;
 
-const PRECACHE_URLS = ['/', '/index.html'];
+function appPath(path) {
+  return new URL(path, self.registration.scope).pathname;
+}
+
+const PRECACHE_URLS = [
+  appPath('./'),
+  appPath('./index.html'),
+  appPath('./manifest.json'),
+  appPath('./icon.svg')
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -16,40 +26,30 @@ self.addEventListener('activate', (event) => {
   const whitelist = [CACHE_NAME, DATA_CACHE, AUDIO_CACHE];
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => !whitelist.includes(key)).map((key) => caches.delete(key))
-      )
+      Promise.all(keys.filter((key) => !whitelist.includes(key)).map((key) => caches.delete(key)))
     ).then(() => self.clients.claim())
   );
 });
 
 async function cacheFirst(request, cacheName) {
-  const cached = await caches.match(request);
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
   if (cached) return cached;
-  try {
-    const response = await fetch(request);
-    if (response && response.ok) {
-      const cache = await caches.open(cacheName);
-      cache.put(request, response.clone());
-    }
-    return response;
-  } catch (err) {
-    return new Response('Offline', { status: 503, statusText: 'Offline' });
-  }
+  const response = await fetch(request);
+  if (response && response.ok) await cache.put(request, response.clone());
+  return response;
 }
 
 async function networkFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
   try {
     const response = await fetch(request);
-    if (response && response.ok) {
-      const cache = await caches.open(cacheName);
-      cache.put(request, response.clone());
-    }
+    if (response && response.ok) await cache.put(request, response.clone());
     return response;
-  } catch (err) {
-    const cached = await caches.match(request);
+  } catch (error) {
+    const cached = await cache.match(request);
     if (cached) return cached;
-    throw err;
+    throw error;
   }
 }
 
@@ -64,36 +64,38 @@ async function staleWhileRevalidate(request, cacheName) {
 }
 
 self.addEventListener('fetch', (event) => {
-  const { request } = event;
+  const request = event.request;
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+  const sameOrigin = url.origin === self.location.origin;
+  const audioHost = url.hostname === 'audio.qurancdn.com' ||
+    url.hostname === 'download.quranicaudio.com';
 
-  if (url.origin === 'https://audio.qurancdn.com') {
+  if (audioHost) {
     event.respondWith(cacheFirst(request, AUDIO_CACHE));
     return;
   }
 
   if (
-    url.origin === 'https://api.quran.com' ||
-    url.origin === 'https://ummahapi.com' ||
-    url.origin === 'https://api.islamic.app'
+    url.hostname === 'api.quran.com' ||
+    url.hostname === 'ummahapi.com' ||
+    url.hostname === 'api.islamic.app' ||
+    url.hostname === 'public.api.ihsandeen.com'
   ) {
     event.respondWith(networkFirst(request, DATA_CACHE));
     return;
   }
 
-  if (
-    url.origin === self.location.origin ||
-    url.origin === 'https://fonts.googleapis.com' ||
-    url.origin === 'https://fonts.gstatic.com' ||
-    url.origin === 'https://cdnjs.cloudflare.com'
-  ) {
+  if (sameOrigin) {
     event.respondWith(staleWhileRevalidate(request, CACHE_NAME));
     return;
   }
 
-  event.respondWith(
-    fetch(request).catch(() => caches.match(request).then((r) => r || caches.match('/index.html')))
-  );
+  // Do not let the service worker turn arbitrary third-party page resources
+  // into an implicit dependency of the installed app.
+  event.respondWith(fetch(request).catch(() => new Response('Offline', {
+    status: 503,
+    statusText: 'Offline'
+  })));
 });
