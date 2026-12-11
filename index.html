@@ -679,11 +679,25 @@
             { id: 5, name: 'Hani ar-Rifai' }
         ];
 
-        let currentReciterId = parseInt(localStorage.getItem('quranhub_reciter'), 10) || 3;
+        // Storage can be unavailable in older Android WebViews or restricted browsing modes.
+        function storageGet(key) {
+            try { return window.localStorage ? window.storageGet(key) : null; }
+            catch (error) { console.warn('QuranHub storage read failed:', error); return null; }
+        }
+        function storageSet(key, value) {
+            try { if (window.localStorage) window.storageSet(key, value); return true; }
+            catch (error) { console.warn('QuranHub storage write failed:', error); return false; }
+        }
+        function storageRemove(key) {
+            try { if (window.localStorage) window.storageRemove(key); return true; }
+            catch (error) { console.warn('QuranHub storage remove failed:', error); return false; }
+        }
+
+        let currentReciterId = parseInt(storageGet('quranhub_reciter'), 10) || 3;
         let currentReciterName = (RECITERS.find(r => r.id === currentReciterId) || RECITERS[0]).name;
 
         function safeLocalJSON(key, fallback) {
-            const raw = localStorage.getItem(key);
+            const raw = storageGet(key);
             if (raw === null) return fallback;
             try { return JSON.parse(raw); } catch { return fallback; }
         }
@@ -769,7 +783,7 @@
             document.getElementById('modalTitle').textContent = title; 
             document.getElementById('modalBody').innerHTML = content; 
             document.getElementById('modalOverlay').classList.add('active'); 
-            (adsbygoogle = window.adsbygoogle || []).push({});
+            try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (error) { console.warn('Ad initialization skipped:', error); }
         }
         function closeModal() { document.getElementById('modalOverlay').classList.remove('active'); }
         document.getElementById('modalOverlay').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
@@ -795,7 +809,7 @@
                 icon.classList.add('fas');
             }
 
-            localStorage.setItem('quranhub_bookmarks', JSON.stringify(bookmarks));
+            storageSet('quranhub_bookmarks', JSON.stringify(bookmarks));
         }
 
         function shareSurah(number, name) {
@@ -1310,16 +1324,16 @@
             if (body.classList.contains('light-theme')) {
                 themeIcon.classList.remove('fa-moon');
                 themeIcon.classList.add('fa-sun');
-                localStorage.setItem('theme', 'light');
+                storageSet('theme', 'light');
             } else {
                 themeIcon.classList.remove('fa-sun');
                 themeIcon.classList.add('fa-moon');
-                localStorage.setItem('theme', 'dark');
+                storageSet('theme', 'dark');
             }
         }
 
         function loadTheme() {
-            const savedTheme = localStorage.getItem('theme');
+            const savedTheme = storageGet('theme');
             if (savedTheme === 'light') {
                 document.body.classList.add('light-theme');
                 const themeIcon = document.getElementById('themeIcon');
@@ -1331,7 +1345,7 @@
         let currentSurahNumber = 0;
         let isPlaying = false;
         const MODES = ['shuffle', 'repeat-all', 'repeat-one'];
-        let playbackMode = localStorage.getItem('quranhub_playbackMode') || 'single';
+        let playbackMode = storageGet('quranhub_playbackMode') || 'single';
         let pendingStartTime = 0;
         let lastSave = 0;
         const audioPlayer = document.getElementById('audioPlayer');
@@ -1612,7 +1626,7 @@
             } else if (playbackMode === 'shuffle') {
                 playRandomSurah();
             } else {
-                localStorage.removeItem('quranhub_last');
+                storageRemove('quranhub_last');
                 loadResume();
             }
             // 'repeat-one' is handled by audioPlayer.loop, so 'ended' won't fire
@@ -1634,7 +1648,7 @@
 
         function saveLast() {
             if (currentSurahNumber && audioPlayer.duration) {
-                localStorage.setItem('quranhub_last', JSON.stringify({
+                storageSet('quranhub_last', JSON.stringify({
                     number: currentSurahNumber,
                     time: audioPlayer.currentTime,
                     duration: audioPlayer.duration
@@ -1719,7 +1733,7 @@
             const mode = MODES[idx];
             if (!mode) return;
             playbackMode = (playbackMode === mode) ? 'single' : mode;
-            localStorage.setItem('quranhub_playbackMode', playbackMode);
+            storageSet('quranhub_playbackMode', playbackMode);
             updateModeButtons();
             if (currentSurahNumber > 0) {
                 audioPlayer.loop = (playbackMode === 'repeat-one');
@@ -1762,7 +1776,7 @@
         function changeReciter(id) {
             currentReciterId = parseInt(id, 10) || 3;
             currentReciterName = (RECITERS.find(r => r.id === currentReciterId) || RECITERS[0]).name;
-            localStorage.setItem('quranhub_reciter', String(currentReciterId));
+            storageSet('quranhub_reciter', String(currentReciterId));
             if (currentSurahNumber > 0) {
                 const s = surahs[currentSurahNumber - 1];
                 playSurah(s.number, s.name);
@@ -1782,7 +1796,7 @@
                 if (btn) { btn.style.background = 'rgba(212,168,83,0.2)'; btn.style.color = 'var(--accent)'; btn.style.borderColor = 'var(--accent)'; }
                 if (icon) { icon.classList.remove('far'); icon.classList.add('fas'); }
             }
-            localStorage.setItem('quranhub_bookmarks', JSON.stringify(bookmarks));
+            storageSet('quranhub_bookmarks', JSON.stringify(bookmarks));
             const sec = document.getElementById('savedSection');
             if (sec && sec.style.display === 'block') showSaved();
         }
@@ -1791,7 +1805,7 @@
             const bookmarks = safeLocalJSON('quranhub_bookmarks', []);
             if (!bookmarks.includes(number)) {
                 bookmarks.push(number);
-                localStorage.setItem('quranhub_bookmarks', JSON.stringify(bookmarks));
+                storageSet('quranhub_bookmarks', JSON.stringify(bookmarks));
             }
         }
 
@@ -1858,7 +1872,7 @@
             e.preventDefault();
             deferredInstallPrompt = e;
             const el = document.getElementById('installPrompt');
-            if (el && !localStorage.getItem('quranhub_install_dismissed')) el.style.display = 'flex';
+            if (el && !storageGet('quranhub_install_dismissed')) el.style.display = 'flex';
         });
         async function installApp() {
             const isIos = /iP(hone|ad|od)/.test(navigator.userAgent) && !window.MSStream;
@@ -1871,9 +1885,9 @@
                     const el = document.getElementById('installPrompt');
                     if (el) el.style.display = 'none';
                     if (choice && choice.outcome === 'accepted') {
-                        localStorage.removeItem('quranhub_install_dismissed');
+                        storageRemove('quranhub_install_dismissed');
                     } else {
-                        localStorage.setItem('quranhub_install_dismissed', '1');
+                        storageSet('quranhub_install_dismissed', '1');
                     }
                 } catch (error) {
                     console.error('QuranHub installation prompt failed:', error);
@@ -1889,7 +1903,7 @@
         window.addEventListener('appinstalled', () => {
             const el = document.getElementById('installPrompt');
             if (el) el.style.display = 'none';
-            localStorage.removeItem('quranhub_install_dismissed');
+            storageRemove('quranhub_install_dismissed');
             showToast('QuranHub installed successfully.');
         });
 
@@ -1948,14 +1962,14 @@
             loadBookmarks();
             loadResume();
             loadDailyHadith();
-            (adsbygoogle = window.adsbygoogle || []).push({});
+            try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (error) { console.warn('Ad initialization skipped:', error); }
 
             const installPromptEl = document.getElementById('installPrompt');
             const installBtn = document.getElementById('installBtn');
             const installDismiss = document.getElementById('installDismiss');
             if (installBtn) installBtn.addEventListener('click', installApp);
             if (installDismiss) installDismiss.addEventListener('click', () => {
-                localStorage.setItem('quranhub_install_dismissed', '1');
+                storageSet('quranhub_install_dismissed', '1');
                 if (installPromptEl) installPromptEl.style.display = 'none';
             });
         });
