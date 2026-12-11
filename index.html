@@ -98,10 +98,9 @@
         .header-content { max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
         .logo { display: flex; align-items: center; gap: 12px; }
         .logo-icon {
-            width: 50px; height: 50px; background: linear-gradient(135deg, var(--accent) 0%, #b8943f 100%);
-            border-radius: 50%; display: flex; align-items: center; justify-content: center;
-            font-size: 1.5rem; color: var(--background); font-weight: bold;
-            box-shadow: 0 4px 15px rgba(212,168,83,0.3);
+            width: 50px; height: 50px; flex: 0 0 50px; object-fit: contain;
+            border-radius: 50%; display: block;
+            box-shadow: 0 4px 15px rgba(212,168,83,0.22);
         }
         .logo-text {
             font-size: 1.5rem; font-weight: 700;
@@ -377,7 +376,7 @@
 <body>
     <header>
         <div class="header-content">
-            <div class="logo"><div class="logo-icon">ق</div><span class="logo-text">QuranHub</span></div>
+            <div class="logo"><img class="logo-icon" src="/icon-192.png" alt="QuranHub logo" width="50" height="50"><span class="logo-text">QuranHub</span></div>
             <nav>
                 <a href="#home">Home</a>
                 <a href="#surahs">All Surahs</a>
@@ -1256,43 +1255,66 @@
         function loadDailyHadith() {
             const target = document.getElementById('dailyHadithContent');
             if (!target) return;
-            const errorMsg = '<p style="color:var(--text-secondary);">Unable to load daily hadith. Please try again later.</p>';
+            const errorMsg = '<p style="color:var(--text-secondary);">Daily hadith is temporarily unavailable. Check your internet connection and try again.</p>';
 
-            function render(hadith) {
-                const narratorMatch = hadith.english && hadith.english.match(/Narrated ([^:]+):/);
-                const narrator = narratorMatch ? narratorMatch[1].trim() : 'Unknown';
-                const text = hadith.english ? hadith.english.replace(/Narrated [^:]+: /, '') : (hadith.arabic || '');
-                const gradeColor = hadith.grade === 'Sahih' ? '#2e7d32' : hadith.grade === 'Hasan' ? '#f9a825' : '#c62828';
+            function render(raw) {
+                // UmmahAPI currently returns hadith_english / hadith_arabic;
+                // older responses used english / arabic. Normalize both formats.
+                const hadith = {
+                    ...raw,
+                    english: raw.english || raw.hadith_english || raw.text_english || raw.translation || '',
+                    arabic: raw.arabic || raw.hadith_arabic || raw.text_arabic || '',
+                    hadithnumber: raw.hadithnumber || raw.hadith_number || raw.number || '',
+                    collection_name: raw.collection_name || raw.collection || raw.book || 'Hadith',
+                    grade: raw.grade || raw.grading || ''
+                };
+                const narratorMatch = hadith.english.match(/Narrated ([^:]+):/);
+                const narrator = narratorMatch ? narratorMatch[1].trim() : (raw.narrator || 'Not specified');
+                const text = hadith.english ? hadith.english.replace(/Narrated [^:]+: /, '') : hadith.arabic;
+                if (!text && !hadith.arabic) throw new Error('Hadith text missing');
+                const gradeColor = hadith.grade === 'Sahih' ? '#2e7d32' : hadith.grade === 'Hasan' ? '#f9a825' : '#68736b';
                 target.innerHTML = `
                     <div style="margin-bottom:10px;color:var(--text-secondary);font-size:0.9rem;"><strong>Narrator:</strong> ${narrator}</div>
-                    <div class="arabic-text" style="text-align:right;margin-bottom:10px;font-size:1.1rem;">${hadith.arabic || ''}</div>
+                    <div class="arabic-text" style="text-align:right;margin-bottom:10px;font-size:1.1rem;">${hadith.arabic}</div>
                     <div style="color:var(--text-primary);line-height:1.7;margin-bottom:10px;">${text}</div>
                     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;">
-                        <span style="color:var(--accent);font-size:0.85rem;">${hadith.collection_name || hadith.collection || 'Hadith'} #${hadith.hadithnumber}</span>
-                        <span style="background:${gradeColor};color:#fff;padding:2px 10px;border-radius:12px;font-size:0.8rem;font-weight:600;">${hadith.grade || ''}</span>
+                        <span style="color:var(--accent);font-size:0.85rem;">${hadith.collection_name} ${hadith.hadithnumber ? '#' + hadith.hadithnumber : ''}</span>
+                        <span style="background:${gradeColor};color:#fff;padding:2px 10px;border-radius:12px;font-size:0.8rem;font-weight:600;">${hadith.grade}</span>
                     </div>
                     <p style="margin-top:10px;color:var(--text-secondary);font-size:0.85rem;"><em>Tap "Hadith" on any surah to explore more</em></p>`;
             }
 
-            function attempt(col, num, retry) {
-                fetch(`${HADITH_API}/${col}/${num}`)
-                    .then(r => r.ok ? r.json() : Promise.reject(r.status))
-                    .then(data => {
-                        if (data.success && data.data && data.data.english) {
-                            render(data.data);
-                        } else if (!retry) {
-                            attempt(col, 1, true);
-                        } else {
-                            target.innerHTML = errorMsg;
-                        }
-                    })
-                    .catch(() => { target.innerHTML = errorMsg; });
-            }
-
             const collections = ['bukhari', 'muslim', 'abudawud'];
-            const col = collections[Math.floor(Math.random() * collections.length)];
-            const num = Math.floor(Math.random() * 100) + 1;
-            attempt(col, num, false);
+            const collection = collections[Math.floor(Math.random() * collections.length)];
+            const number = Math.floor(Math.random() * 100) + 1;
+            fetch(`https://ummahapi.com/api/hadith/${collection}/${number}`)
+                .then(response => {
+                    if (!response.ok) throw new Error('Hadith API returned ' + response.status);
+                    return response.json();
+                })
+                .then(response => {
+                    const payload = response && response.data ? response.data : response;
+                    if (response && response.success === false) throw new Error('Hadith API request failed');
+                    render(payload);
+                })
+                .catch(error => {
+                    console.warn('Daily hadith load failed:', error);
+                    // A random endpoint avoids gaps in collection numbering.
+                    fetch('https://ummahapi.com/api/hadith/random')
+                        .then(response => {
+                            if (!response.ok) throw new Error('Random hadith API returned ' + response.status);
+                            return response.json();
+                        })
+                        .then(response => {
+                            const payload = response && response.data ? response.data : response;
+                            if (response && response.success === false) throw new Error('Random hadith request failed');
+                            render(payload);
+                        })
+                        .catch(fallbackError => {
+                            console.warn('Random daily hadith fallback failed:', fallbackError);
+                            target.innerHTML = errorMsg;
+                        });
+                });
         }
 
         function downloadFullQuranText() {
