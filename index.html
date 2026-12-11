@@ -1153,17 +1153,49 @@
                 populateEditionSelect('offlineTafsirSelect', editions, getSavedTafsirId(), 'tafsir', number, name);
                 await renderTafsirVerses(number, getSavedTafsirId());
             } catch (error) {
+                console.info('Bundled tafsir unavailable; trying the online source for the website version.', error);
                 const target = document.getElementById('tafsirContent');
-                if (target) target.innerHTML = '<p>Offline tafsir files are missing. Reinstall the latest verified QuranHub build.</p>';
+                if (!target) return;
+                target.innerHTML = '<p>Loading tafsir…</p>';
+                try {
+                    const response = await fetch(TAFSIR_API + '/' + number + '?tafsirs=en-tafsir-ibn-kathir');
+                    if (!response.ok) throw new Error('Tafsir API error: ' + response.status);
+                    const data = await response.json();
+                    const verses = data && data.data && Array.isArray(data.data.verses) ? data.data.verses :
+                        (data && Array.isArray(data.verses) ? data.verses : []);
+                    let html = '<div style="max-height:420px;overflow-y:auto;">';
+                    verses.forEach(verse => {
+                        const item = verse.tafsirs && verse.tafsirs.length ? verse.tafsirs[0].text : '';
+                        if (item) html += '<div style="margin-bottom:16px;padding:12px;border-bottom:1px solid var(--border-color);"><strong style="color:var(--accent);">' +
+                            escapeHtml(verse.verse_key || '') + '</strong><p style="margin-top:8px;line-height:1.7;">' + renderPublisherText(item) + '</p></div>';
+                    });
+                    target.innerHTML = html === '<div style="max-height:420px;overflow-y:auto;"></div>' ? '<p>Tafsir is not available for this chapter.</p>' : html + '</div>';
+                } catch (onlineError) {
+                    target.innerHTML = '<p>Tafsir could not be loaded. Check your connection and retry.</p>';
+                }
             }
         }
 
         async function fetchAllChapterVerses(number, query) {
-            // The installed Android build serves these exact files from its APK.
-            // Quran text and meaning translations therefore never require a network call.
-            if (query && query.includes('fields=text_uthmani')) return loadOfflineChapterArabic(number);
-            if (query && query.includes('translations=20')) return loadOfflineChapterTranslation(number, getSavedTranslationId());
-            throw new Error('This content type is not available in the bundled offline reader.');
+            // Android reads the bundled files first. The website/PWA keeps its
+            // online API fallback when it is not running from a packaged APK.
+            try {
+                if (query && query.includes('fields=text_uthmani')) return await loadOfflineChapterArabic(number);
+                if (query && query.includes('translations=20')) return await loadOfflineChapterTranslation(number, getSavedTranslationId());
+            } catch (offlineError) {
+                console.info('Bundled Quran text unavailable in this web deployment; using the online source.', offlineError);
+            }
+            const allVerses = [];
+            for (let page = 1; page <= 20; page++) {
+                const response = await fetch(TRANSLATION_API + '/' + number + '?' + query + '&per_page=50&page=' + page);
+                if (!response.ok) throw new Error('Quran content request failed: ' + response.status);
+                const data = await response.json();
+                const batch = Array.isArray(data.verses) ? data.verses : [];
+                if (!batch.length) break;
+                allVerses.push(...batch);
+                if (batch.length < 50) break;
+            }
+            return allVerses;
         }
 
         async function showVersesModal(number, name, titlePrefix) {
@@ -1181,8 +1213,24 @@
                 populateEditionSelect('offlineTranslationSelect', editions, getSavedTranslationId(), 'translation', number, name);
                 await renderTranslationVerses(number, name, getSavedTranslationId());
             } catch (error) {
+                console.info('Bundled translations unavailable; using the online source for the website version.', error);
                 const target = document.getElementById('verseContent');
-                if (target) target.innerHTML = '<p>Offline translation files are missing. Reinstall the latest verified QuranHub build.</p>';
+                if (!target) return;
+                target.innerHTML = '<p>Loading translation…</p>';
+                try {
+                    const verses = await fetchAllChapterVerses(number, 'translations=20');
+                    if (!verses.length) throw new Error('No translated verses returned');
+                    let html = '<div style="max-height:400px;overflow-y:auto;">';
+                    verses.forEach(verse => {
+                        const translation = verse.translations && verse.translations.length ? verse.translations[0].text : '';
+                        const verseNumber = verse.verse_key ? verse.verse_key.split(':')[1] : verse.verse_number;
+                        html += '<div style="margin-bottom:15px;padding:10px;background:rgba(26,71,42,0.3);border-radius:8px;"><strong style="color:var(--accent);">' +
+                            escapeHtml(verse.verse_key || (number + ':' + verseNumber)) + ':</strong> ' + renderPublisherText(translation || 'Translation unavailable for this verse.') + '</div>';
+                    });
+                    target.innerHTML = html + '</div>';
+                } catch (onlineError) {
+                    target.innerHTML = '<p>Translation could not be loaded. Check your connection and retry.</p>';
+                }
             }
         }
 
