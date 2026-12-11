@@ -340,6 +340,18 @@
             font-family: inherit; font-size: 0.85rem; border-radius: 8px; padding: 6px 10px; cursor: pointer; max-width: 160px;
         }
         .audio-reciter:hover { border-color: var(--accent); }
+        .audio-reciter-label { display:block; margin-top:6px; color:var(--text-secondary); font-size:0.75rem; }
+        .audio-player-details .audio-reciter { display:block; max-width:220px; width:100%; margin-top:3px; }
+        .reciter-test-btn { background:var(--primary); border:1px solid var(--border-color); color:var(--text-primary); border-radius:7px; padding:7px 9px; font:inherit; font-size:0.78rem; cursor:pointer; white-space:nowrap; }
+        .reciter-test-btn:hover { border-color:var(--accent); color:var(--accent); }
+        .audio-player-info { min-width:220px; }
+        @media (max-width:768px) {
+            .audio-player-info { width:100%; min-width:0; }
+            .audio-player-details { flex:1; }
+            .audio-player-details .audio-reciter { max-width:none; }
+            .audio-player-controls { gap:9px; }
+            .reciter-test-btn { order:3; }
+        }
         .audio-reciter option { color: #111; }
         .resume-btn {
             display: none; margin: 24px auto 0; padding: 0.7rem 1.4rem; border: none; border-radius: 8px;
@@ -466,7 +478,9 @@
             <div class="audio-player-icon"><i class="fas fa-music"></i></div>
             <div class="audio-player-details">
                 <div class="audio-player-title" id="audioPlayerTitle">Surah Al-Fatiha</div>
-                <div class="audio-player-subtitle" id="audioPlayerSubtitle">Sheikh Abdulrahman Al-Sudais</div>
+                <div class="audio-player-subtitle" id="audioPlayerSubtitle">Choose a reciter, then press Play</div>
+                <label class="audio-reciter-label" for="reciterSelect">Reciter</label>
+                <select class="audio-reciter" id="reciterSelect" onchange="changeReciter(this.value)" title="Choose reciter"></select>
             </div>
             <div class="audio-equalizer paused" id="audioEqualizer">
                 <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
@@ -491,8 +505,8 @@
                 <button class="volume-btn" onclick="toggleMute()"><i class="fas fa-volume-up" id="volumeIcon"></i></button>
                 <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="100" onchange="setVolume(this.value)">
             </div>
-            <select class="audio-reciter" id="reciterSelect" onchange="changeReciter(this.value)" title="Reciter"></select>
-            <button class="audio-close-btn" onclick="closeAudioPlayer()" title="Close Player"><i class="fas fa-times"></i></button>
+            <button class="reciter-test-btn" onclick="testAllReciters()" title="Check all reciters">Check reciters</button>
+            <button class="audio-close-btn onclick="closeAudioPlayer()" title="Close Player"><i class="fas fa-times"></i></button>
         </div>
     </div>
     <audio id="audioPlayer" onended="onAudioEnded()" ontimeupdate="updateProgress()" onloadedmetadata="updateDuration()" onerror="audioError()"></audio>
@@ -875,10 +889,30 @@
             showModal(`Download Surah ${name}`, content);
         }
 
-        function downloadSurahPdf(number, name) {
-            closeModal();
+        async function downloadSurahPdf(number, name) {
             const paddedNum = number.toString().padStart(3, '0');
-            window.open(`${PDF_BASE}/${paddedNum}.pdf`, '_blank');
+            const url = `${PDF_BASE}/${paddedNum}.pdf`;
+            const body = document.getElementById('modalBody');
+            if (body) body.innerHTML = '<p>Preparing Surah PDF inside QuranHub…</p>';
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('PDF download failed: ' + response.status);
+                const blob = await response.blob();
+                if (!blob.size) throw new Error('PDF file is empty');
+                const objectUrl = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = objectUrl;
+                link.download = 'Surah_' + number + '_' + name.replace(/[^a-z0-9]+/gi, '_') + '.pdf';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+                closeModal();
+                showToast('Surah PDF downloaded');
+            } catch (error) {
+                console.warn('Surah PDF download failed:', error);
+                if (body) body.innerHTML = '<p>This PDF source is not available for in-app download right now. You can still read and save the Surah text inside QuranHub.</p>';
+            }
         }
 
         function downloadSurahAudio(number, name) {
@@ -892,7 +926,6 @@
             const content = '<div class="arabic-text" style="text-align:center;margin-bottom:20px;">' + surah.nameArabic + '</div>' +
                 '<h3 style="color:var(--accent);margin-bottom:15px;">' + surah.name + '</h3>' +
                 '<div class="meaning-text"><p><strong>Type:</strong> ' + surah.type + '</p><p><strong>Verses:</strong> ' + surah.verses + '</p></div>' +
-                '<p style="margin:14px 0;"><a href="https://quran.com/' + number + '" target="_blank" rel="noopener" style="color:var(--accent);">Open Surah ' + number + ' and its tafsir on Quran.com</a></p>' +
                 '<div id="tafsirContent" style="margin-top:20px;padding:20px;background:rgba(26,71,42,0.3);border-radius:12px;"><p>Loading tafsir…</p></div>';
             showModal('Tafsir - Surah ' + name, content);
             fetch(TAFSIR_API + '/' + number + '?tafsirs=en-tafsir-ibn-kathir')
@@ -912,12 +945,12 @@
                     });
                     html += '</div>';
                     target.innerHTML = html === '<div style="max-height:420px;overflow-y:auto;"></div>' ?
-                        '<p>In-app tafsir is unavailable from the source. Use the Quran.com link above.</p>' : html;
+                        '<p>In-app tafsir text is not available from the selected source for this chapter. Please retry later.</p>' : html;
                 })
                 .catch(error => {
                     console.warn('Tafsir fetch error:', error);
                     const target = document.getElementById('tafsirContent');
-                    if (target) target.innerHTML = '<p>Tafsir could not be loaded inside QuranHub. Use the Quran.com link above.</p>';
+                    if (target) target.innerHTML = '<p>Tafsir could not be loaded inside QuranHub. Check your connection and retry.</p>';
                 });
         }
 
@@ -940,7 +973,7 @@
             if (!surah) return;
             const intro = '<div class="arabic-text" style="text-align:center;margin-bottom:20px;">' + surah.nameArabic + '</div>' +
                 '<p style="color:var(--text-secondary);margin-bottom:20px;"><strong>Surah ' + name + '</strong> — ' + surah.meaning + ' (' + surah.type + ')</p>' +
-                '<p style="margin-bottom:14px;"><a href="https://quran.com/' + number + '" target="_blank" rel="noopener" style="color:var(--accent);">Open Surah ' + number + ' on Quran.com</a></p>';
+                '<p style="color:var(--text-secondary);margin-bottom:14px;">Quran text and translation are displayed here inside QuranHub.</p>';
             showModal(titlePrefix + ' - Surah ' + name, intro + '<div id="verseContent" style="padding:15px;background:rgba(26,71,42,0.3);border-radius:8px;"><p>Loading ' + titlePrefix.toLowerCase() + '…</p></div>');
             fetchAllChapterVerses(number, 'translations=20')
                 .then(verses => {
@@ -958,7 +991,7 @@
                 .catch(error => {
                     console.warn(titlePrefix + ' fetch error:', error);
                     const target = document.getElementById('verseContent');
-                    if (target) target.innerHTML = '<p>' + titlePrefix + ' could not be loaded. Check your connection or open the complete Surah on <a href="https://quran.com/' + number + '" target="_blank" rel="noopener" style="color:var(--accent);">Quran.com</a>.</p>';
+                    if (target) target.innerHTML = '<p>' + titlePrefix + ' could not be loaded inside QuranHub. Check your connection and retry.</p>';
                 });
         }
 
@@ -971,7 +1004,7 @@
                 '<h3 style="color:var(--accent);">' + surah.name + '</h3>' +
                 '<p style="font-size:1.15rem;margin:12px 0;"><strong>Name meaning:</strong> ' + surah.meaning + '</p>' +
                 '<p style="color:var(--text-secondary);">' + surah.type + ' Surah · ' + surah.verses + ' verses</p>' +
-                '<p style="margin-top:16px;"><a href="https://quran.com/' + number + '" target="_blank" rel="noopener" style="color:var(--accent);">Read the complete Surah and translations on Quran.com</a></p>');
+                '<p style="margin-top:16px;color:var(--text-secondary);">Open the Read or Translation buttons on this Surah card to view its full text inside QuranHub.</p>');
         }
 
         function viewVisualQuran(number) {
@@ -1007,7 +1040,7 @@
             fetchAllChapterVerses(number, 'fields=text_uthmani')
                 .then(verses => {
                     if (!verses.length) {
-                        loader.innerHTML = '<p style="color:var(--text-secondary);text-align:center;"><em>No verses found.</em> <a href="https://quran.com/' + number + '" target="_blank" style="color:var(--accent);">View on Quran.com</a></p>';
+                        loader.innerHTML = '<p style="color:var(--text-secondary);text-align:center;"><em>No verses were returned. Check your connection and retry.</em></p>';
                         return;
                     }
                     let html = '';
@@ -1020,7 +1053,7 @@
                 })
                 .catch(err => {
                     console.log('Visual Quran fetch error:', err);
-                    loader.innerHTML = '<p style="color:var(--text-secondary);text-align:center;"><em>Unable to load verses.</em> <a href="https://quran.com/' + number + '" target="_blank" style="color:var(--accent);">View on Quran.com</a></p>';
+                    loader.innerHTML = '<p style="color:var(--text-secondary);text-align:center;"><em>Unable to load verses inside QuranHub. Check your connection and retry.</em></p>';
                 });
         }
 
@@ -1190,11 +1223,19 @@
         function viewSeerah(number, name) {
             const surah = surahs[number - 1];
             if (!surah) return;
-            const content = '<div class="arabic-text" style="text-align:center;margin-bottom:18px;">' + surah.nameArabic + '</div>' +
-                '<h3 style="color:var(--accent);">Surah ' + surah.name + '</h3>' +
-                '<p style="color:var(--text-secondary);margin:12px 0;">Seerah is the biography of Prophet Muhammad ﷺ. It is not a separate biography for each Surah, so QuranHub does not create a Surah-specific story here.</p>' +
-                '<p style="margin-top:16px;"><a href="https://yaqeeninstitute.org.my/topic/life-of-the-prophet-seerah" target="_blank" rel="noopener" style="color:var(--accent);">Explore the Seerah library at Yaqeen Institute</a></p>';
-            showModal('Prophetic Seerah', content);
+            const sections = [
+                ['Early life in Makkah', 'Prophet Muhammad ﷺ was born in Makkah and became known among his people for honesty and trustworthiness.'],
+                ['The first revelation', 'The first revelation came in the Cave of Hira through Angel Jibril, beginning the Prophetic mission.'],
+                ['The Makkan message', 'The early message called people to worship Allah alone, uphold justice, care for the vulnerable and prepare for accountability.'],
+                ['The Hijrah', 'The migration to Madinah marked a new stage in the Muslim community and the establishment of a society built around faith and mutual responsibility.'],
+                ['The Madinan community', 'In Madinah, the Prophet ﷺ taught, led the community, resolved disputes and conveyed the message through changing circumstances.'],
+                ['The final years', 'The Prophet ﷺ completed his mission, delivered his final public guidance and passed away in Madinah.']
+            ];
+            let content = '<p style="color:var(--text-secondary);margin-bottom:16px;">An in-app overview of the life of Prophet Muhammad ﷺ. This is a short introduction, not a detailed scholarly biography.</p>';
+            sections.forEach((item, index) => {
+                content += '<section style="margin:0 0 16px;padding:14px;border-left:3px solid var(--accent);background:rgba(26,71,42,0.22);border-radius:8px;"><h4 style="color:var(--accent);margin-bottom:6px;">' + (index + 1) + '. ' + item[0] + '</h4><p style="line-height:1.7;">' + item[1] + '</p></section>';
+            });
+            showModal('Prophetic Seerah · In-app overview', content);
         }
 
         function showFullQuranOptions() {
@@ -1206,8 +1247,8 @@
                     <div class="full-download-options">
                         <div class="download-option" onclick="downloadFullQuranPdf()">
                             <i class="fas fa-file-pdf"></i>
-                            <h4>Read Online</h4>
-                            <p>Open Quran.com</p>
+                            <h4>Open Quran Reader</h4>
+                            <p>Start reading inside QuranHub</p>
                         </div>
                         <div class="download-option" onclick="downloadFullQuranAudio()">
                             <i class="fas fa-headphones"></i>
@@ -1226,12 +1267,12 @@
 
         function downloadFullQuranPdf() {
             closeModal();
-            window.open('https://quran.com/', '_blank', 'noopener');
+            viewVisualQuran(1);
         }
 
         function downloadFullQuranAudio() {
             closeModal();
-            window.open('https://mp3quran.net/', '_blank', 'noopener');
+            playSurah(1, surahs[0].name);
         }
 
         function loadDailyHadith() {
@@ -1382,11 +1423,16 @@
             audioPlayer.pause();
             audioPlayer.removeAttribute('src');
             audioPlayer.loop = (playbackMode === 'repeat-one');
+            setPlayIcon(false);
+            isPlaying = false;
+            document.getElementById('audioEqualizer').classList.add('paused');
+            document.getElementById('audioPlayerSubtitle').style.color = '';
+            document.getElementById('audioPlayerSubtitle').textContent = currentReciterName + ' · preparing audio…';
 
-            loadReciterAudio(currentReciterId, number, name);
+            loadReciterAudio(currentReciterId, number, name, false);
         }
 
-        async function loadReciterAudio(reciterId, number, name) {
+        async function loadReciterAudio(reciterId, number, name, autoStart) {
             const token = audioLoadToken;
             const key = reciterId + ':' + number;
             let streamUrl = null;
@@ -1415,7 +1461,7 @@
                         if (token !== audioLoadToken) return;
                         console.warn('Could not download selected reciter audio; trying direct playback:', downloadError);
                         document.getElementById('audioPlayerSubtitle').textContent = name + ' • streaming (not saved offline)';
-                        loadAndPlay(streamUrl, () => showAudioError('Could not play the complete Surah for ' + name + '. Try another reciter or check your connection.'));
+                        loadAndPlay(streamUrl, () => showAudioError('Could not play the complete Surah for ' + name + '. Try another reciter or check your connection.'), autoStart);
                         return;
                     }
 
@@ -1437,11 +1483,11 @@
                 loadAndPlay(currentObjectUrl, () => {
                     if (streamUrl) {
                         document.getElementById('audioPlayerSubtitle').textContent = name + ' • streaming (not saved offline)';
-                        loadAndPlay(streamUrl, () => showAudioError('Could not play the complete Surah for ' + name + '.'));
+                        loadAndPlay(streamUrl, () => showAudioError('Could not play the complete Surah for ' + name + '.'), autoStart);
                     } else {
                         showAudioError('The saved audio for ' + name + ' could not be played. Please download it again.');
                     }
-                });
+                }, autoStart);
             } catch (error) {
                 if (token !== audioLoadToken) return;
                 console.warn('Selected reciter audio load failed:', error);
@@ -1449,11 +1495,22 @@
             }
         }
 
-        function loadAndPlay(url, onFail) {
+        function loadAndPlay(url, onFail, autoStart) {
+            const shouldAutoStart = autoStart !== false;
             const onCanPlay = () => {
                 audioPlayer.removeEventListener('canplay', onCanPlay);
                 audioPlayer.removeEventListener('error', onError);
                 clearTimeout(timeout);
+                if (!shouldAutoStart) {
+                    isPlaying = false;
+                    setPlayIcon(false);
+                    updateEqualizer();
+                    const subtitle = document.getElementById('audioPlayerSubtitle');
+                    if (subtitle && !subtitle.textContent.includes('streaming')) {
+                        subtitle.textContent = currentReciterName + ' · ready — press Play';
+                    }
+                    return;
+                }
                 const p = audioPlayer.play();
                 if (p) {
                     p.then(() => { isPlaying = true; setPlayIcon(true); updateEqualizer(); })
@@ -1829,6 +1886,53 @@
             sel.value = String(currentReciterId);
         }
 
+        async function testAllReciters() {
+            const chapter = currentSurahNumber || 1;
+            showModal('Reciter compatibility check', '<p style="color:var(--text-secondary);margin-bottom:12px;">Checking complete-Surah audio sources for all listed reciters. This checks that each source returns playable audio metadata; it does not test your speaker volume.</p><div id="reciterTestResults"></div>');
+            const target = document.getElementById('reciterTestResults');
+            if (!target) return;
+            target.innerHTML = RECITERS.map(r => '<div id="reciter-test-' + r.id + '" style="padding:9px;border-bottom:1px solid var(--border-color);display:flex;justify-content:space-between;gap:10px;"><strong>' + r.name + '</strong><span>Checking…</span></div>').join('');
+            await Promise.all(RECITERS.map(async reciter => {
+                const row = document.getElementById('reciter-test-' + reciter.id);
+                if (!row) return;
+                const status = row.querySelector('span');
+                try {
+                    const response = await fetch(AUDIO_API + '/' + reciter.id + '/' + chapter + '?language=en');
+                    if (!response.ok) throw new Error('API ' + response.status);
+                    const data = await response.json();
+                    const url = data && data.audio_file && data.audio_file.audio_url;
+                    if (!url) throw new Error('No chapter recording');
+                    const playable = await new Promise(resolve => {
+                        const probe = new Audio();
+                        let settled = false;
+                        const finish = value => {
+                            if (settled) return;
+                            settled = true;
+                            clearTimeout(timer);
+                            probe.onloadedmetadata = null;
+                            probe.onerror = null;
+                            probe.removeAttribute('src');
+                            probe.load();
+                            resolve(value);
+                        };
+                        const timer = setTimeout(() => finish(false), 12000);
+                        probe.preload = 'metadata';
+                        probe.onloadedmetadata = () => finish(probe.duration > 0);
+                        probe.onerror = () => finish(false);
+                        probe.src = url;
+                        probe.load();
+                    });
+                    if (!playable) throw new Error('Audio metadata could not be loaded');
+                    status.textContent = 'Available';
+                    status.style.color = '#4caf50';
+                } catch (error) {
+                    console.warn('Reciter check failed for ' + reciter.name, error);
+                    status.textContent = 'Not verified';
+                    status.style.color = '#ff8a65';
+                }
+            }));
+        }
+
         function changeReciter(id) {
             currentReciterId = parseInt(id, 10) || 3;
             currentReciterName = (RECITERS.find(r => r.id === currentReciterId) || RECITERS[0]).name;
@@ -1836,6 +1940,8 @@
             if (currentSurahNumber > 0) {
                 const s = surahs[currentSurahNumber - 1];
                 playSurah(s.number, s.name);
+            } else {
+                document.getElementById('audioPlayerSubtitle').textContent = currentReciterName + ' · selected';
             }
         }
 
