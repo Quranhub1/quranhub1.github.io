@@ -1238,7 +1238,8 @@
                         const txt = (v.text_uthmani || '').trim();
                         html += `<span class="vis-ayah" data-vkey="${v.verse_key || (number + ':' + vn)}" onclick="playVerse(${number}, ${vn})" title="Tap to play this verse"><span class="ayah-num" style="font-size:0.6em;vertical-align:super;color:var(--accent);margin-left:2px;">${vn}</span> ${txt}</span> `;
                     });
-                    loader.innerHTML = '<div style="max-width:1000px;margin:0 auto;text-align:right;line-height:2.4;font-size:2rem;font-weight:normal;font-family:var(--arabic-font);">' + html + '</div>';
+                    loader.innerHTML = '<div style="max-width:1000px;margin:0 auto;text-align:right;line-height:2.4;font-size:2rem;font-weight:normal;font-family:var(--arabic-font);">' + html + '</div>' +
+                        '<p style="margin:18px auto;max-width:1000px;text-align:left;font-size:.82rem;color:var(--text-secondary);">Arabic Quran text: Tanzil Project, Uthmani 1.1 · verbatim copy · <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a> · <a href="https://tanzil.net/docs/Text_License" target="_blank" rel="noopener">Text licence</a></p>';
                 })
                 .catch(err => {
                     console.log('Visual Quran fetch error:', err);
