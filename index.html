@@ -13,6 +13,10 @@
     <meta name="revisit-after" content="7 days">
     <meta name="theme-color" content="#1a472a">
     <link rel="manifest" href="/manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="QuranHub">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+    <link rel="apple-touch-icon" href="/icon-192.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="QuranHub">
@@ -1856,23 +1860,38 @@
             const el = document.getElementById('installPrompt');
             if (el && !localStorage.getItem('quranhub_install_dismissed')) el.style.display = 'flex';
         });
-        function installApp() {
+        async function installApp() {
             const isIos = /iP(hone|ad|od)/.test(navigator.userAgent) && !window.MSStream;
             if (deferredInstallPrompt) {
-                deferredInstallPrompt.prompt();
-                deferredInstallPrompt.userChoice.then((choice) => {
-                    deferredInstallPrompt = null;
+                const promptEvent = deferredInstallPrompt;
+                deferredInstallPrompt = null;
+                try {
+                    await promptEvent.prompt();
+                    const choice = await promptEvent.userChoice;
                     const el = document.getElementById('installPrompt');
                     if (el) el.style.display = 'none';
-                    if (choice.outcome === 'accepted') localStorage.removeItem('quranhub_install_dismissed');
-                    else localStorage.setItem('quranhub_install_dismissed', '1');
-                });
+                    if (choice && choice.outcome === 'accepted') {
+                        localStorage.removeItem('quranhub_install_dismissed');
+                    } else {
+                        localStorage.setItem('quranhub_install_dismissed', '1');
+                    }
+                } catch (error) {
+                    console.error('QuranHub installation prompt failed:', error);
+                    showToast('Open Chrome menu (⋮) and choose "Add to Home screen" or "Install app".');
+                }
             } else if (isIos) {
                 showToast('Tap the Share icon, then "Add to Home Screen" to install.');
             } else {
-                showToast('Use your browser’s menu / address-bar install option to add QuranHub.');
+                showToast('Open Chrome menu (⋮) and choose "Add to Home screen" or "Install app".');
             }
         }
+
+        window.addEventListener('appinstalled', () => {
+            const el = document.getElementById('installPrompt');
+            if (el) el.style.display = 'none';
+            localStorage.removeItem('quranhub_install_dismissed');
+            showToast('QuranHub installed successfully.');
+        });
 
         function loadBookmarks(prefix) {
             const bookmarks = safeLocalJSON('quranhub_bookmarks', []);
