@@ -1,6 +1,6 @@
-const CACHE_NAME = 'quranhub-shell-v11';
-const DATA_CACHE = 'quranhub-data-v11';
-const AUDIO_CACHE = 'quranhub-audio-v11';
+const CACHE_NAME = 'quranhub-shell-v12';
+const DATA_CACHE = 'quranhub-data-v12';
+const AUDIO_CACHE = 'quranhub-audio-v12';
 
 const PRECACHE_URLS = ['/', '/index.html'];
 
