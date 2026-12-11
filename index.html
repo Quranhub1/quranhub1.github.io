@@ -393,6 +393,7 @@
                 <a href="#home">Home</a>
                 <a href="#surahs">All Surahs</a>
                 <a href="#savedSection" onclick="showSaved(event)">Saved</a>
+                <a href="#" onclick="showAudioLibrary();return false;">Audio Downloads</a>
                 <a href="#about">About</a>
                 <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
                     <i class="fas fa-moon" id="themeIcon"></i>
@@ -1453,10 +1454,7 @@
                     document.getElementById('audioPlayerSubtitle').textContent = 'Downloading complete Surah by ' + name + '…';
 
                     try {
-                        const audioResponse = await fetch(streamUrl);
-                        if (!audioResponse.ok) throw new Error('Audio download failed: ' + audioResponse.status);
-                        blob = await audioResponse.blob();
-                        if (!blob || !blob.size) throw new Error('Audio file is empty');
+                        blob = await downloadReciterSurah(reciterId, number);
                     } catch (downloadError) {
                         // Some audio hosts permit playback but block cross-origin file downloads.
                         // Stream the SAME reciter's complete Surah; never substitute another reciter.
@@ -1596,6 +1594,119 @@
                     r.onerror = () => reject(r.error);
                 });
             } catch (e) { return null; }
+        }
+
+        // A recording is uniquely identified by reciter ID + Surah number.
+        // Existing blobs are reused and concurrent requests share one download task.
+        const audioDownloadTasks = new Map();
+        async function downloadReciterSurah(reciterId, number) {
+            const key = String(reciterId) + ':' + String(number);
+            const existing = await getAudioBlob(key);
+            if (existing && existing.size) return existing;
+            if (audioDownloadTasks.has(key)) return audioDownloadTasks.get(key);
+            const task = (async () => {
+                const lookup = await fetch(AUDIO_API + '/' + reciterId + '/' + number + '?language=en');
+                if (!lookup.ok) throw new Error('Reciter audio lookup failed: ' + lookup.status);
+                const metadata = await lookup.json();
+                const url = metadata && metadata.audio_file && metadata.audio_file.audio_url;
+                if (!url) throw new Error('No complete Surah recording exists for this reciter');
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Audio download failed: ' + response.status);
+                const blob = await response.blob();
+                if (!blob || !blob.size) throw new Error('Downloaded audio file is empty');
+                await saveAudioBlob(key, blob);
+                return blob;
+            })();
+            audioDownloadTasks.set(key, task);
+            try { return await task; }
+            finally { audioDownloadTasks.delete(key); }
+        }
+
+        async function listAudioKeys() {
+            const db = await openAudioDB();
+            return await new Promise((resolve, reject) => {
+                const tx = db.transaction(AUDIO_STORE_NAME, 'readonly');
+                const request = tx.objectStore(AUDIO_STORE_NAME).getAllKeys();
+                request.onsuccess = () => resolve(request.result || []);
+                request.onerror = () => reject(request.error || new Error('Could not list saved audio'));
+            });
+        }
+
+        async function deleteAudioBlob(key) {
+            const db = await openAudioDB();
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+                tx.objectStore(AUDIO_STORE_NAME).delete(key);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error || new Error('Could not delete saved audio'));
+                tx.onabort = () => reject(tx.error || new Error('Audio deletion was interrupted'));
+            });
+        }
+
+        function formatStorageSize(bytes) {
+            if (!bytes) return '0 B';
+            const units = ['B', 'KB', 'MB', 'GB'];
+            const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+            return (bytes / Math.pow(1024, index)).toFixed(index ? 1 : 0) + ' ' + units[index];
+        }
+
+        async function showAudioLibrary() {
+            showModal('Offline audio library', '<p>Loading audio saved on this device…</p>');
+            try {
+                const keys = await listAudioKeys();
+                let totalBytes = 0;
+                const rows = [];
+                for (const key of keys) {
+                    const parts = String(key).split(':');
+                    const reciterId = Number(parts[0]);
+                    const surahNumber = Number(parts[1]);
+                    const blob = await getAudioBlob(key);
+                    if (!blob || !surahs[surahNumber - 1]) continue;
+                    totalBytes += blob.size;
+                    const reciter = RECITERS.find(item => item.id === reciterId);
+                    rows.push('<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-color);"><div><strong>' + surahs[surahNumber - 1].name + '</strong><div style="font-size:.82rem;color:var(--text-secondary);">' + (reciter ? reciter.name : 'Reciter ' + reciterId) + ' · ' + formatStorageSize(blob.size) + '</div></div><button class="reciter-test-btn" onclick="deleteAudioDownload(\'' + key + '\')">Delete</button></div>');
+                }
+                const body = document.getElementById('modalBody');
+                if (!body) return;
+                body.innerHTML = '<p style="color:var(--text-secondary);margin-bottom:14px;">' + rows.length + ' saved recording(s) · ' + formatStorageSize(totalBytes) + '. Downloads remain on this device and are reused for future playback.</p><button class="action-btn audio" style="width:100%;margin-bottom:14px;" onclick="downloadEntireQuranForCurrentReciter()"><i class="fas fa-download"></i><span>Download all 114 surahs · ' + currentReciterName + '</span></button><div id="audioLibraryRows">' + (rows.length ? rows.join('') : '<p class="saved-empty">No recitations downloaded yet.</p>') + '</div>';
+            } catch (error) {
+                console.warn('Could not open offline audio library:', error);
+                const body = document.getElementById('modalBody');
+                if (body) body.innerHTML = '<p>Device audio storage is unavailable in this browser. Try updating Android System WebView and reopening QuranHub.</p>';
+            }
+        }
+
+        async function deleteAudioDownload(key) {
+            try {
+                await deleteAudioBlob(key);
+                showToast('Saved recitation deleted from this device');
+                await showAudioLibrary();
+            } catch (error) {
+                console.warn('Audio deletion failed:', error);
+                showToast('Could not delete this recording');
+            }
+        }
+
+        async function downloadEntireQuranForCurrentReciter() {
+            const reciterId = currentReciterId;
+            const reciterName = currentReciterName;
+            const body = document.getElementById('modalBody');
+            if (!body) return;
+            body.innerHTML = '<p>Downloading all 114 surahs by ' + reciterName + '. Existing downloads will be skipped.</p><progress id="fullReciterProgress" value="0" max="114" style="width:100%;height:14px;"></progress><p id="fullReciterProgressText">Preparing…</p>';
+            let completed = 0;
+            const failures = [];
+            for (const surah of surahs) {
+                try { await downloadReciterSurah(reciterId, surah.number); }
+                catch (error) { failures.push(surah.name); console.warn('Full reciter download failed:', surah.name, error); }
+                completed++;
+                const progress = document.getElementById('fullReciterProgress');
+                const label = document.getElementById('fullReciterProgressText');
+                if (progress) progress.value = completed;
+                if (label) label.textContent = completed + '/114 checked · ' + (114 - completed) + ' remaining';
+            }
+            const label = document.getElementById('fullReciterProgressText');
+            if (label) label.textContent = failures.length ? 'Finished with ' + failures.length + ' unavailable recording(s): ' + failures.join(', ') : 'All 114 surahs are saved for ' + reciterName + '.';
+            showToast(failures.length ? 'Download finished with some unavailable surahs' : 'Complete Quran saved for offline playback');
         }
 
         const verseAudioCache = {};
@@ -1991,31 +2102,17 @@
 
         async function downloadSurahInBackground(number, name) {
             saveSurahForever(number);
+            const reciterId = currentReciterId;
+            const reciterName = currentReciterName;
             setCardDownloadState(number, 'downloading');
-            let url = null;
             try {
-                const r = await fetch(`${AUDIO_API}/${currentReciterId}/${number}?language=en`);
-                const data = await r.json();
-                url = data && data.audio_file && data.audio_file.audio_url;
-            } catch (e) { url = null; }
-            if (!url) {
-                const padded = number.toString().padStart(3, '0');
-                url = `https://download.quranicaudio.com/quran/abdurrahmaan_as-sudays/${padded}.mp3`;
-            }
-            try {
-                const resp = await fetch(url);
-                if (!resp.ok) throw new Error('Audio download failed: ' + resp.status);
-                const blob = await resp.blob();
-                if (!blob || !blob.size) throw new Error('Downloaded audio file is empty');
-                const key = currentReciterId + ':' + number;
-                await saveAudioBlob(key, blob);
-                try { await fetch(`${TRANSLATION_API}/${number}?per_page=300&fields=text_uthmani`); } catch (e) {}
+                await downloadReciterSurah(reciterId, number);
                 setCardDownloadState(number, 'saved');
-                showToast(`Surah ${name} downloaded and verified on this device`);
-            } catch (e) {
-                console.warn('Surah download/storage failed:', e);
+                showToast('Surah ' + name + ' by ' + reciterName + ' is saved for offline playback');
+            } catch (error) {
+                console.warn('Surah download/storage failed:', error);
                 setCardDownloadState(number, 'error');
-                showToast(`Surah ${name} could not be saved. Check device storage and try again.`);
+                showToast('Surah ' + name + ' could not be saved. Check the connection and device storage.');
             }
         }
 
