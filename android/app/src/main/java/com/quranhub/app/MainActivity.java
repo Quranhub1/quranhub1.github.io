@@ -7,7 +7,6 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.content.Intent;
 import android.net.Uri;
 import android.view.View;
 import android.webkit.CookieManager;
@@ -45,20 +44,27 @@ public class MainActivity extends Activity {
 
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
+            private boolean isQuranHubUrl(Uri uri) {
+                String host = uri.getHost();
+                return "https".equalsIgnoreCase(uri.getScheme()) &&
+                    host != null && (host.equals("quranhub1.github.io") ||
+                    host.endsWith(".quranhub1.github.io"));
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                String host = uri.getHost();
-                if (host != null && (host.equals("quranhub1.github.io") ||
-                    host.endsWith(".quranhub1.github.io"))) {
-                    return false;
+                // Keep QuranHub pages in this WebView. Block navigation to other websites.
+                return !isQuranHubUrl(uri);
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                try {
+                    return !isQuranHubUrl(Uri.parse(url));
+                } catch (Exception ignored) {
+                    return true;
                 }
-                if ("https".equalsIgnoreCase(uri.getScheme())) {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                    } catch (Exception ignored) { }
-                }
-                return true;
             }
         });
 
