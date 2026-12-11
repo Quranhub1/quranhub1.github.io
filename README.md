@@ -8,18 +8,28 @@ QuranHub is a Quran resources website and installable web app, with an Android a
 
 - Access QuranHub through the website or the Android app.
 - Progressive Web App (PWA) support for compatible browsers.
-- Android app built with a native Android WebView that loads the QuranHub website.
-- JavaScript and DOM storage enabled in the Android WebView.
-- Links to external HTTPS websites open in the device browser.
+- Android app built with a native Android WebView that serves the first-party website files bundled inside the APK using AndroidX WebViewAssetLoader.
+- The app shell and launcher branding are available without contacting GitHub Pages.
+- Reciter recordings are stored persistently in IndexedDB, keyed by reciter and Surah, and reused on later playback.
+- The in-app Audio Downloads library lists saved recordings, reports their stored size, supports deletion, and can download all 114 Surahs for the selected reciter.
+- External page navigation is blocked so QuranHub stays inside the app.
 - Android back navigation returns to the previous page in the app.
+
+### Offline-content status
+
+The Android build now downloads and verifies the Tanzil Uthmani 1.1 text, the pinned QuranEnc.com content catalogue, and the pinned HadeethEnc corpus during APK assembly. It packages the full 6,236-verse Arabic text, all 32 enabled QuranEnc editions (25 translation editions and 7 tafsir editions across 19 languages), and their source metadata into the APK. Every QuranEnc package is checked against its published compressed SHA-256, uncompressed byte count, edition metadata, and complete 114-surah / 6,236-verse structure before it is included. The catalogue itself is pinned by its Git blob hash. The Arabic Tanzil file is kept verbatim and checked against its published SHA-256.
+
+The reader loads Arabic Quran text, translations, and tafsir from those bundled files without an API request. Users can switch between all bundled translation and tafsir editions from the in-app selectors. QuranEnc text and footnotes are preserved, source attribution and edition versions are displayed, and the Tanzil reader links to its source and licence. The Hadith section now includes 2,328 Arabic/English HadeethEnc narrations, with explanations, benefits, grades, references and 452 topic categories. Offline topic shortcuts include Seerah & History, jurisprudence, prayer, fasting, Hajj and Umrah, supplications and remembrance, and morning/evening dhikr. HadeethEnc source credit is shown alongside the displayed narrations. The build fails closed if any pinned source hash, package checksum, edition identity, category reference, or verse coverage check changes.
+
+**Remaining offline-content work:** the Hadith section still uses its existing network search API, and the Seerah screen is still a short built-in overview rather than a complete offline biography library. Fiqh, dua, adhkar, prayer guides, and other Islamic reference collections also need separately sourced, licensed, versioned content packages. Do not describe those sections as fully offline until their complete datasets are bundled and verified.
 
 ## Android compatibility
 
 - **Minimum Android version:** Android 7.0 (Nougat), API 24.
 - **Application ID:** `com.quranhub.app`
-- **Current version:** `1.0.0`
+- **Current version:** `1.2.0` (offline-first packaging work in PR; not yet merged)
 
-The Android app displays the live website, so an internet connection is required. This first Android version is a WebView-based app, not a fully offline native Quran application. Compatibility should be tested on physical devices, including the Android versions targeted for release.
+The Android app now loads the first-party web interface from assets bundled in the APK. Some study-content features still require a first online fetch and are not yet included as a complete offline content pack. Compatibility should be tested on physical devices, including the Android versions targeted for release.
 
 ## Get the Android APK
 

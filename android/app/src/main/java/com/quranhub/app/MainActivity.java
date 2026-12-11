@@ -2,18 +2,23 @@ package com.quranhub.app;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.net.Uri;
+import android.view.View;
+import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.net.Uri;
-import android.view.View;
-import android.webkit.CookieManager;
+
+import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewClientCompat;
 
 public class MainActivity extends Activity {
-    private static final String HOME = "https://quranhub1.github.io/";
+    private static final String APP_HOST = "appassets.androidplatform.net";
+    private static final String HOME = "https://" + APP_HOST + "/assets/quranhub/index.html";
+
     private WebView webView;
+    private WebViewAssetLoader assetLoader;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -21,6 +26,10 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
         );
+
+        assetLoader = new WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+            .build();
 
         webView = new WebView(this);
         setContentView(webView);
@@ -35,36 +44,36 @@ public class MainActivity extends Activity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setSupportMultipleWindows(false);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
         webView.setWebChromeClient(new WebChromeClient());
-        webView.setWebViewClient(new WebViewClient() {
-            private boolean isQuranHubUrl(Uri uri) {
-                String host = uri.getHost();
-                return "https".equalsIgnoreCase(uri.getScheme()) &&
-                    host != null && (host.equals("quranhub1.github.io") ||
-                    host.endsWith(".quranhub1.github.io"));
+        webView.setWebViewClient(new WebViewClientCompat() {
+            @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(
+                WebView view, WebResourceRequest request
+            ) {
+                return assetLoader.shouldInterceptRequest(request.getUrl());
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                // Keep QuranHub pages in this WebView. Block navigation to other websites.
-                return !isQuranHubUrl(uri);
+                // Keep all page navigation inside the locally packaged QuranHub app.
+                // Remote audio/data requests made by the page are still handled by WebView.
+                return !isAppAssetUrl(uri);
             }
 
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                try {
-                    return !isQuranHubUrl(Uri.parse(url));
-                } catch (Exception ignored) {
-                    return true;
-                }
+            private boolean isAppAssetUrl(Uri uri) {
+                return "https".equalsIgnoreCase(uri.getScheme())
+                    && APP_HOST.equalsIgnoreCase(uri.getHost())
+                    && uri.getPath() != null
+                    && uri.getPath().startsWith("/assets/quranhub/");
             }
         });
 
@@ -72,6 +81,7 @@ public class MainActivity extends Activity {
             webView.loadUrl(HOME);
         } else {
             webView.restoreState(savedInstanceState);
+            if (webView.getUrl() == null) webView.loadUrl(HOME);
         }
     }
 

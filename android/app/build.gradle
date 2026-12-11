@@ -1,3 +1,7 @@
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+import java.util.zip.GZIPInputStream
+
 plugins {
     id 'com.android.application'
 }
@@ -10,7 +14,263 @@ android {
         applicationId 'com.quranhub.app'
         minSdk 24
         targetSdk 28
-        versionCode 1
-        versionName '1.0.0'
+        versionCode 4
+        versionName '1.2.0'
     }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
+
+def websiteRoot = rootProject.projectDir.parentFile
+def bundledWebAssets = layout.projectDirectory.dir('src/main/assets/quranhub')
+def offlineContentDir = layout.projectDirectory.dir('src/main/assets/quranhub/offline-content')
+def quranEncDir = layout.projectDirectory.dir('src/main/assets/quranhub/offline-content/quranenc')
+def hadeethEncDir = layout.projectDirectory.dir('src/main/assets/quranhub/offline-content/hadeethenc')
+def quranEncCatalogueUrl = 'https://raw.githubusercontent.com/m-alhamry/Quran-text-assets/main/api/v1/catalog.json'
+def quranEncCatalogueGitBlobSha1 = '70fcae0d30493a72615fd936b6acc6f3cef0040b'
+def tanzilTextUrl = 'https://raw.githubusercontent.com/iptvchecker/content-tanzil/main/tanzil-uthmani-1.1.txt'
+def tanzilTextSha256 = 'ac0724796cbbda0f4801470fbbd11d0f3c5802067bae0493466d0128b0c667af'
+def hadeethEncBaseUrl = 'https://raw.githubusercontent.com/TheAbubakrAbu/Hadith-JSON-Engine/main/'
+def hadeethEncNarrationsGitBlobSha1 = '0ac1a7d3252532c101375d50acbfe82854fcdb99'
+def hadeethEncCategoriesGitBlobSha1 = 'bf5b0e71be8bb079d3e926f1aaa9556f1788df11'
+
+def fetchBytes = { String sourceUrl ->
+    def connection = new URL(sourceUrl).openConnection()
+    connection.connectTimeout = 30000
+    connection.readTimeout = 180000
+    connection.setRequestProperty('User-Agent', 'QuranHub-Offline-Content-Builder/1.0')
+    connection.connect()
+    connection.getInputStream().withCloseable { input -> input.bytes }
+}
+
+def hexDigest = { String algorithm, byte[] bytes ->
+    MessageDigest.getInstance(algorithm).digest(bytes).collect { String.format('%02x', it) }.join()
+}
+
+def verifySha256 = { byte[] bytes, String expected, String label ->
+    def actual = hexDigest('SHA-256', bytes)
+    if (!actual.equalsIgnoreCase(expected)) {
+        throw new GradleException(label + ' checksum mismatch: expected ' + expected + ', received ' + actual)
+    }
+}
+
+def verifyGitBlobSha1 = { byte[] bytes, String expected, String label ->
+    byte[] header = ('blob ' + bytes.length + '\u0000').getBytes('UTF-8')
+    byte[] objectBytes = new byte[header.length + bytes.length]
+    System.arraycopy(header, 0, objectBytes, 0, header.length)
+    System.arraycopy(bytes, 0, objectBytes, header.length, bytes.length)
+    def actual = hexDigest('SHA-1', objectBytes)
+    if (!actual.equalsIgnoreCase(expected)) {
+        throw new GradleException(label + ' Git blob checksum mismatch: expected ' + expected + ', received ' + actual)
+    }
+}
+
+def quranVerseCounts = [
+    7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,
+    112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,
+    54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,
+    14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,
+    29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,
+    11,8,3,9,5,4,7,3,6,3,5,4,5,6
+]
+
+tasks.register('syncQuranHubWebAssets', Copy) {
+    from(websiteRoot) {
+        include 'index.html'
+        include 'manifest.json'
+        include 'sw.js'
+        include 'icon.svg'
+    }
+    into bundledWebAssets
+}
+
+tasks.register('prepareOfflineContent') {
+    outputs.dir(offlineContentDir)
+    doLast {
+        def outputDir = offlineContentDir.asFile
+        def editionDir = quranEncDir.asFile
+        outputDir.mkdirs()
+        editionDir.mkdirs()
+
+        // Pin the catalogue by its Git object hash so a moving upstream branch
+        // cannot silently change the set of editions included in a release.
+        byte[] catalogueBytes = fetchBytes(quranEncCatalogueUrl)
+        byte[] gitHeader = ('blob ' + catalogueBytes.length + '\u0000').getBytes('UTF-8')
+        byte[] gitObject = new byte[gitHeader.length + catalogueBytes.length]
+        System.arraycopy(gitHeader, 0, gitObject, 0, gitHeader.length)
+        System.arraycopy(catalogueBytes, 0, gitObject, gitHeader.length, catalogueBytes.length)
+        def catalogueSha = hexDigest('SHA-1', gitObject)
+        if (!catalogueSha.equalsIgnoreCase(quranEncCatalogueGitBlobSha1)) {
+            throw new GradleException('QuranEnc edition catalogue changed. Review source terms and edition metadata before updating the pinned catalogue.')
+        }
+
+        def catalogue = new JsonSlurper().parse(catalogueBytes)
+        def enabledEditions = catalogue.editions.findAll { it.enabled == true }
+        if (enabledEditions.size() < 30) {
+            throw new GradleException('Expected the reviewed 32-edition QuranEnc catalogue; received ' + enabledEditions.size())
+        }
+
+        new File(editionDir, 'catalog.json').bytes = catalogueBytes
+        def manifest = [
+            schemaVersion: 1,
+            source: 'QuranEnc.com',
+            policyUrl: 'https://quranenc.com/en/home/api/',
+            permissionPolicyUrl: 'https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub',
+            generatedFromCatalogueSha1: catalogueSha,
+            editions: []
+        ]
+
+        enabledEditions.each { edition ->
+            if (!(edition.id instanceof String) || !(edition.sha256 instanceof String) ||
+                !(edition.urls instanceof List) || edition.urls.isEmpty() ||
+                !(edition.uncompressedBytes instanceof Number)) {
+                throw new GradleException('Invalid edition metadata in pinned catalogue: ' + edition)
+            }
+
+            byte[] compressed = null
+            Exception lastError = null
+            for (String mirror : edition.urls) {
+                try {
+                    compressed = fetchBytes(mirror)
+                    break
+                } catch (Exception ex) {
+                    lastError = ex
+                }
+            }
+            if (compressed == null) {
+                throw new GradleException('Unable to download ' + edition.id + ': ' + lastError)
+            }
+
+            verifySha256(compressed, edition.sha256, 'QuranEnc edition ' + edition.id)
+            byte[] unpacked
+            new GZIPInputStream(new ByteArrayInputStream(compressed)).withCloseable { stream ->
+                unpacked = stream.bytes
+            }
+            if (unpacked.length != edition.uncompressedBytes.intValue()) {
+                throw new GradleException('Uncompressed length mismatch for ' + edition.id)
+            }
+
+            def payload = new JsonSlurper().parse(unpacked)
+            if (payload.edition.id != edition.id || payload.edition.version != edition.version ||
+                payload.edition.source != 'QuranEnc.com' || !(payload.verses instanceof Map)) {
+                throw new GradleException('Edition metadata mismatch for ' + edition.id)
+            }
+
+            int totalVerses = 0
+            quranVerseCounts.eachWithIndex { expectedCount, index ->
+                def chapter = payload.verses[(index + 1).toString()]
+                if (!(chapter instanceof Map) || chapter.size() != expectedCount) {
+                    throw new GradleException('Incomplete chapter ' + (index + 1) + ' in ' + edition.id)
+                }
+                for (int verse = 1; verse <= expectedCount; verse++) {
+                    def row = chapter[verse.toString()]
+                    if (!(row instanceof Map) || !(row.text instanceof String) || row.text.trim().isEmpty() ||
+                        !(row.footnotes instanceof String)) {
+                        throw new GradleException('Invalid verse ' + (index + 1) + ':' + verse + ' in ' + edition.id)
+                    }
+                }
+                totalVerses += expectedCount
+            }
+            if (totalVerses != 6236) {
+                throw new GradleException('Unexpected Quran verse count for ' + edition.id)
+            }
+
+            new File(editionDir, edition.id + '.json').bytes = unpacked
+            manifest.editions << [
+                id: edition.id,
+                name: edition.name,
+                language: edition.language,
+                author: edition.author,
+                isTafsir: edition.isTafsir == true,
+                version: edition.version,
+                source: 'QuranEnc.com',
+                sourceUrl: edition.sourceUrl,
+                transcript: edition.transcript,
+                packageFile: edition.id + '.json',
+                sha256: edition.sha256
+            ]
+            logger.lifecycle('Verified and bundled ' + edition.id + ' (' + edition.version + ')')
+        }
+
+        new File(editionDir, 'manifest.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(manifest))
+
+        // Tanzil text is copied verbatim. Do not normalise, trim, split or rewrite
+        // the publisher's file during the build.
+        byte[] tanzilBytes = fetchBytes(tanzilTextUrl)
+        verifySha256(tanzilBytes, tanzilTextSha256, 'Tanzil Uthmani 1.1 text')
+        new File(outputDir, 'tanzil-uthmani-1.1.txt').bytes = tanzilBytes
+        new File(outputDir, 'TANZIL-LICENSE.txt').text = '''Tanzil Quran Text (Uthmani, Version 1.1)
+Copyright (C) 2007-2024 Tanzil Project
+License: Creative Commons Attribution 3.0
+
+This copy of the Quran text is carefully produced, highly verified and continuously monitored by a group of specialists in Tanzil Project.
+
+TERMS OF USE:
+- Permission is granted to copy and distribute verbatim copies of this text, but CHANGING IT IS NOT ALLOWED.
+- This Quran text can be used in any website or application, provided that its source (Tanzil Project) is clearly indicated, and a link is made to tanzil.net to enable users to keep track of changes.
+- This copyright notice shall be included in all verbatim copies of the text, and shall be reproduced appropriately in all files derived from or containing substantial portion of the text.
+
+Please check updates at: https://tanzil.net/updates/
+Text license: https://tanzil.net/docs/Text_License
+Source: https://tanzil.net/download/
+'''
+        logger.lifecycle('Verified and bundled Tanzil Uthmani 1.1 Quran text')
+
+        // HadeethEnc's separately attributed encyclopedia corpus is preserved
+        // byte-for-byte. Pin both upstream files by their Git blob hashes.
+        def hadithDir = hadeethEncDir.asFile
+        hadithDir.mkdirs()
+        byte[] hadithNarrationsBytes = fetchBytes(hadeethEncBaseUrl + 'db/hadeethenc/narrations.json')
+        byte[] hadithCategoriesBytes = fetchBytes(hadeethEncBaseUrl + 'db/hadeethenc/categories.json')
+        verifyGitBlobSha1(hadithNarrationsBytes, hadeethEncNarrationsGitBlobSha1, 'HadeethEnc narrations')
+        verifyGitBlobSha1(hadithCategoriesBytes, hadeethEncCategoriesGitBlobSha1, 'HadeethEnc categories')
+
+        def hadithNarrations = new JsonSlurper().parse(hadithNarrationsBytes)
+        def hadithCategories = new JsonSlurper().parse(hadithCategoriesBytes)
+        if (hadithNarrations.source != 'hadeethenc.com' || hadithNarrations.count != 2328 ||
+            !(hadithNarrations.narrations instanceof List) || hadithNarrations.narrations.size() != 2328) {
+            throw new GradleException('HadeethEnc narration corpus failed its source/count validation')
+        }
+        if (hadithCategories.source != 'hadeethenc.com' || !(hadithCategories.tree instanceof List) ||
+            hadithCategories.tree.size() != 452) {
+            throw new GradleException('HadeethEnc category tree failed its source/count validation')
+        }
+        def categoryIds = hadithCategories.tree.collect { it.id as String } as Set
+        def hadithIds = new HashSet<String>()
+        hadithNarrations.narrations.each { narration ->
+            if (!(narration.id instanceof String) || !hadithIds.add(narration.id) ||
+                !(narration.categories instanceof List) || !(narration.arabic instanceof Map) ||
+                !(narration.english instanceof Map)) {
+                throw new GradleException('Invalid or duplicate HadeethEnc narration record')
+            }
+            ['title','intro','body','explanation','attribution','grade'].each { field ->
+                if (!(narration.arabic[field] instanceof String) || !(narration.english[field] instanceof String)) {
+                    throw new GradleException('Missing HadeethEnc ' + field + ' for narration ' + narration.id)
+                }
+            }
+            narration.categories.each { categoryId ->
+                if (!categoryIds.contains(categoryId as String)) {
+                    throw new GradleException('Unknown HadeethEnc category ' + categoryId + ' in narration ' + narration.id)
+                }
+            }
+        }
+        new File(hadithDir, 'narrations.json').bytes = hadithNarrationsBytes
+        new File(hadithDir, 'categories.json').bytes = hadithCategoriesBytes
+        new File(hadithDir, 'SOURCE-LICENSE.txt').text = '''Hadith Encyclopedia (HadeethEnc.com)
+Source: https://hadeethenc.com/
+Publisher/supervising organisations: Dawah and Guidance Association; Association for Serving Islamic Content in Languages.
+Reuse conditions: do not modify, add to, or delete any of the original content; clearly credit HadeethEnc.com wherever the text is displayed.
+The narration and category JSON files in this directory are preserved byte-for-byte from the pinned upstream source files. Do not edit them.
+Content rights remain with the original source and publishers. QuranHub does not claim ownership or imply endorsement.
+Upstream corpus provenance: https://github.com/TheAbubakrAbu/Hadith-JSON-Engine/blob/main/CREDITS.md
+'''
+        logger.lifecycle('Verified and bundled 2,328 HadeethEnc narrations and 452 categories')
+    }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn tasks.named('syncQuranHubWebAssets')
+    dependsOn tasks.named('prepareOfflineContent')
 }
