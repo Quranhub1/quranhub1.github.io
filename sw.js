@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quranhub-shell-v16';
+const CACHE_NAME = 'quranhub-shell-v17';
 const DATA_CACHE = 'quranhub-data-v16';
 const AUDIO_CACHE = 'quranhub-audio-v16';
 
@@ -9,7 +9,12 @@ const PRECACHE_URLS = [
   '/index.html',
   '/manifest.json',
   '/icon-192.png',
-  '/icon-512.png'
+  '/icon-512.png',
+  '/js/core.js',
+  '/js/quran.js',
+  '/js/libraries.js',
+  '/js/audio.js',
+  '/js/app.js'
 ];
 
 self.addEventListener('install', (event) => {
