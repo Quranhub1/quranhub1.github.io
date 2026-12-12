@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Assemble and compact the deployable page from independently editable sections."""
 from pathlib import Path
+import json
 import re
 import sys
 
@@ -9,6 +10,10 @@ template = (ROOT / "index.template.html").read_text(encoding="utf-8")
 pattern = re.compile(r"<!-- INCLUDE: ([a-zA-Z0-9_./-]+) -->")
 raw_block = re.compile(
     r"<(?:script|style|pre|textarea)\b[^>]*>.*?</(?:script|style|pre|textarea)\s*>",
+    re.I | re.S,
+)
+json_ld = re.compile(
+    r"(<script\b[^>]*type=[\"']application/ld\+json[\"'][^>]*>)(.*?)(</script\s*>)",
     re.I | re.S,
 )
 
@@ -22,8 +27,14 @@ def include(match):
 
 
 def minify_html(source):
-    """Collapse document whitespace without changing script/style/pre contents."""
+    """Collapse document whitespace without changing executable/style content."""
     source = re.sub(r"<!--(?!\[if).*?-->", "", source, flags=re.S)
+    source = json_ld.sub(
+        lambda match: match.group(1)
+        + json.dumps(json.loads(match.group(2)), ensure_ascii=False, separators=(",", ":"))
+        + match.group(3),
+        source,
+    )
     chunks = raw_block.split(source)
     output = []
     for index, chunk in enumerate(chunks):
