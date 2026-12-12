@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuranHub - Digital Quran Resources</title>
+    
+    <meta name="description" content="QuranHub - Your comprehensive digital Quran resource. Read, listen, and download all 114 surahs with translations, tafsir, and audio recitations by Sheikh Al-Sudais.">
+    <meta name="keywords" content="Quran, QuranHub, Holy Quran, Quran mp3, Quran audio, Quran download, Islamic, Muslim, religion, Surah, tafsir, translation, recitation, Al-Sudais, read Quran online, listen Quran">
+    <meta name="author" content="AkramJoesTechnologies">
+    <meta name="robots" content="index, follow">
+    <meta name="language" content="English">
+    <meta name="revisit-after" content="7 days">
+    <meta name="theme-color" content="#1a472a">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="QuranHub">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="QuranHub">
+    
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://quranhub.example.com/">
+    <meta property="og:title" content="QuranHub - Digital Quran Resources">
+    <meta property="og:description" content="Read, listen, and download all 114 surahs with translations, tafsir, and audio recitations.">
+    <meta property="og:image" content="https://quranhub.example.com/og-image.jpg">
+    
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://quranhub.example.com/">
+    <meta property="twitter:title" content="QuranHub - Digital Quran Resources">
+    <meta property="twitter:description" content="Read, listen, and download all 114 surahs with translations, tafsir, and audio recitations.">
+    <meta property="twitter:image" content="https://quranhub.example.com/og-image.jpg">
+    
+    <link rel="canonical" href="https://quranhub.example.com/">
+    
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "QuranHub",
+        "url": "https://quranhub.example.com",
+        "logo": "https://quranhub.example.com/logo.png",
+        "description": "Your comprehensive digital Quran resource for reading, listening, and downloading all 114 surahs.",
+        "founder": "AkramJoesTechnologies"
+    }
+    </script>
+    
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "QuranHub",
+        "url": "https://quranhub.example.com",
+        "potentialAction": {
+            "@type": "SearchAction",
+            "target": "https://quranhub.example.com/?s={search_term_string}",
+            "query-input": "required name=search_term_string"
+        }
+    }
+    </script>
+    
+    
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body><!-- INCLUDE: components/header.html -->
+
+<!-- INCLUDE: components/main-open.html -->
+
+<!-- INCLUDE: components/hero.html -->
+
+<!-- INCLUDE: components/daily-hadith.html -->
+
+<!-- INCLUDE: components/surah-browser.html -->
+
+<!-- INCLUDE: components/main-close.html -->
+
+<!-- INCLUDE: components/saved-surahs.html -->
+
+<!-- INCLUDE: components/audio-player.html -->
+
+<!-- INCLUDE: components/overlays.html -->
+
+<!-- INCLUDE: components/footer.html -->
+
+<script src="/js/core.js" defer></script>
+    <script src="/js/quran.js" defer></script>
+    <script src="/js/libraries.js" defer></script>
+    <script src="/js/audio.js" defer></script>
+    <script src="/js/app.js" defer></script>
+    <script>
+      // Keep link navigation inside QuranHub on the website and installed PWA.
+      // API/audio requests are unaffected; only user-initiated external page links are blocked.
+      document.addEventListener('click', function(event) {
+        const link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+        if (!link) return;
+        try {
+          const destination = new URL(link.href, window.location.href);
+          const isWebLink = destination.protocol === 'http:' || destination.protocol === 'https:';
+          if (isWebLink && destination.origin !== window.location.origin) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (typeof showToast === 'function') showToast('External website navigation is disabled in QuranHub.');
+          }
+        } catch (error) {
+          event.preventDefault();
+        }
+      }, true);
+
+      const originalOpen = window.open;
+      window.open = function(url, target, features) {
+        try {
+          const destination = new URL(url, window.location.href);
+          if ((destination.protocol === 'http:' || destination.protocol === 'https:') &&
+              destination.origin !== window.location.origin) {
+            if (typeof showToast === 'function') showToast('External website navigation is disabled in QuranHub.');
+            return null;
+          }
+        } catch (error) {
+          if (url) return null;
+        }
+        return originalOpen.call(window, url, target, features);
+      };
+    </script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch((err) => console.error('SW registration failed:', err));
+      }
+
+      (function(){
+        const banner = document.getElementById('offlineBanner');
+        function update(){
+          if (banner) banner.style.display = navigator.onLine ? 'none' : 'block';
+        }
+        window.addEventListener('online', update);
+        window.addEventListener('offline', update);
+        update();
+      })();
+    </script>
+</body>
+</html>
