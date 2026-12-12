@@ -1,8 +1,16 @@
-const CACHE_NAME = 'quranhub-shell-v14';
-const DATA_CACHE = 'quranhub-data-v14';
-const AUDIO_CACHE = 'quranhub-audio-v14';
+const CACHE_NAME = 'quranhub-shell-v15';
+const DATA_CACHE = 'quranhub-data-v15';
+const AUDIO_CACHE = 'quranhub-audio-v15';
 
-const PRECACHE_URLS = ['/', '/index.html'];
+// The application shell and branding are installed immediately. API content
+// is cached as users open it; reciter audio remains in the app's IndexedDB store.
+const PRECACHE_URLS = [
+  '/',
+  '/index.html',
+  '/manifest.json',
+  '/icon-192.png',
+  '/icon-512.png'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -16,25 +24,24 @@ self.addEventListener('activate', (event) => {
   const whitelist = [CACHE_NAME, DATA_CACHE, AUDIO_CACHE];
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => !whitelist.includes(key)).map((key) => caches.delete(key))
-      )
+      Promise.all(keys.filter((key) => !whitelist.includes(key)).map((key) => caches.delete(key)))
     ).then(() => self.clients.claim())
   );
 });
 
 async function cacheFirst(request, cacheName) {
-  const cached = await caches.match(request);
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
   if (cached) return cached;
   try {
     const response = await fetch(request);
-    if (response && response.ok) {
-      const cache = await caches.open(cacheName);
-      cache.put(request, response.clone());
-    }
+    if (response && response.ok) await cache.put(request, response.clone());
     return response;
   } catch (err) {
-    return new Response('Offline', { status: 503, statusText: 'Offline' });
+    return new Response('This resource has not been saved for offline use yet.', {
+      status: 503,
+      statusText: 'Offline'
+    });
   }
 }
 
@@ -43,13 +50,19 @@ async function networkFirst(request, cacheName) {
     const response = await fetch(request);
     if (response && response.ok) {
       const cache = await caches.open(cacheName);
-      cache.put(request, response.clone());
+      await cache.put(request, response.clone());
     }
     return response;
   } catch (err) {
     const cached = await caches.match(request);
     if (cached) return cached;
-    throw err;
+    return new Response(JSON.stringify({
+      offline: true,
+      message: 'This content has not been opened and saved on this device yet.'
+    }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
   }
 }
 
@@ -60,7 +73,7 @@ async function staleWhileRevalidate(request, cacheName) {
     if (response && response.ok) cache.put(request, response.clone());
     return response;
   }).catch(() => cached);
-  return cached || fetchPromise;
+  return cached || fetchPromise || new Response('Offline', { status: 503 });
 }
 
 self.addEventListener('fetch', (event) => {
@@ -69,6 +82,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
+  // Audio CDN responses are opportunistically cached by the service worker;
+  // the player also verifies and stores full reciter files in IndexedDB.
   if (url.origin === 'https://audio.qurancdn.com') {
     event.respondWith(cacheFirst(request, AUDIO_CACHE));
     return;
@@ -77,7 +92,8 @@ self.addEventListener('fetch', (event) => {
   if (
     url.origin === 'https://api.quran.com' ||
     url.origin === 'https://ummahapi.com' ||
-    url.origin === 'https://api.islamic.app'
+    url.origin === 'https://api.islamic.app' ||
+    url.origin === 'https://public.api.ihsandeen.com'
   ) {
     event.respondWith(networkFirst(request, DATA_CACHE));
     return;
@@ -93,7 +109,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(
-    fetch(request).catch(() => caches.match(request).then((r) => r || caches.match('/index.html')))
-  );
+  // Do not let navigation or resources fall back to unrelated cached pages.
+  event.respondWith(fetch(request).catch(() =>
+    caches.match(request).then((cached) => cached || new Response('Offline', { status: 503 }))
+  ));
 });
