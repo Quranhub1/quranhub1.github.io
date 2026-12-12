@@ -1,3 +1,4 @@
+        let currentSurahNumber = 0;
         let isPlaying = false;
         let audioReady = false;
         const MODES = ['shuffle', 'repeat-all', 'repeat-one'];
@@ -698,3 +699,16 @@
         }
 
         function showToast(msg) {
+            let t = document.getElementById('qh-toast');
+            if (!t) {
+                t = document.createElement('div');
+                t.id = 'qh-toast';
+                t.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--card-bg);color:var(--text-primary);padding:12px 20px;border-radius:10px;z-index:9998;box-shadow:0 4px 20px rgba(0,0,0,0.4);border:1px solid var(--border-color);font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center;';
+                document.body.appendChild(t);
+            }
+            t.textContent = msg;
+            t.style.opacity = '1';
+            clearTimeout(t._timer);
+            t._timer = setTimeout(function() { t.style.opacity = '0'; }, 2600);
+        }
+
