@@ -20,6 +20,7 @@ ASSETS = [
     "manifest.json",
     "icon.svg",
 ]
+ASSETS.extend(str(path.relative_to(ROOT)) for path in sorted((ROOT / "surah").glob("*/index.html")))
 
 
 def next_patch(version):
