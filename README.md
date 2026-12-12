@@ -1,57 +1,51 @@
 # QuranHub
 
-QuranHub is a Quran resources website, installable web app, and Android application.
+QuranHub is a Quran resources website and installable web app, with an Android application wrapper for devices running Android 7.0 (API 24) and newer.
 
 **Website:** https://quranhub1.github.io/
 
-## Current application behavior
+## Features
 
-- The Android APK packages the website shell, branding, and verified offline text library as local app assets.
-- Android uses AndroidX WebKit's asset loader and service-worker request handling.
-- Website/PWA installation pre-caches the application shell, manifest, and app icons.
-- Quran text, translations, four Tafsir editions and the HadeethEnc encyclopedia are bundled in the Android APK.
-- Reciter audio is selected on demand, downloaded to persistent Android app-private storage (or browser IndexedDB on the PWA), and reused for later offline playback.
-- External page navigation is blocked in the Android WebView. QuranHub pages remain in-app.
-- Android back navigation returns to the previous in-app page.
+- Access QuranHub through the website or the Android app.
+- Progressive Web App (PWA) support for compatible browsers.
+- Android app built with a native Android WebView that serves the first-party website files bundled inside the APK using AndroidX WebViewAssetLoader.
+- The app shell and launcher branding are available without contacting GitHub Pages.
+- Reciter recordings are stored persistently in IndexedDB, keyed by reciter and Surah, and reused on later playback.
+- The in-app Audio Downloads library lists saved recordings, reports their stored size, supports deletion, and can download all 114 Surahs for the selected reciter.
+- External page navigation is blocked so QuranHub stays inside the app.
+- Android back navigation returns to the previous page in the app.
 
-## Offline-content status
+### Offline-content status
 
-The Android build now creates a verified offline text library before packaging the APK. The build script pins its input repositories, checks the Quran corpus structure, verifies the SHA-256 and byte lengths of QuranEnc edition packages, and checks the HadeethEnc record counts before copying data into Android assets.
+The Android build now downloads and verifies the Tanzil Uthmani 1.1 text, the pinned QuranEnc.com content catalogue, and the pinned HadeethEnc corpus during APK assembly. It packages the full 6,236-verse Arabic text, all 32 enabled QuranEnc editions (25 translation editions and 7 tafsir editions across 19 languages), and their source metadata into the APK. Every QuranEnc package is checked against its published compressed SHA-256, uncompressed byte count, edition metadata, and complete 114-surah / 6,236-verse structure before it is included. The catalogue itself is pinned by its Git blob hash. The Arabic Tanzil file is kept verbatim and checked against its published SHA-256.
 
-Bundled in the Android APK:
-- Complete Arabic Quran text: 114 surahs and 6,236 ayahs, based on Tanzil text and Quran Core metadata.
-- Four complete Arabic Tafsir editions: Al-Muyassar, Al-Mukhtasar, Al-Yaseer, and An-Nafahat.
-- Two complete English meanings editions from QuranEnc: Noor/Saheeh International and Rowwad.
-- HadeethEnc's curated offline encyclopedia: 2,328 Arabic/English narrations across 452 categories, including explanations, benefits, grades, and references.
-- The app's introductory Seerah content. The HadeethEnc Seerah and History topic contains 229 associated narrations.
+The reader loads Arabic Quran text, translations, and tafsir from those bundled files without an API request. Users can switch between all bundled translation and tafsir editions from the in-app selectors. QuranEnc text and footnotes are preserved, source attribution and edition versions are displayed, and the Tanzil reader links to its source and licence. The Hadith section now includes 2,328 Arabic/English HadeethEnc narrations, with explanations, benefits, grades, references and 452 topic categories. Offline topic shortcuts include Seerah & History, jurisprudence, prayer, fasting, Hajj and Umrah, supplications and remembrance, and morning/evening dhikr. HadeethEnc source credit is shown alongside the displayed narrations. The build fails closed if any pinned source hash, package checksum, edition identity, category reference, or verse coverage check changes.
 
-HadeethEnc text is shown with source credit on every narration. Its reuse conditions prohibit modifying the original content. QuranEnc source author, version, transcript and attribution data are retained in the generated offline manifest. Tanzil attribution and its no-modification condition are included in offline/ATTRIBUTION.txt.
-
-This is a substantial offline reference library, but it is not a claim that every classical Hadith collection or every Islamic book ever published is bundled. The HadeethEnc dataset is a curated encyclopedia, not the complete text of all nine canonical Hadith collections. The Seerah overview is introductory rather than a complete scholarly biography.
-
-Reciter audio is deliberately user-selected and is not placed in the APK. In the Android app, audio is downloaded through the native Android bridge into persistent app-private storage, then made available to the player offline. The website/PWA uses browser downloads and IndexedDB; cross-origin audio hosts may restrict browser-side saving, in which case the UI identifies streaming as not saved offline.
+**Remaining offline-content work:** the Hadith section still uses its existing network search API, and the Seerah screen is still a short built-in overview rather than a complete offline biography library. Fiqh, dua, adhkar, prayer guides, and other Islamic reference collections also need separately sourced, licensed, versioned content packages. Do not describe those sections as fully offline until their complete datasets are bundled and verified.
 
 ## Android compatibility
 
 - **Minimum Android version:** Android 7.0 (Nougat), API 24.
 - **Application ID:** `com.quranhub.app`
-- **Version:** `1.2.0`
-- **Build output:** debug-signed APK for testing and sideloading.
+- **Current version:** `1.2.0` (offline-first packaging work in PR; not yet merged)
 
-## Build and obtain the APK
+The Android app now loads the first-party web interface from assets bundled in the APK. Some study-content features still require a first online fetch and are not yet included as a complete offline content pack. Compatibility should be tested on physical devices, including the Android versions targeted for release.
+
+## Get the Android APK
 
 GitHub Actions builds a debug APK when changes are pushed to the Android project or when the workflow is run manually.
 
 1. Open [Android APK workflow](https://github.com/Quranhub1/quranhub1.github.io/actions/workflows/android-apk.yml).
 2. Select the latest successful workflow run.
-3. Download the **QuranHub-Android-7-plus** artifact.
-4. Extract and install the APK on the Android device. Allow installation from the source used to open the APK if Android requests it.
+3. Find the **Artifacts** section near the bottom of the run page.
+4. Download **QuranHub-Android-7-plus** and extract the APK.
+5. Transfer the APK to the Android device and install it. You may need to allow installation from the source used to open the APK.
 
-The Gradle build copies the root website files into Android assets before packaging, so the APK uses the current website source rather than a separately maintained HTML copy.
+The workflow currently produces a **debug-signed APK for testing and sideloading**. It is not a Play Store release build.
 
 ## Build locally
 
-With JDK 17 and Gradle 8.9 available:
+Open the `android/` directory in Android Studio and allow Gradle to sync. Alternatively, with JDK 17 and Gradle 8.9 available, run from the repository root:
 
 ```bash
 gradle -p android assembleDebug
@@ -67,29 +61,33 @@ android/app/build/outputs/apk/debug/app-debug.apk
 
 ```
 .
-├── .github/workflows/android-apk.yml
+├── index.html                 # Generated deployable page
+├── index.template.html        # Page shell and component includes
+├── components/                # Header, hero, reader, player, library, footer
+├── css/styles.css
+├── js/
+│   ├── core.js
+│   ├── quran.js
+│   ├── libraries.js
+│   ├── audio.js
+│   └── app.js
 ├── android/
-│   ├── app/
-│   │   ├── build.gradle
-│   │   └── src/main/
-│   │       ├── AndroidManifest.xml
-│   │       └── java/com/quranhub/app/MainActivity.java
-│   ├── build.gradle
-│   ├── gradle.properties
-│   └── settings.gradle
-├── index.html
-├── manifest.json
+├── scripts/
+│   ├── build_pages.py
+│   ├── build_offline_library.py
+│   └── validate_inline_js.py
 └── sw.js
 ```
 
-## Contributor notes
+Edit a page fragment in `components/`, then run `python scripts/build_pages.py` to regenerate `index.html`. The Android packaging task copies the generated page, stylesheet, JavaScript modules, icon, and verified offline content into the APK.
 
-- Keep the website's PWA manifest and service worker in sync with changes to the site.
-- Increment service-worker cache versions when cached assets change.
-- The Android build copies `index.html`, `sw.js`, `manifest.json`, and both PNG icons into app assets.
-- Verify online and offline behavior in a browser and on physical Android devices.
-- Do not commit signing keys, passwords, or other secrets.
+## Notes for contributors
+
+- Keep the website's PWA manifest and service worker in sync with any changes to the site.
+- Increment the service worker cache version when cached assets change.
+- Test website changes in a browser and test Android changes on real devices.
+- Do not commit signing keys, passwords, or other secrets to the repository.
 
 ## License
 
-No license is specified in this repository. Unless a license is added, the source remains subject to default copyright rules; permission to reuse or redistribute it should not be assumed.
+No license is specified in this repository yet. Unless a license is added, the source remains subject to the default copyright rules; permission to reuse or redistribute it should not be assumed.
