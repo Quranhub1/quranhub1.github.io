@@ -1,26 +1,13 @@
-<div style="max-width:600px;margin:0 auto 20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-            <button class="action-btn" onclick="filterByType('all')" id="filterAll" style="flex:1;min-width:120px;padding:12px;background:var(--primary);color:var(--text-primary);">
-                <i class="fas fa-list"></i><span>All</span>
-            </button>
-            <button class="action-btn" onclick="filterByType('Meccan')" id="filterMeccan" style="flex:1;min-width:120px;padding:12px;background:var(--card-bg);color:var(--text-secondary);border:1px solid var(--border-color);">
-                <i class="fas fa-moon"></i><span>Meccan</span>
-            </button>
-            <button class="action-btn" onclick="filterByType('Medinan')" id="filterMedinan" style="flex:1;min-width:120px;padding:12px;background:var(--card-bg);color:var(--text-secondary);border:1px solid var(--border-color);">
-                <i class="fas fa-city"></i><span>Medinan</span>
-            </button>
-        </div>
-        <div class="search-container">
-            <i class="fas fa-search search-icon"></i>
-            <input type="text" class="search-input" id="searchInput" placeholder="Search surahs by name..." oninput="searchSurahs(this.value)">
-        </div>
-
-        <div class="ad-container">
-            <ins class="adsbygoogle"
-                 style="display:block"
-                 data-ad-client="ca-pub-9651439714273887"
-                 data-ad-slot="YOUR_AD_SLOT_2"
-                 data-ad-format="horizontal"
-                 data-full-width-responsive="true"></ins>
-        </div>
-
-        <div class="surah-grid" id="surahGrid"></div>
+<div style="max-width:600px;margin:0 auto 20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;" role="group" aria-label="Filter surahs by revelation period">
+    <button class="action-btn" onclick="filterByType('all')" id="filterAll" style="flex:1;min-width:120px;padding:12px;background:var(--primary);color:var(--text-primary);"><i class="fas fa-list"></i><span>All</span></button>
+    <button class="action-btn" onclick="filterByType('Meccan')" id="filterMeccan" style="flex:1;min-width:120px;padding:12px;background:var(--card-bg);color:var(--text-secondary);border:1px solid var(--border-color);"><i class="fas fa-moon"></i><span>Meccan</span></button>
+    <button class="action-btn" onclick="filterByType('Medinan')" id="filterMedinan" style="flex:1;min-width:120px;padding:12px;background:var(--card-bg);color:var(--text-secondary);border:1px solid var(--border-color);"><i class="fas fa-city"></i><span>Medinan</span></button>
+</div>
+<div class="search-container" id="surahs">
+    <i class="fas fa-search search-icon" aria-hidden="true"></i>
+    <input type="search" class="search-input" id="searchInput" placeholder="Search surahs by name..." aria-label="Search the 114 Quran surahs" oninput="searchSurahs(this.value)">
+</div>
+<div class="ad-container">
+    <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-9651439714273887" data-ad-slot="YOUR_AD_SLOT_2" data-ad-format="horizontal" data-full-width-responsive="true"></ins>
+</div>
+<div class="surah-grid" id="surahGrid" aria-label="Quran surahs"></div>
