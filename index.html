@@ -1423,8 +1423,8 @@
                         </div>
                         <div class="download-option" onclick="downloadFullQuranText()">
                             <i class="fas fa-file-alt"></i>
-                            <h4>Surah Index</h4>
-                            <p>Download Surah names and verse counts</p>
+                            <h4>Full Quran Text</h4>
+                            <p>Download complete Arabic Quran with English meanings</p>
                         </div>
                     </div>
                 </div>`;
@@ -1459,26 +1459,44 @@
             }
         }
 
-        function downloadFullQuranText() {
+        async function downloadFullQuranText() {
             closeModal();
-            let content = `THE HOLY QURAN - COMPLETE\n========================\n\n`;
-            surahs.forEach(surah => {
-                content += `\n${'='.repeat(50)}\n`;
-                content += `SURAH ${surah.name.toUpperCase()} (${surah.number})\n`;
-                content += `${surah.nameArabic} - ${surah.meaning}\n`;
-                content += `${surah.type} - ${surah.verses} verses\n`;
-                content += `${'='.repeat(50)}\n\n`;
-            });
-            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'Quran_Surah_Index.txt';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            alert('Quran Surah index downloaded. This file contains Surah details, not the full Arabic Quran text.');
+            try {
+                const [quran, translation] = await Promise.all([
+                    loadOfflineQuran(),
+                    loadOfflineEdition('en_qe_english_saheeh')
+                ]);
+                let content = 'THE NOBLE QURAN · ARABIC TEXT AND ENGLISH MEANINGS\\n';
+                content += 'Arabic text: Tanzil Quran Text · Translation: QuranEnc / Noor International\\n';
+                content += '114 Surahs · 6,236 Ayahs\\n\\n';
+                for (const chapter of quran.surahs) {
+                    const translated = translation.verses && translation.verses[String(chapter.number)] || {};
+                    content += '\\n' + '='.repeat(58) + '\\n';
+                    content += 'SURAH ' + chapter.number + ' · ' + chapter.name_transliteration + ' · ' + chapter.name_english + '\\n';
+                    content += chapter.name_arabic + '\\n';
+                    content += '='.repeat(58) + '\\n\\n';
+                    for (const ayah of chapter.ayahs) {
+                        const en = translated[String(ayah.number)] && translated[String(ayah.number)].text || '';
+                        content += '[' + chapter.number + ':' + ayah.number + ']\\n';
+                        content += ayah.text + '\\n';
+                        if (en) content += en + '\\n';
+                        content += '\\n';
+                    }
+                }
+                const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'QuranHub_Full_Quran_Arabic_English.txt';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 30000);
+                showToast('Complete Quran text downloaded.');
+            } catch (error) {
+                console.error('Full Quran text export failed:', error);
+                showToast('The complete Quran text is not available in this installation.');
+            }
         }
 
         function toggleTheme() {
