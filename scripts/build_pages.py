@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 template = (ROOT / "index.template.html").read_text(encoding="utf-8")
 pattern = re.compile(r"<!-- INCLUDE: ([a-zA-Z0-9_./-]+) -->")
 raw_block = re.compile(
-    r"(<(?:script|style|pre|textarea)\b[^>]*>.*?</(?:script|style|pre|textarea)\s*>",
+    r"(<(?:script|style|pre|textarea)\b[^>]*>.*?</(?:script|style|pre|textarea)\s*>)",
     re.I | re.S,
 )
 json_ld = re.compile(
