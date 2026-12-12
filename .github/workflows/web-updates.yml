@@ -1,0 +1,56 @@
+name: Publish QuranHub in-app web updates
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - 'index.template.html'
+      - 'components/**'
+      - 'css/**'
+      - 'js/**'
+      - 'sw.js'
+      - 'manifest.json'
+      - 'icon.svg'
+      - 'scripts/build_pages.py'
+      - 'scripts/build_update_manifest.py'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: quranhub-web-update-manifest
+  cancel-in-progress: false
+
+jobs:
+  publish-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate the deployable page
+        run: python scripts/build_pages.py
+
+      - name: Generate versioned, checksummed update manifest
+        run: python scripts/build_update_manifest.py
+
+      - name: Commit update manifest
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html app-update.json
+          if git diff --cached --quiet; then
+            echo "No generated web update changes."
+          else
+            git commit -m "Publish QuranHub web update manifest"
+            git push
+          fi
