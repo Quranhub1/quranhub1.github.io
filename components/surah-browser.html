@@ -1,0 +1,19 @@
+<div style="max-width:600px;margin:0 auto 20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <button class="action-btn" onclick="filterByType('all')" id="filterAll" style="flex:1;min-width:120px;padding:12px;background:var(--primary);color:var(--text-primary);">
+                <i class="fas fa-list"></i><span>All</span>
+            </button>
+            <button class="action-btn" onclick="filterByType('Meccan')" id="filterMeccan" style="flex:1;min-width:120px;padding:12px;background:var(--card-bg);color:var(--text-secondary);border:1px solid var(--border-color);">
+                <i class="fas fa-moon"></i><span>Meccan</span>
+            </button>
+            <button class="action-btn" onclick="filterByType('Medinan')" id="filterMedinan" style="flex:1;min-width:120px;padding:12px;background:var(--card-bg);color:var(--text-secondary);border:1px solid var(--border-color);">
+                <i class="fas fa-city"></i><span>Medinan</span>
+            </button>
+        </div>
+        <div class="search-container">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" class="search-input" id="searchInput" placeholder="Search surahs by name..." oninput="searchSurahs(this.value)">
+        </div>
+
+        
+
+        <div class="surah-grid" id="surahGrid"></div>
