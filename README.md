@@ -15,6 +15,17 @@ QuranHub is a Quran resources website and installable web app, with an Android a
 - External page navigation is blocked so QuranHub stays inside the app.
 - Android back navigation returns to the previous page in the app.
 
+## Search visibility
+
+The public homepage uses the canonical GitHub Pages URL, descriptive title and summary metadata, Open Graph and Twitter sharing metadata, and structured data for the publisher, website, and web application. `robots.txt` permits crawling and points to the XML sitemap. The sitemap currently lists the homepage because Quran reading views are application states rather than separate crawlable URLs.
+
+The deployable `index.html` is generated from `index.template.html` and the independently editable `components/` files. The page builder minifies generated HTML and JSON-LD while preserving executable scripts and styles. Edit the source components and template, then run:
+
+```bash
+python scripts/build_pages.py
+python scripts/build_pages.py --check
+```
+
 ### Offline-content status
 
 The Android build now downloads and verifies the Tanzil Uthmani 1.1 text, the pinned QuranEnc.com content catalogue, and the pinned HadeethEnc corpus during APK assembly. It packages the full 6,236-verse Arabic text, all 32 enabled QuranEnc editions (25 translation editions and 7 tafsir editions across 19 languages), and their source metadata into the APK. Every QuranEnc package is checked against its published compressed SHA-256, uncompressed byte count, edition metadata, and complete 114-surah / 6,236-verse structure before it is included. The catalogue itself is pinned by its Git blob hash. The Arabic Tanzil file is kept verbatim and checked against its published SHA-256.
