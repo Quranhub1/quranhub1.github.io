@@ -383,6 +383,25 @@
             transition: all 0.3s; white-space: nowrap;
         }
         .install-app-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(212,168,83,0.4); }
+        .header-tools { width:100%; display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+        .header-tools > summary { list-style:none; cursor:pointer; border:1px solid var(--border-color); border-radius:9px; padding:8px 12px; color:var(--text-secondary); font-weight:700; background:var(--card-bg); user-select:none; }
+        .header-tools > summary::-webkit-details-marker { display:none; }
+        .header-tools > summary::after { content:' +'; color:var(--accent); }
+        .header-tools[open] > summary::after { content:' −'; }
+        .header-tool-actions { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
+        .owner-details { margin-top:12px; }
+        .owner-details summary { cursor:pointer; color:#888; font-size:0.8rem; list-style:none; }
+        .owner-details summary::-webkit-details-marker { display:none; }
+        .owner-details summary::before { content:'＋ '; color:var(--accent); }
+        .owner-details[open] summary::before { content:'− '; }
+        .owner-details p { margin-top:8px; color:#888; font-size:0.8rem; }
+        @media (max-width:768px) {
+            .header-content { gap:0.65rem; }
+            .header-tools { align-items:center; }
+            .header-tool-actions { justify-content:center; width:100%; }
+            .header-tool-actions button { flex:1 1 145px; justify-content:center; }
+            main { padding-top:130px; }
+        }
     </style>
 </head>
 <body>
@@ -398,12 +417,13 @@
                     <i class="fas fa-moon" id="themeIcon"></i>
                 </button>
             </nav>
-            <button class="download-all-btn" onclick="showFullQuranOptions()">
-                <i class="fas fa-download"></i> Download Full Quran
-            </button>
-            <button class="install-app-btn" id="installAppBtn" onclick="installApp()" title="Install app">
-                <i class="fas fa-plus-circle"></i> Install App
-            </button>
+            <details class="header-tools" id="headerTools">
+                <summary>Quick tools · Download & Install</summary>
+                <div class="header-tool-actions">
+                    <button class="download-all-btn" onclick="showFullQuranOptions()"><i class="fas fa-download"></i> Download Full Quran</button>
+                    <button class="install-app-btn" id="installAppBtn" onclick="installApp()" title="Install app"><i class="fas fa-plus-circle"></i> Install App</button>
+                </div>
+            </details>
         </div>
     </header>
 
@@ -550,7 +570,7 @@
         <div class="footer-content">
             <p class="footer-text"><i class="fas fa-heart"></i> QuranHub - Your Digital Quran Resource</p>
             <p class="footer-text" style="margin-top:10px;font-size:0.9rem;">Audio: Sheikh Abdulrahman Al-Sudais | Content from trusted Islamic sources</p>
-            <p class="footer-text" style="margin-top:15px;font-size:0.8rem;color:#888;">Site made by AkramJoesTechnologies</p>
+            <details class="owner-details"><summary>Developer information</summary><p>QuranHub is developed by AkramJoesTechnologies.</p></details>
         </div>
     </footer>
 
