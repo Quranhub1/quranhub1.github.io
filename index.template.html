@@ -12,11 +12,11 @@
     <meta name="language" content="English">
     <meta name="revisit-after" content="7 days">
     <meta name="theme-color" content="#1a472a">
-    <link rel="manifest" href="/manifest.json">
+    <link rel="manifest" href="./manifest.json">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="application-name" content="QuranHub">
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="QuranHub">
@@ -63,10 +63,10 @@
     
     
     
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    
+    
+    
     
     <link rel="stylesheet" href="/css/styles.css">
 </head>
@@ -90,48 +90,14 @@
 
 <!-- INCLUDE: components/footer.html -->
 
-<script src="/js/core.js" defer></script>
+    <script src="/js/core.js" defer></script>
     <script src="/js/quran.js" defer></script>
     <script src="/js/libraries.js" defer></script>
     <script src="/js/audio.js" defer></script>
     <script src="/js/app.js" defer></script>
     <script>
-      // Keep link navigation inside QuranHub on the website and installed PWA.
-      // API/audio requests are unaffected; only user-initiated external page links are blocked.
-      document.addEventListener('click', function(event) {
-        const link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
-        if (!link) return;
-        try {
-          const destination = new URL(link.href, window.location.href);
-          const isWebLink = destination.protocol === 'http:' || destination.protocol === 'https:';
-          if (isWebLink && destination.origin !== window.location.origin) {
-            event.preventDefault();
-            event.stopPropagation();
-            if (typeof showToast === 'function') showToast('External website navigation is disabled in QuranHub.');
-          }
-        } catch (error) {
-          event.preventDefault();
-        }
-      }, true);
-
-      const originalOpen = window.open;
-      window.open = function(url, target, features) {
-        try {
-          const destination = new URL(url, window.location.href);
-          if ((destination.protocol === 'http:' || destination.protocol === 'https:') &&
-              destination.origin !== window.location.origin) {
-            if (typeof showToast === 'function') showToast('External website navigation is disabled in QuranHub.');
-            return null;
-          }
-        } catch (error) {
-          if (url) return null;
-        }
-        return originalOpen.call(window, url, target, features);
-      };
-    </script>
-    <script>
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js').catch((err) => console.error('SW registration failed:', err));
+if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch((err) => console.error('SW registration failed:', err));
       }
 
       (function(){
