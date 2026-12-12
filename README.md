@@ -1,41 +1,48 @@
 # QuranHub
 
-QuranHub is a Quran resources website and installable web app, with an Android application wrapper for devices running Android 7.0 (API 24) and newer.
+QuranHub is a Quran resources website, installable web app, and Android application.
 
 **Website:** https://quranhub1.github.io/
 
-## Features
+## Current application behavior
 
-- Access QuranHub through the website or the Android app.
-- Progressive Web App (PWA) support for compatible browsers.
-- Android app built with a native Android WebView that loads the QuranHub website.
-- JavaScript and DOM storage enabled in the Android WebView.
-- Links to external HTTPS websites open in the device browser.
-- Android back navigation returns to the previous page in the app.
+- The Android APK packages the same website shell and branding as local app assets. The main interface can therefore open without first downloading the website.
+- Android uses AndroidX WebKit's asset loader and service-worker request handling.
+- Website/PWA installation pre-caches the application shell, manifest, and app icons.
+- Quran/translation/Tafsir/Hadith endpoints are cached as they are successfully opened while online. Content that has never been loaded is not yet guaranteed to be available offline.
+- Reciter audio is selected on demand. The player first checks its IndexedDB store, downloads the selected reciter's complete Surah when online, verifies the saved blob, and reuses it for later playback.
+- External page navigation is blocked in the Android WebView. QuranHub pages remain in-app.
+- Android back navigation returns to the previous in-app page.
+
+## Offline-content status
+
+**The packaged Android shell is offline-capable; the complete Islamic reference library is not yet bundled.**
+
+The current repository does not yet contain a verified, licensed offline corpus for the full Quran text, translations, verse-by-verse Tafsir, Hadith collections, and detailed Seerah. API responses are cached opportunistically after use, which is different from shipping all reference content inside the APK. Do not treat the app as fully offline for those reference sections until those datasets have been packaged and tested.
+
+Reciter audio is intentionally excluded from the initial APK because it is large and user-selectable. A downloaded recitation is retained locally in IndexedDB when the browser grants storage.
 
 ## Android compatibility
 
 - **Minimum Android version:** Android 7.0 (Nougat), API 24.
 - **Application ID:** `com.quranhub.app`
-- **Current version:** `1.0.0`
+- **Version:** `1.1.0`
+- **Build output:** debug-signed APK for testing and sideloading.
 
-The Android app displays the live website, so an internet connection is required. This first Android version is a WebView-based app, not a fully offline native Quran application. Compatibility should be tested on physical devices, including the Android versions targeted for release.
-
-## Get the Android APK
+## Build and obtain the APK
 
 GitHub Actions builds a debug APK when changes are pushed to the Android project or when the workflow is run manually.
 
 1. Open [Android APK workflow](https://github.com/Quranhub1/quranhub1.github.io/actions/workflows/android-apk.yml).
 2. Select the latest successful workflow run.
-3. Find the **Artifacts** section near the bottom of the run page.
-4. Download **QuranHub-Android-7-plus** and extract the APK.
-5. Transfer the APK to the Android device and install it. You may need to allow installation from the source used to open the APK.
+3. Download the **QuranHub-Android-7-plus** artifact.
+4. Extract and install the APK on the Android device. Allow installation from the source used to open the APK if Android requests it.
 
-The workflow currently produces a **debug-signed APK for testing and sideloading**. It is not a Play Store release build.
+The Gradle build copies the root website files into Android assets before packaging, so the APK uses the current website source rather than a separately maintained HTML copy.
 
 ## Build locally
 
-Open the `android/` directory in Android Studio and allow Gradle to sync. Alternatively, with JDK 17 and Gradle 8.9 available, run from the repository root:
+With JDK 17 and Gradle 8.9 available:
 
 ```bash
 gradle -p android assembleDebug
@@ -51,9 +58,7 @@ android/app/build/outputs/apk/debug/app-debug.apk
 
 ```
 .
-├── .github/
-│   └── workflows/
-│       └── android-apk.yml
+├── .github/workflows/android-apk.yml
 ├── android/
 │   ├── app/
 │   │   ├── build.gradle
@@ -68,13 +73,14 @@ android/app/build/outputs/apk/debug/app-debug.apk
 └── sw.js
 ```
 
-## Notes for contributors
+## Contributor notes
 
-- Keep the website's PWA manifest and service worker in sync with any changes to the site.
-- Increment the service worker cache version when cached assets change.
-- Test website changes in a browser and test Android changes on real devices.
-- Do not commit signing keys, passwords, or other secrets to the repository.
+- Keep the website's PWA manifest and service worker in sync with changes to the site.
+- Increment service-worker cache versions when cached assets change.
+- The Android build copies `index.html`, `sw.js`, `manifest.json`, and both PNG icons into app assets.
+- Verify online and offline behavior in a browser and on physical Android devices.
+- Do not commit signing keys, passwords, or other secrets.
 
 ## License
 
-No license is specified in this repository yet. Unless a license is added, the source remains subject to the default copyright rules; permission to reuse or redistribute it should not be assumed.
+No license is specified in this repository. Unless a license is added, the source remains subject to default copyright rules; permission to reuse or redistribute it should not be assumed.
