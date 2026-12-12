@@ -6,6 +6,11 @@ on:
       - main
     paths:
       - 'index.html'
+      - 'surah/**'
+      - 'sitemap.xml'
+      - 'robots.txt'
+      - 'js/core.js'
+      - 'scripts/generate_surah_pages.py'
       - 'index.template.html'
       - 'components/**'
       - 'css/**'
@@ -37,6 +42,9 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Generate the 114 Surah landing pages and sitemap
+        run: python scripts/generate_surah_pages.py
+
       - name: Generate the deployable page
         run: python scripts/build_pages.py
 
@@ -47,7 +55,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html app-update.json
+          git add index.html app-update.json sitemap.xml surah/
           if git diff --cached --quiet; then
             echo "No generated web update changes."
           else
