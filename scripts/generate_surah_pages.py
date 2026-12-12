@@ -220,7 +220,7 @@ def main():
     metadata = load_surah_metadata()
     output_root = ROOT / "surah"
     expected = set()
-    urls = [BASE + "/", BASE + "/surahs/"]
+    urls = [BASE + "/", BASE + "/surah/"]
     for index, meta in enumerate(metadata):
         number = meta["number"]
         slug = f'{number:03d}-{slugify(meta["name"])}'
@@ -249,6 +249,51 @@ def main():
         links.append(f'<li><a href="/surah/{slug}/">Surah {meta["number"]}: {html.escape(meta["name"])}</a></li>')
     links.append('</ul></details>')
     (ROOT / "components" / "surah-seo-index.html").write_text("\n".join(links) + "\n", encoding="utf-8")
+
+
+    # Generate the directory landing page at /surah/ so the inspected URL is valid.
+    directory_links = []
+    directory_items = []
+    for meta in metadata:
+        slug = f'{meta["number"]:03d}-{slugify(meta["name"])}'
+        label = f'Surah {meta["number"]}: {meta["name"]}'
+        directory_links.append(f'<li><a href="/surah/{slug}/">{html.escape(label)}</a></li>')
+        directory_items.append({
+            "@type": "ListItem", "position": meta["number"],
+            "name": label, "url": f"{BASE}/surah/{slug}/"
+        })
+    directory_schema = {
+        "@context": "https://schema.org", "@type": "CollectionPage",
+        "name": "All 114 Quran Surahs", "url": f"{BASE}/surah/",
+        "description": "Browse all 114 chapters of the Holy Quran with individual Arabic and English reading pages.",
+        "isPartOf": {"@type": "WebSite", "name": "QuranHub", "url": f"{BASE}/"},
+        "mainEntity": {"@type": "ItemList", "numberOfItems": 114, "itemListElement": directory_items}
+    }
+    directory_html = f'''<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All 114 Quran Surahs – Arabic and English | QuranHub</title>
+<meta name="description" content="Browse all 114 chapters of the Holy Quran. Read individual Surah pages with Arabic Quran text and English translations of the meanings.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="{BASE}/surah/">
+<meta property="og:type" content="website"><meta property="og:title" content="All 114 Quran Surahs | QuranHub">
+<meta property="og:description" content="Browse all 114 Quran chapters with individual Arabic and English reading pages.">
+<meta property="og:url" content="{BASE}/surah/">
+<script type="application/ld+json">{json.dumps(directory_schema, ensure_ascii=False, separators=(",", ":"))}</script>
+<style>
+body{{margin:0;background:#101b16;color:#f4f5ef;font:16px/1.7 system-ui,sans-serif}}
+main{{max-width:1050px;margin:32px auto;padding:20px}}
+header,section,footer{{background:#192820;border:1px solid #ffffff22;border-radius:16px;padding:24px;margin-bottom:18px}}
+a{{color:#d4a853}}.surah-list{{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 22px}}
+</style></head><body><main>
+<header><a href="/">QuranHub</a><h1>All 114 Surahs of the Holy Quran</h1>
+<p>Browse every chapter of the Quran. Each link opens an individual reading page containing the Arabic text, English translation of the meanings, verse references and source attribution.</p></header>
+<section><h2>Surah directory</h2><ol class="surah-list">{"".join(directory_links)}</ol></section>
+<footer><a href="/">Return to QuranHub</a> · <a href="/sitemap.xml">XML sitemap</a></footer>
+</main></body></html>'''
+    (output_root / "index.html").write_text(directory_html, encoding="utf-8")
+
+    urls = [BASE + "/", BASE + "/surah/"] + [f"{BASE}/surah/{slug}/" for slug in sorted(expected)]
 
     sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
