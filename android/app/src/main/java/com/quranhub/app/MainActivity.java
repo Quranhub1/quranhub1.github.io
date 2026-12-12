@@ -211,7 +211,7 @@ public class MainActivity extends Activity {
                 try {
                     JSONObject manifest = fetchUpdateManifest();
                     String remoteVersion = manifest.getString("version");
-                    String installed = getSharedPreferences("quranhub_updates", MODE_PRIVATE).getString("web_version", "1.3.1");
+                    String installed = getSharedPreferences("quranhub_updates", MODE_PRIVATE).getString("web_version", "1.3.2");
                     String[] a = remoteVersion.split("\\."); String[] b = installed.split("\\.");
                     int comparison = 0;
                     for (int i = 0; i < Math.max(a.length, b.length); i++) {
