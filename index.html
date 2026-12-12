@@ -209,15 +209,6 @@
         .search-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 30px rgba(212,168,83,0.2); }
         .search-icon { position: absolute; left: 1.5rem; top: 50%; transform: translateY(-50%); color: var(--text-secondary); font-size: 1.2rem; }
         
-        .ad-container { margin: 25px 0; text-align: center; }
-        .ad-banner {
-            background: linear-gradient(135deg, #1a3a2a 0%, #0d1f15 100%);
-            border: 1px solid var(--border-color); border-radius: 12px; padding: 15px;
-            display: flex; justify-content: center; align-items: center; min-height: 100px;
-        }
-        .ad-banner ins { width: 100%; max-width: 728px; min-height: 90px; }
-        .ad-responsive { width: 100%; }
-        
         .surah-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 24px; }
         
         .surah-card {
@@ -326,8 +317,6 @@
             .action-btn.seerah { grid-column: span 3; }
             .download-options { grid-template-columns: 1fr; }
             .full-download-options { grid-template-columns: 1fr; }
-            .ad-banner { padding: 10px; }
-            .ad-banner ins { max-width: 320px; min-height: 50px; }
             .audio-player-bar { flex-direction: column; padding: 10px; gap: 10px; }
             .audio-player-controls { width: 100%; justify-content: center; flex-wrap: wrap; }
             .audio-progress { max-width: 100%; order: 1; }
@@ -449,16 +438,7 @@
             <div id="dailyHadithContent"><p style="color:var(--text-secondary);text-align:center;">Loading daily hadith...</p></div>
         </section>
 
-        <div class="ad-container">
-            <div class="ad-banner">
-                <ins class="adsbygoogle"
-                     style="display:block"
-                     data-ad-client="ca-pub-9651439714273887"
-                     data-ad-slot="YOUR_AD_SLOT_1"
-                     data-ad-format="auto"
-                     data-full-width-responsive="true"></ins>
-            </div>
-        </div>
+        
 
         <div style="max-width:600px;margin:0 auto 20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
             <button class="action-btn" onclick="filterByType('all')" id="filterAll" style="flex:1;min-width:120px;padding:12px;background:var(--primary);color:var(--text-primary);">
@@ -476,14 +456,7 @@
             <input type="text" class="search-input" id="searchInput" placeholder="Search surahs by name..." oninput="searchSurahs(this.value)">
         </div>
 
-        <div class="ad-container">
-            <ins class="adsbygoogle"
-                 style="display:block"
-                 data-ad-client="ca-pub-9651439714273887"
-                 data-ad-slot="YOUR_AD_SLOT_2"
-                 data-ad-format="horizontal"
-                 data-full-width-responsive="true"></ins>
-        </div>
+        
 
         <div class="surah-grid" id="surahGrid"></div>
     </main>
@@ -531,14 +504,7 @@
     </div>
     <audio id="audioPlayer" onended="onAudioEnded()" ontimeupdate="updateProgress()" onloadedmetadata="updateDuration()" onerror="audioError()"></audio>
 
-    <div class="ad-container">
-        <ins class="adsbygoogle"
-             style="display:block"
-             data-ad-client="ca-pub-9651439714273887"
-             data-ad-slot="YOUR_AD_SLOT_3"
-             data-ad-format="auto"
-             data-full-width-responsive="true"></ins>
-    </div>
+    
 
     <div class="modal-overlay" id="modalOverlay">
         <div class="modal-content">
@@ -908,7 +874,7 @@
             document.getElementById('modalTitle').textContent = title; 
             document.getElementById('modalBody').innerHTML = content; 
             document.getElementById('modalOverlay').classList.add('active'); 
-            try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (error) { console.warn('Ad initialization skipped:', error); }
+            
         }
         function closeModal() { document.getElementById('modalOverlay').classList.remove('active'); }
         document.getElementById('modalOverlay').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
@@ -2283,7 +2249,7 @@
             loadBookmarks();
             loadResume();
             loadDailyHadith();
-            try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (error) { console.warn('Ad initialization skipped:', error); }
+            
 
             const installPromptEl = document.getElementById('installPrompt');
             const installBtn = document.getElementById('installBtn');
