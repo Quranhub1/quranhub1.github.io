@@ -446,8 +446,17 @@
         }
 
         let previousVolume = 100;
+        const savedVolume = Number(storageGet('quranhub_volume'));
+        if (Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 100) {
+            audioPlayer.volume = savedVolume / 100;
+            if (savedVolume > 0) previousVolume = savedVolume;
+            const volumeSlider = document.getElementById('volumeSlider');
+            if (volumeSlider) volumeSlider.value = savedVolume;
+        }
         function setVolume(value) {
             audioPlayer.volume = value / 100;
+            storageSet('quranhub_volume', String(value));
+            if (value > 0) previousVolume = value;
             document.getElementById('volumeSlider').value = value;
             if (value == 0) {
                 document.getElementById('volumeIcon').classList.remove('fa-volume-up');
@@ -463,11 +472,13 @@
             if (audioPlayer.volume > 0) {
                 previousVolume = audioPlayer.volume * 100;
                 audioPlayer.volume = 0;
+                storageSet('quranhub_volume', '0');
                 document.getElementById('volumeSlider').value = 0;
                 volumeIcon.classList.remove('fa-volume-up');
                 volumeIcon.classList.add('fa-volume-mute');
             } else {
                 audioPlayer.volume = previousVolume / 100;
+                storageSet('quranhub_volume', String(previousVolume));
                 document.getElementById('volumeSlider').value = previousVolume;
                 volumeIcon.classList.remove('fa-volume-mute');
                 volumeIcon.classList.add('fa-volume-up');
@@ -476,10 +487,18 @@
 
         let playbackSpeed = 1;
         const speeds = [0.5, 0.75, 1, 1.25, 1.5, 2];
+        const savedPlaybackSpeed = Number(storageGet('quranhub_speed'));
+        if (speeds.includes(savedPlaybackSpeed)) {
+            playbackSpeed = savedPlaybackSpeed;
+            audioPlayer.playbackRate = playbackSpeed;
+            const speedButton = document.getElementById('speedBtn');
+            if (speedButton) speedButton.textContent = playbackSpeed + 'x';
+        }
         function toggleSpeed() {
             const speedIndex = speeds.indexOf(playbackSpeed);
             playbackSpeed = speeds[(speedIndex + 1) % speeds.length];
             audioPlayer.playbackRate = playbackSpeed;
+            storageSet('quranhub_speed', String(playbackSpeed));
             document.getElementById('speedBtn').textContent = playbackSpeed + 'x';
         }
 
@@ -575,12 +594,13 @@
         }
 
         function changeReciter(id) {
+            const resumeTime = currentSurahNumber > 0 && Number.isFinite(audioPlayer.currentTime) ? audioPlayer.currentTime : 0;
             currentReciterId = parseInt(id, 10) || 3;
             currentReciterName = (RECITERS.find(r => r.id === currentReciterId) || RECITERS[0]).name;
             storageSet('quranhub_reciter', String(currentReciterId));
             if (currentSurahNumber > 0) {
                 const s = surahs[currentSurahNumber - 1];
-                playSurah(s.number, s.name);
+                playSurah(s.number, s.name, resumeTime);
             } else {
                 document.getElementById('audioPlayerSubtitle').textContent = currentReciterName + ' · selected';
             }
