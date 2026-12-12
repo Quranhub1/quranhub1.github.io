@@ -1,4 +1,5 @@
 
+
         // The Android package ships these validated datasets in assets/offline.
         // They are loaded from the local app origin and never require a network API.
         let offlineQuranPromise = null;
@@ -256,4 +257,3 @@
         const HADITH_API = 'https://ummahapi.com/api/hadith';
         const SEERAH_API = 'https://public.api.ihsandeen.com/api/events';
 
-        function createSurahCard(surah, prefix) {
