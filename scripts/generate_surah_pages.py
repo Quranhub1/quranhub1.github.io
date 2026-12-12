@@ -14,10 +14,10 @@ BASE = "https://quranhub1.github.io"
 def load_surahs():
     source = CORE.read_text(encoding="utf-8")
     pattern = re.compile(
-        r'\{\s*number:\s*(\d+),\s*name:\s*("(?:\\\\.|[^"\\\\])*"),'
-        r'\s*nameArabic:\s*("(?:\\\\.|[^"\\\\])*"),'
-        r'\s*meaning:\s*("(?:\\\\.|[^"\\\\])*"),'
-        r'\s*type:\s*("(?:\\\\.|[^"\\\\])*"),\s*verses:\s*(\d+)\s*\}'
+        r'\{\s*number:\s*(\d+),\s*name:\s*("[^"]*"),'
+        r'\s*nameArabic:\s*("[^"]*"),'
+        r'\s*meaning:\s*("[^"]*"),'
+        r'\s*type:\s*("[^"]*"),\s*verses:\s*(\d+)\s*\}'
     )
     rows = []
     for match in pattern.finditer(source):
