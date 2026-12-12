@@ -1,6 +1,13 @@
 // QuranHub update manager: Android receives verified web-asset updates;
 // browsers use the normal service-worker update lifecycle.
 (function () {
+    if (window.QuranHubNative) {
+        const hideSearchIndex = function () {
+            document.querySelectorAll(".surah-seo-index").forEach(function (element) { element.hidden = true; });
+        };
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hideSearchIndex, { once: true });
+        else hideSearchIndex();
+    }
     let nativeUpdateAvailable = false;
     let nativeUpdateVersion = '';
 
