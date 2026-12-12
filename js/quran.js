@@ -1,3 +1,4 @@
+        function createSurahCard(surah, prefix) {
             const isSaved = safeLocalJSON('quranhub_bookmarks', []).includes(surah.number);
             const safeName = surah.name.replace(/'/g, "\\'");
             return `<div class="surah-card" id="surah-card-${surah.number}" onclick="onSurahCardTap(${surah.number}, '${safeName}')">
@@ -385,4 +386,3 @@
             if (page) page.classList.remove('active');
         }
 
-        function generateHadithExplanation(hadith, text, narrator, surahName) {
