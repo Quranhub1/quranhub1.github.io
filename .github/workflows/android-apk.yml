@@ -20,6 +20,8 @@ on:
       - 'icon-512.png'
       - 'robots.txt'
       - 'sitemap.xml'
+      - 'app-update.json'
+      - 'scripts/build_update_manifest.py'
       - '.github/workflows/android-apk.yml'
   push:
     paths:
@@ -69,6 +71,9 @@ jobs:
           gradle-version: '8.9'
 
       - name: Assemble page sections
+        run: python scripts/build_pages.py
+
+      - name: Verify generated page is current
         run: python scripts/build_pages.py --check
 
       - name: Validate inline JavaScript
