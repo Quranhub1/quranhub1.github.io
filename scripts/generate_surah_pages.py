@@ -133,6 +133,7 @@ def page_for(meta, arabic_surah, translation_surah, previous, following):
         prev_slug = f'{previous["number"]:03d}-{slugify(previous["name"])}'
         nav.append(f'<a rel="prev" href="/surah/{prev_slug}/">← Previous: Surah {html.escape(previous["name"])}</a>')
     nav.append('<a href="/">All 114 Surahs</a>')
+    nav.append('<a href="/surahs/">Surah Directory</a>')
     if following:
         next_slug = f'{following["number"]:03d}-{slugify(following["name"])}'
         nav.append(f'<a rel="next" href="/surah/{next_slug}/">Next: Surah {html.escape(following["name"])} →</a>')
@@ -219,7 +220,7 @@ def main():
     metadata = load_surah_metadata()
     output_root = ROOT / "surah"
     expected = set()
-    urls = [BASE + "/"]
+    urls = [BASE + "/", BASE + "/surahs/"]
     for index, meta in enumerate(metadata):
         number = meta["number"]
         slug = f'{number:03d}-{slugify(meta["name"])}'
