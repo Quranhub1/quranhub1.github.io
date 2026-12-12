@@ -1,6 +1,6 @@
-const CACHE_NAME = 'quranhub-shell-v15';
-const DATA_CACHE = 'quranhub-data-v15';
-const AUDIO_CACHE = 'quranhub-audio-v15';
+const CACHE_NAME = 'quranhub-shell-v16';
+const DATA_CACHE = 'quranhub-data-v16';
+const AUDIO_CACHE = 'quranhub-audio-v16';
 
 // The application shell and branding are installed immediately. API content
 // is cached as users open it; reciter audio remains in the app's IndexedDB store.
