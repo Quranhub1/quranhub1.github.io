@@ -6,8 +6,6 @@ on:
       - main
     paths:
       - 'index.html'
-      - 'surah/**'
-      - 'sitemap.xml'
       - 'robots.txt'
       - 'js/core.js'
       - 'scripts/generate_surah_pages.py'
