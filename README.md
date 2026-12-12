@@ -74,7 +74,6 @@ android/app/build/outputs/apk/debug/app-debug.apk
 ├── android/
 ├── scripts/
 │   ├── build_pages.py
-│   ├── build_offline_library.py
 │   └── validate_inline_js.py
 └── sw.js
 ```
