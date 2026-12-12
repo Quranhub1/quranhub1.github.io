@@ -1,4 +1,4 @@
-        function toggleTheme() {
+function toggleTheme() {
             const body = document.body;
             const themeIcon = document.getElementById('themeIcon');
             body.classList.toggle('light-theme');
@@ -118,7 +118,6 @@
             loadBookmarks();
             loadResume();
             loadDailyHadith();
-            
 
             const installPromptEl = document.getElementById('installPrompt');
             const installBtn = document.getElementById('installBtn');
