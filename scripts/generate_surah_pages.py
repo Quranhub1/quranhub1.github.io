@@ -155,7 +155,7 @@ def main():
         label = html.escape(surah["name"])
         links.append(f'<li><a href="/surah/{slug}/">Surah {surah["number"]}: {label}</a></li>')
     links.append('</ul></details>')
-    (ROOT / "components" / "surah-seo-index.html").write_text("\\n".join(links) + "\\n", encoding="utf-8")
+    (ROOT / "components" / "surah-seo-index.html").write_text("\n".join(links) + "\n", encoding="utf-8")
 
     sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
