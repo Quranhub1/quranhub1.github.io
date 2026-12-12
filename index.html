@@ -1286,8 +1286,8 @@
                     const en = item.english || {}, ar = item.arabic || {};
                     return '<article style="padding:16px 0;border-bottom:1px solid var(--border-color);">' +
                         '<h4 style="color:var(--accent);margin-bottom:8px;">' + offlineEscape(en.title || 'Hadith ' + item.id) + '</h4>' +
-                        '<p class="arabic-text" dir="rtl" style="font-size:1.2rem;line-height:2;margin:10px 0;">' + offlineEscape(ar.body || '') + '</p>' +
-                        '<p style="line-height:1.8;">' + offlineEscape(en.body || '') + '</p>' +
+                        '<p class="arabic-text" dir="rtl" style="font-size:1.2rem;line-height:2;margin:10px 0;white-space:pre-wrap;">' + offlineEscape(ar.body || '') + '</p>' +
+                        '<p style="line-height:1.8;white-space:pre-wrap;">' + offlineEscape(en.body || '') + '</p>' +
                         (en.explanation ? '<details style="margin-top:10px;"><summary style="cursor:pointer;color:var(--accent);">Explanation</summary><p style="line-height:1.7;margin-top:8px;white-space:pre-wrap;">' + offlineEscape(en.explanation) + '</p></details>' : '') +
                         (Array.isArray(en.benefits) && en.benefits.length ? '<details style="margin-top:8px;"><summary style="cursor:pointer;color:var(--accent);">Benefits</summary><ul style="padding-left:20px;margin-top:8px;">' + en.benefits.map(x => '<li style="margin:6px 0;">' + offlineEscape(x) + '</li>').join('') + '</ul></details>' : '') +
                         '<p style="margin-top:10px;color:var(--text-secondary);font-size:.82rem;">' + offlineEscape(en.attribution || ar.attribution || '') + ' · ' + offlineEscape(en.grade || ar.grade || '') + '</p>' +
@@ -1409,8 +1409,8 @@
                 const hadith = data.narrations[day % data.narrations.length];
                 const en = hadith.english || {}, ar = hadith.arabic || {};
                 target.innerHTML = '<p style="color:var(--text-secondary);font-size:.85rem;margin-bottom:8px;">' + offlineEscape(en.attribution || ar.attribution || '') + ' · ' + offlineEscape(en.grade || ar.grade || '') + '</p>' +
-                    '<div class="arabic-text" dir="rtl" style="font-size:1.25rem;line-height:2;margin-bottom:12px;">' + offlineEscape(ar.body || '') + '</div>' +
-                    '<p style="line-height:1.75;">' + offlineEscape(en.body || '') + '</p>' +
+                    '<div class="arabic-text" dir="rtl" style="font-size:1.25rem;line-height:2;margin-bottom:12px;white-space:pre-wrap;">' + offlineEscape(ar.body || '') + '</div>' +
+                    '<p style="line-height:1.75;white-space:pre-wrap;">' + offlineEscape(en.body || '') + '</p>' +
                     '<p style="margin-top:10px;color:var(--text-secondary);font-size:.75rem;">Source: HadeethEnc.com · Reference: ' + offlineEscape(ar.reference || ('HadeethEnc #' + hadith.id)) + '</p>' +
                     '<button class="action-btn" style="margin-top:12px;" onclick="viewHadith(1, \'Al-Fatiha\')">Browse offline Hadith library</button>';
             } catch (error) {
