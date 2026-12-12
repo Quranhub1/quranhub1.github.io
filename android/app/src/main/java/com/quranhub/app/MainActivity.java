@@ -1,6 +1,7 @@
 package com.quranhub.app;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.net.Uri;
 import android.view.View;
@@ -20,6 +21,7 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.security.MessageDigest;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -32,6 +34,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private WebViewAssetLoader assetLoader;
     private File audioDirectory;
+    private File webUpdateDirectory;
     private final ExecutorService audioExecutor = Executors.newSingleThreadExecutor();
 
     private boolean isAllowedAudioHost(String host) {
@@ -43,9 +46,100 @@ public class MainActivity extends Activity {
     }
 
     private WebResourceResponse interceptAppAsset(Uri uri) {
-        if (uri != null && (uri.getPath() == null || "/".equals(uri.getPath()))) uri = Uri.parse(HOME);
+        if (uri == null) return null;
+        String path = uri.getPath();
+        if (path == null || "/".equals(path)) path = "/index.html";
+        if (webUpdateDirectory != null && path.startsWith("/") && !path.contains("..")) {
+            try {
+                File updated = new File(webUpdateDirectory, path.substring(1));
+                String root = webUpdateDirectory.getCanonicalPath() + File.separator;
+                if (updated.isFile() && updated.getCanonicalPath().startsWith(root)) {
+                    String lower = path.toLowerCase();
+                    String mime = lower.endsWith(".html") ? "text/html" :
+                        lower.endsWith(".js") ? "application/javascript" :
+                        lower.endsWith(".css") ? "text/css" :
+                        lower.endsWith(".json") || lower.endsWith(".webmanifest") ? "application/json" :
+                        lower.endsWith(".svg") ? "image/svg+xml" :
+                        lower.endsWith(".png") ? "image/png" :
+                        lower.endsWith(".jpg") || lower.endsWith(".jpeg") ? "image/jpeg" : "application/octet-stream";
+                    String encoding = mime.startsWith("text/") || mime.contains("javascript") || mime.contains("json") || mime.contains("svg") ? "UTF-8" : null;
+                    return new WebResourceResponse(mime, encoding, new java.io.FileInputStream(updated));
+                }
+            } catch (Exception ignored) { }
+        }
         return assetLoader.shouldInterceptRequest(uri);
     }
+
+    private byte[] downloadHttpsBytes(String address) throws Exception {
+        URL url = new URL(address);
+        if (!"https".equalsIgnoreCase(url.getProtocol()) || !"raw.githubusercontent.com".equalsIgnoreCase(url.getHost()))
+            throw new IllegalArgumentException("Untrusted update source");
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        connection.setConnectTimeout(20000);
+        connection.setReadTimeout(90000);
+        connection.setInstanceFollowRedirects(false);
+        connection.setRequestProperty("User-Agent", "QuranHub-Android-Updater");
+        try {
+            int status = connection.getResponseCode();
+            if (status < 200 || status >= 300) throw new IllegalStateException("Update server returned HTTP " + status);
+            try (InputStream input = connection.getInputStream(); java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+                byte[] buffer = new byte[65536]; int count;
+                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                return output.toByteArray();
+            }
+        } finally { connection.disconnect(); }
+    }
+
+    private String sha256(byte[] bytes) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
+        StringBuilder result = new StringBuilder();
+        for (byte value : digest) result.append(String.format(java.util.Locale.US, "%02x", value & 0xff));
+        return result.toString();
+    }
+
+    private File safeUpdateFile(File base, String relative) throws Exception {
+        if (relative == null || relative.isEmpty() || relative.startsWith("/") || relative.contains("..") || relative.contains("\\"))
+            throw new IllegalArgumentException("Invalid update file path");
+        File target = new File(base, relative);
+        if (!target.getCanonicalPath().startsWith(base.getCanonicalPath() + File.separator))
+            throw new IllegalArgumentException("Invalid update destination");
+        File parent = target.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) throw new IllegalStateException("Cannot create update directory");
+        return target;
+    }
+
+    private void deleteTree(File file) {
+        if (file == null || !file.exists()) return;
+        if (file.isDirectory()) { File[] children = file.listFiles(); if (children != null) for (File child : children) deleteTree(child); }
+        file.delete();
+    }
+
+    private JSONObject fetchUpdateManifest() throws Exception {
+        return new JSONObject(new String(downloadHttpsBytes("https://raw.githubusercontent.com/Quranhub1/quranhub1.github.io/main/app-update.json"), java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private void notifyUpdateCheck(boolean available, String version, String notes) {
+        runOnUiThread(() -> {
+            if (webView == null) return;
+            JSONObject data = new JSONObject();
+            try { data.put("available", available); data.put("version", version); data.put("notes", notes); } catch (Exception ignored) { }
+            webView.evaluateJavascript("window.onNativeUpdateCheck && window.onNativeUpdateCheck(" + data.toString() + ")", null);
+        });
+    }
+
+    private void notifyUpdateProgress(int completed, int total) {
+        runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.onNativeUpdateProgress && window.onNativeUpdateProgress(" + completed + "," + total + ")", null); });
+    }
+
+    private void notifyUpdateInstalled(String version, String error) {
+        runOnUiThread(() -> {
+            if (webView == null) return;
+            JSONObject data = new JSONObject();
+            try { data.put("version", version); data.put("error", error); } catch (Exception ignored) { }
+            webView.evaluateJavascript("window.onNativeUpdateInstalled && window.onNativeUpdateInstalled(" + data.toString() + ")", null);
+        });
+    }
+
 
     private final class QuranHubBridge {
         @JavascriptInterface
@@ -110,6 +204,66 @@ public class MainActivity extends Activity {
                 }
             });
         }
+        @JavascriptInterface
+        public void checkForUpdates() {
+            audioExecutor.execute(() -> {
+                try {
+                    JSONObject manifest = fetchUpdateManifest();
+                    String remoteVersion = manifest.getString("version");
+                    String installed = getSharedPreferences("quranhub_updates", MODE_PRIVATE).getString("web_version", "1.3.1");
+                    String[] a = remoteVersion.split("\\."); String[] b = installed.split("\\.");
+                    int comparison = 0;
+                    for (int i = 0; i < Math.max(a.length, b.length); i++) {
+                        int av = i < a.length ? Integer.parseInt(a[i]) : 0;
+                        int bv = i < b.length ? Integer.parseInt(b[i]) : 0;
+                        if (av != bv) { comparison = av < bv ? -1 : 1; break; }
+                    }
+                    notifyUpdateCheck(comparison > 0, remoteVersion, manifest.optString("notes", ""));
+                } catch (Exception ignored) { }
+            });
+        }
+
+        @JavascriptInterface
+        public void downloadUpdate() {
+            audioExecutor.execute(() -> {
+                String version = "";
+                File staging = new File(getFilesDir(), "web-update-staging");
+                File backup = new File(getFilesDir(), "web-update-backup");
+                try {
+                    JSONObject manifest = fetchUpdateManifest();
+                    version = manifest.getString("version");
+                    JSONArray files = manifest.getJSONArray("files");
+                    if (files.length() == 0 || files.length() > 40) throw new IllegalStateException("Invalid update package");
+                    deleteTree(staging);
+                    if (!staging.mkdirs()) throw new IllegalStateException("Cannot prepare update");
+                    for (int i = 0; i < files.length(); i++) {
+                        JSONObject item = files.getJSONObject(i);
+                        String relative = item.getString("path");
+                        String expected = item.getString("sha256");
+                        if (!expected.matches("[a-fA-F0-9]{64}")) throw new IllegalArgumentException("Invalid update checksum");
+                        byte[] content = downloadHttpsBytes("https://raw.githubusercontent.com/Quranhub1/quranhub1.github.io/main/" + relative);
+                        if (!sha256(content).equalsIgnoreCase(expected)) throw new IllegalStateException("Update verification failed for " + relative);
+                        try (FileOutputStream output = new FileOutputStream(safeUpdateFile(staging, relative))) {
+                            output.write(content); output.getFD().sync();
+                        }
+                        notifyUpdateProgress(i + 1, files.length());
+                    }
+                    deleteTree(backup);
+                    if (webUpdateDirectory.exists() && !webUpdateDirectory.renameTo(backup)) throw new IllegalStateException("Could not prepare installed files");
+                    if (!staging.renameTo(webUpdateDirectory)) {
+                        if (backup.exists()) backup.renameTo(webUpdateDirectory);
+                        throw new IllegalStateException("Could not activate update");
+                    }
+                    deleteTree(backup);
+                    getSharedPreferences("quranhub_updates", MODE_PRIVATE).edit().putString("web_version", version).apply();
+                    notifyUpdateInstalled(version, "");
+                } catch (Exception error) {
+                    deleteTree(staging);
+                    notifyUpdateInstalled(version, error.getMessage() == null ? "Update failed" : error.getMessage());
+                }
+            });
+        }
+
     }
 
     private void notifyAudioProgress(String key, long loaded, int total) {
@@ -142,6 +296,7 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
         );
+        webUpdateDirectory = new File(getFilesDir(), "web-update");
         audioDirectory = new File(getFilesDir(), "offline-audio");
         if (!audioDirectory.exists()) audioDirectory.mkdirs();
 
