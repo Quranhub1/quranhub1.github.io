@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quranhub-shell-v20';
+const CACHE_NAME = 'quranhub-shell-v21';
 const DATA_CACHE = 'quranhub-data-v16';
 const AUDIO_CACHE = 'quranhub-audio-v16';
 
@@ -7,7 +7,6 @@ const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/robots.txt',
   '/icon-192.png',
   '/icon-512.png',
   '/icon.svg',
