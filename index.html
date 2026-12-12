@@ -575,6 +575,98 @@
     </footer>
 
     <script>
+
+        // The Android package ships these validated datasets in assets/offline.
+        // They are loaded from the local app origin and never require a network API.
+        let offlineQuranPromise = null;
+        const offlineEditionPromises = Object.create(null);
+        async function loadOfflineQuran() {
+            if (!offlineQuranPromise) {
+                offlineQuranPromise = fetch('/offline/quran-core.json').then(response => {
+                    if (!response.ok) throw new Error('Bundled Quran text is not present in this installation');
+                    return response.json();
+                }).then(data => {
+                    const count = (data.surahs || []).reduce((n, chapter) => n + (chapter.ayahs || []).length, 0);
+                    if ((data.surahs || []).length !== 114 || count !== 6236) throw new Error('Bundled Quran text failed completeness validation');
+                    return data;
+                }).catch(error => { offlineQuranPromise = null; throw error; });
+            }
+            return offlineQuranPromise;
+        }
+        async function loadOfflineEdition(id) {
+            if (!offlineEditionPromises[id]) {
+                offlineEditionPromises[id] = fetch('/offline/editions/' + encodeURIComponent(id) + '.json')
+                    .then(response => {
+                        if (!response.ok) throw new Error('This offline edition is not bundled in this installation');
+                        return response.json();
+                    }).catch(error => { delete offlineEditionPromises[id]; throw error; });
+            }
+            return offlineEditionPromises[id];
+        }
+        function offlineEscape(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+            }[ch]));
+        }
+        function getOfflineAyahs(quran, number) {
+            const chapter = quran.surahs[number - 1];
+            if (!chapter || !Array.isArray(chapter.ayahs)) throw new Error('Surah text is missing from the bundled Quran');
+            return chapter.ayahs;
+        }
+        const nativeAudioRequests = Object.create(null);
+        window.onNativeAudioProgress = function(key, loaded, total) {
+            const subtitle = document.getElementById('audioPlayerSubtitle');
+            if (!subtitle) return;
+            const mb = (loaded / 1048576).toFixed(1);
+            subtitle.textContent = 'Downloading audio · ' + mb + ' MB' + (total > 0 ? ' / ' + (total / 1048576).toFixed(1) + ' MB' : '');
+        };
+        window.onNativeAudioSaved = function(key, localUrl) {
+            const pending = nativeAudioRequests[key];
+            if (pending) { delete nativeAudioRequests[key]; pending.resolve(localUrl); }
+        };
+        window.onNativeAudioFailed = function(key, message) {
+            const pending = nativeAudioRequests[key];
+            if (pending) { delete nativeAudioRequests[key]; pending.reject(new Error(message || 'Native audio download failed')); }
+        };
+        function downloadAudioWithAndroid(url, key) {
+            return new Promise((resolve, reject) => {
+                nativeAudioRequests[key] = { resolve, reject };
+                try { window.QuranHubNative.downloadAudio(url, key); }
+                catch (error) { delete nativeAudioRequests[key]; reject(error); }
+                setTimeout(() => {
+                    if (nativeAudioRequests[key]) {
+                        delete nativeAudioRequests[key];
+                        reject(new Error('Audio download timed out'));
+                    }
+                }, 180000);
+            });
+        }
+        async function fetchAudioBlobWithProgress(url) {
+            const response = await fetch(url, { method: 'GET', cache: 'no-store' });
+            if (!response.ok) throw new Error('Audio download failed: HTTP ' + response.status);
+            if (!response.body || !response.body.getReader) {
+                const blob = await response.blob();
+                if (!blob.size) throw new Error('Audio file is empty');
+                return blob;
+            }
+            const reader = response.body.getReader();
+            const chunks = [];
+            const total = Number(response.headers.get('content-length')) || 0;
+            let loaded = 0;
+            while (true) {
+                const part = await reader.read();
+                if (part.done) break;
+                chunks.push(part.value);
+                loaded += part.value.byteLength;
+                const subtitle = document.getElementById('audioPlayerSubtitle');
+                if (subtitle) subtitle.textContent = 'Downloading audio · ' + (loaded / 1048576).toFixed(1) + ' MB' +
+                    (total ? ' / ' + (total / 1048576).toFixed(1) + ' MB' : '');
+            }
+            const blob = new Blob(chunks, { type: response.headers.get('content-type') || 'audio/mpeg' });
+            if (!blob.size) throw new Error('Audio file is empty');
+            return blob;
+        }
+
         const surahs = [
             { number: 1, name: "Al-Fatiha", nameArabic: "الفاتحة", meaning: "The Opening", type: "Meccan", verses: 7 },
             { number: 2, name: "Al-Baqarah", nameArabic: "البقرة", meaning: "The Cow", type: "Medinan", verses: 286 },
@@ -943,35 +1035,47 @@
         function viewTafsir(number, name) {
             const surah = surahs[number - 1];
             if (!surah) return;
+            const editions = [
+                ['ar_qe_arabic_moyassar', 'Tafsir Al-Muyassar (Arabic)'],
+                ['ar_qe_arabic_mokhtasar', 'Al-Mukhtasar (Arabic)'],
+                ['ar_qe_arabic_yaseer', 'Al-Yaseer (Arabic)'],
+                ['ar_qe_arabic_nafahat', 'An-Nafahat (Arabic)'],
+                ['en_qe_english_saheeh', 'English translation (Noor / Saheeh)']
+            ];
+            const options = editions.map(item => '<option value="' + item[0] + '">' + item[1] + '</option>').join('');
             const content = '<div class="arabic-text" style="text-align:center;margin-bottom:20px;">' + surah.nameArabic + '</div>' +
-                '<h3 style="color:var(--accent);margin-bottom:15px;">' + surah.name + '</h3>' +
-                '<div class="meaning-text"><p><strong>Type:</strong> ' + surah.type + '</p><p><strong>Verses:</strong> ' + surah.verses + '</p></div>' +
-                '<div id="tafsirContent" style="margin-top:20px;padding:20px;background:rgba(26,71,42,0.3);border-radius:12px;"><p>Loading tafsir…</p></div>';
+                '<h3 style="color:var(--accent);margin-bottom:12px;">' + surah.name + '</h3>' +
+                '<label for="offlineTafsirEdition">Offline Tafsir edition</label><select id="offlineTafsirEdition" style="display:block;width:100%;padding:10px;margin:8px 0 16px;background:var(--card-bg);color:var(--text-primary);border:1px solid var(--border-color);border-radius:8px;" onchange="renderOfflineTafsir(' + number + ')">' + options + '</select>' +
+                '<div id="tafsirContent" style="margin-top:10px;padding:16px;background:rgba(26,71,42,0.3);border-radius:12px;"><p>Loading bundled Tafsir…</p></div>';
             showModal('Tafsir - Surah ' + name, content);
-            fetch(TAFSIR_API + '/' + number + '?tafsirs=en-tafsir-ibn-kathir')
-                .then(response => {
-                    if (!response.ok) throw new Error('Tafsir API error: ' + response.status);
-                    return response.json();
-                })
-                .then(data => {
-                    const verses = data && data.data && Array.isArray(data.data.verses) ? data.data.verses :
-                        (data && Array.isArray(data.verses) ? data.verses : []);
-                    const target = document.getElementById('tafsirContent');
-                    if (!target) return;
-                    let html = '<div style="max-height:420px;overflow-y:auto;">';
-                    verses.forEach(v => {
-                        const item = v.tafsirs && v.tafsirs.length ? v.tafsirs[0].text : '';
-                        if (item) html += '<div style="margin-bottom:16px;padding:12px;border-bottom:1px solid var(--border-color);"><strong style="color:var(--accent);">' + (v.verse_key || '') + '</strong><p style="margin-top:8px;line-height:1.7;color:var(--text-primary);">' + item + '</p></div>';
-                    });
-                    html += '</div>';
-                    target.innerHTML = html === '<div style="max-height:420px;overflow-y:auto;"></div>' ?
-                        '<p>In-app tafsir text is not available from the selected source for this chapter. Please retry later.</p>' : html;
-                })
-                .catch(error => {
-                    console.warn('Tafsir fetch error:', error);
-                    const target = document.getElementById('tafsirContent');
-                    if (target) target.innerHTML = '<p>Tafsir could not be loaded inside QuranHub. Check your connection and retry.</p>';
-                });
+            renderOfflineTafsir(number);
+        }
+
+        async function renderOfflineTafsir(number) {
+            const target = document.getElementById('tafsirContent');
+            const select = document.getElementById('offlineTafsirEdition');
+            if (!target || !select) return;
+            target.innerHTML = '<p>Loading offline edition…</p>';
+            try {
+                const id = select.value;
+                const edition = await loadOfflineEdition(id);
+                const chapter = edition.verses && edition.verses[String(number)];
+                if (!chapter) throw new Error('This chapter is missing from the edition');
+                const items = Object.keys(chapter).sort((a,b) => Number(a)-Number(b));
+                target.innerHTML = '<div style="max-height:55vh;overflow:auto;">' + items.map(verse => {
+                    const entry = chapter[verse] || {};
+                    const text = entry.text || '';
+                    const footnotes = entry.footnotes || '';
+                    return '<article style="padding:12px 0;border-bottom:1px solid var(--border-color);">' +
+                        '<strong style="color:var(--accent);">' + number + ':' + verse + '</strong>' +
+                        '<p style="margin-top:7px;line-height:1.85;white-space:pre-wrap;">' + offlineEscape(text) + '</p>' +
+                        (footnotes ? '<p style="margin-top:6px;color:var(--text-secondary);font-size:.9rem;white-space:pre-wrap;">' + offlineEscape(footnotes) + '</p>' : '') +
+                        '</article>';
+                }).join('') + '</div><p style="margin-top:12px;font-size:.78rem;color:var(--text-secondary);">Source: QuranEnc.com · ' + offlineEscape(edition.edition && edition.edition.version || id) + '</p>';
+            } catch (error) {
+                console.error('Offline Tafsir load failed:', error);
+                target.innerHTML = '<p>Bundled Tafsir could not be opened: ' + offlineEscape(error.message) + '</p>';
+            }
         }
 
         async function fetchAllChapterVerses(number, query) {
@@ -992,27 +1096,28 @@
             const surah = surahs[number - 1];
             if (!surah) return;
             const intro = '<div class="arabic-text" style="text-align:center;margin-bottom:20px;">' + surah.nameArabic + '</div>' +
-                '<p style="color:var(--text-secondary);margin-bottom:20px;"><strong>Surah ' + name + '</strong> — ' + surah.meaning + ' (' + surah.type + ')</p>' +
-                '<p style="color:var(--text-secondary);margin-bottom:14px;">Quran text and translation are displayed here inside QuranHub.</p>';
-            showModal(titlePrefix + ' - Surah ' + name, intro + '<div id="verseContent" style="padding:15px;background:rgba(26,71,42,0.3);border-radius:8px;"><p>Loading ' + titlePrefix.toLowerCase() + '…</p></div>');
-            fetchAllChapterVerses(number, 'translations=20')
-                .then(verses => {
-                    const target = document.getElementById('verseContent');
-                    if (!target) return;
-                    if (!verses.length) throw new Error('No translated verses returned');
-                    let verseList = '<div style="max-height:400px;overflow-y:auto;">';
-                    verses.forEach(v => {
-                        const translation = v.translations && v.translations.length ? v.translations[0].text : '';
-                        const verseNumber = v.verse_key ? v.verse_key.split(':')[1] : v.verse_number;
-                        verseList += '<div style="margin-bottom:15px;padding:10px;background:rgba(26,71,42,0.3);border-radius:8px;"><button class="verse-play-btn" onclick="playVerse(' + number + ', ' + verseNumber + ')" title="Play verse"><i class="fas fa-play"></i></button><strong style="color:var(--accent);">' + (v.verse_key || number + ':' + verseNumber) + ':</strong> ' + (translation || 'Translation unavailable for this verse.') + '</div>';
-                    });
-                    target.innerHTML = verseList + '</div>';
-                })
-                .catch(error => {
-                    console.warn(titlePrefix + ' fetch error:', error);
-                    const target = document.getElementById('verseContent');
-                    if (target) target.innerHTML = '<p>' + titlePrefix + ' could not be loaded inside QuranHub. Check your connection and retry.</p>';
-                });
+                '<p style="color:var(--text-secondary);margin-bottom:14px;"><strong>Surah ' + name + '</strong> — ' + surah.meaning + '</p>' +
+                '<div id="verseContent" style="padding:12px;background:rgba(26,71,42,0.3);border-radius:8px;"><p>Loading bundled Quran and translation…</p></div>';
+            showModal(titlePrefix + ' - Surah ' + name, intro);
+            Promise.all([loadOfflineQuran(), loadOfflineEdition('en_qe_english_saheeh')]).then(([quran, translation]) => {
+                const target = document.getElementById('verseContent');
+                if (!target) return;
+                const ayahs = getOfflineAyahs(quran, number);
+                const translated = translation.verses && translation.verses[String(number)] || {};
+                target.innerHTML = '<div style="max-height:55vh;overflow:auto;">' + ayahs.map(ayah => {
+                    const vn = ayah.number;
+                    const text = translated[String(vn)] && translated[String(vn)].text || '';
+                    return '<article style="padding:12px 0;border-bottom:1px solid var(--border-color);">' +
+                        '<strong style="color:var(--accent);">' + number + ':' + vn + '</strong>' +
+                        '<p class="arabic-text" dir="rtl" style="font-size:1.45rem;line-height:2;margin:8px 0;">' + offlineEscape(ayah.text) + '</p>' +
+                        '<p style="line-height:1.7;">' + offlineEscape(text) + '</p>' +
+                        '<button class="verse-play-btn" onclick="playVerse(' + number + ', ' + vn + ')" title="Play verse"><i class="fas fa-play"></i></button>' +
+                        '</article>';
+                }).join('') + '</div><p style="font-size:.78rem;color:var(--text-secondary);margin-top:10px;">Arabic text: Tanzil · Translation: QuranEnc / Noor International</p>';
+            }).catch(error => {
+                const target = document.getElementById('verseContent');
+                if (target) target.innerHTML = '<p>Offline Quran text could not be loaded: ' + offlineEscape(error.message) + '</p>';
+            });
         }
 
         function viewTranslation(number, name) { showVersesModal(number, name, 'Translation'); }
@@ -1057,24 +1162,18 @@
             const loader = document.getElementById('visContent');
             loader.innerHTML = '<p style="color:var(--text-secondary);text-align:center;">Loading verses…</p>';
 
-            fetchAllChapterVerses(number, 'fields=text_uthmani')
-                .then(verses => {
-                    if (!verses.length) {
-                        loader.innerHTML = '<p style="color:var(--text-secondary);text-align:center;"><em>No verses were returned. Check your connection and retry.</em></p>';
-                        return;
-                    }
-                    let html = '';
-                    verses.forEach(v => {
-                        const vn = v.verse_key ? v.verse_key.split(':')[1] : v.verse_number;
-                        const txt = (v.text_uthmani || '').trim();
-                        html += `<span class="vis-ayah" data-vkey="${v.verse_key || (number + ':' + vn)}" onclick="playVerse(${number}, ${vn})" title="Tap to play this verse"><span class="ayah-num" style="font-size:0.6em;vertical-align:super;color:var(--accent);margin-left:2px;">${vn}</span> ${txt}</span> `;
-                    });
-                    loader.innerHTML = '<div style="max-width:1000px;margin:0 auto;text-align:right;line-height:2.4;font-size:2rem;font-weight:normal;font-family:var(--arabic-font);">' + html + '</div>';
-                })
-                .catch(err => {
-                    console.log('Visual Quran fetch error:', err);
-                    loader.innerHTML = '<p style="color:var(--text-secondary);text-align:center;"><em>Unable to load verses inside QuranHub. Check your connection and retry.</em></p>';
+            loadOfflineQuran().then(quran => {
+                const ayahs = getOfflineAyahs(quran, number);
+                let html = '';
+                ayahs.forEach(ayah => {
+                    const vn = ayah.number;
+                    const txt = (ayah.text || '').trim();
+                    html += `<span class="vis-ayah" data-vkey="${number}:${vn}" onclick="playVerse(${number}, ${vn})" title="Tap to play this verse"><span class="ayah-num" style="font-size:0.6em;vertical-align:super;color:var(--accent);margin-left:2px;">${vn}</span> ${offlineEscape(txt)}</span> `;
                 });
+                loader.innerHTML = '<div style="max-width:1000px;margin:0 auto;text-align:right;line-height:2.4;font-size:2rem;font-weight:normal;font-family:var(--arabic-font);">' + html + '</div>';
+            }).catch(error => {
+                loader.innerHTML = '<p style="color:var(--text-secondary);text-align:center;"><em>Bundled Quran text unavailable: ' + offlineEscape(error.message) + '</em></p>';
+            });
         }
 
         function closeVisualQuran() {
@@ -1473,16 +1572,26 @@
                     document.getElementById('audioPlayerSubtitle').textContent = 'Downloading complete Surah by ' + name + '…';
 
                     try {
-                        const audioResponse = await fetch(streamUrl);
-                        if (!audioResponse.ok) throw new Error('Audio download failed: ' + audioResponse.status);
-                        blob = await audioResponse.blob();
+                        if (window.QuranHubNative && typeof window.QuranHubNative.downloadAudio === 'function') {
+                            document.getElementById('audioPlayerSubtitle').textContent = 'Downloading ' + name + ' to device storage…';
+                            const localUrl = await downloadAudioWithAndroid(streamUrl, key);
+                            const localResponse = await fetch(localUrl);
+                            if (!localResponse.ok) throw new Error('Downloaded audio could not be read from device storage');
+                            blob = await localResponse.blob();
+                        } else {
+                            blob = await fetchAudioBlobWithProgress(streamUrl);
+                        }
                         if (!blob || !blob.size) throw new Error('Audio file is empty');
                     } catch (downloadError) {
-                        // Some audio hosts permit playback but block cross-origin file downloads.
-                        // Stream the SAME reciter's complete Surah; never substitute another reciter.
                         if (token !== audioLoadToken) return;
-                        console.warn('Could not download selected reciter audio; trying direct playback:', downloadError);
-                        document.getElementById('audioPlayerSubtitle').textContent = name + ' • streaming (not saved offline)';
+                        console.warn('Selected reciter download failed:', downloadError);
+                        if (window.QuranHubNative) {
+                            showAudioError('Download failed: ' + downloadError.message + '. Check storage space and retry.');
+                            return;
+                        }
+                        // Browsers may block cross-origin downloads; streaming remains available,
+                        // but the interface explicitly marks it as not saved for offline use.
+                        document.getElementById('audioPlayerSubtitle').textContent = name + ' · download blocked; streaming only (not saved offline)';
                         loadAndPlay(streamUrl, () => showAudioError('Could not play the complete Surah for ' + name + '. Try another reciter or check your connection.'), autoStart);
                         return;
                     }
