@@ -34,6 +34,14 @@ The reader loads Arabic Quran text, translations, and tafsir from those bundled 
 
 **Remaining offline-content work:** the Hadith section still uses its existing network search API, and the Seerah screen is still a short built-in overview rather than a complete offline biography library. Fiqh, dua, adhkar, prayer guides, and other Islamic reference collections also need separately sourced, licensed, versioned content packages. Do not describe those sections as fully offline until their complete datasets are bundled and verified.
 
+## In-app updates
+
+The Android wrapper has a verified web-asset updater. It checks `app-update.json` when the app starts with an internet connection, displays an in-app update notice when a newer web bundle is published, downloads the listed first-party assets into a staging directory, verifies each SHA-256 checksum, and activates the new bundle without replacing the APK. Saved reciter audio is stored separately and is not deleted by web updates.
+
+The `Publish QuranHub in-app web updates` workflow rebuilds the generated homepage, increments the web bundle patch version, recalculates the checksums, and publishes the update manifest after website, component, CSS, JavaScript, service-worker, manifest, or icon changes.
+
+**A one-time APK installation is required** to install the native updater on devices running older builds. Future changes to HTML, CSS, JavaScript and other assets included in the update manifest can be delivered through the in-app prompt. Changes to Java/Kotlin code, Android permissions, native libraries, or other APK-level components still require an Android package update. The updater does not silently install APKs.
+
 ## Android compatibility
 
 - **Minimum Android version:** Android 7.0 (Nougat), API 24.
