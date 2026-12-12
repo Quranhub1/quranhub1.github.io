@@ -506,7 +506,7 @@
                 <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="100" onchange="setVolume(this.value)">
             </div>
             <button class="reciter-test-btn" onclick="testAllReciters()" title="Check all reciters">Check reciters</button>
-            <button class="audio-close-btn onclick="closeAudioPlayer()" title="Close Player"><i class="fas fa-times"></i></button>
+            <button class="audio-close-btn" onclick="closeAudioPlayer()" title="Close Player"><i class="fas fa-times"></i></button>
         </div>
     </div>
     <audio id="audioPlayer" onended="onAudioEnded()" ontimeupdate="updateProgress()" onloadedmetadata="updateDuration()" onerror="audioError()"></audio>
