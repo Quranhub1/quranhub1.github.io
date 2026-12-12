@@ -2,6 +2,23 @@ name: Build QuranHub Android APK
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'scripts/**'
+      - 'index.html'
+      - 'index.template.html'
+      - 'components/**'
+      - 'css/**'
+      - 'js/**'
+      - 'sw.js'
+      - 'manifest.json'
+      - 'icon.svg'
+      - 'icon-192.png'
+      - 'icon-512.png'
+      - '.github/workflows/android-apk.yml'
   push:
     paths:
       - 'android/**'
@@ -13,6 +30,7 @@ on:
       - 'js/**'
       - 'sw.js'
       - 'manifest.json'
+      - 'icon.svg'
       - 'icon-192.png'
       - 'icon-512.png'
       - '.github/workflows/android-apk.yml'
@@ -27,6 +45,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
