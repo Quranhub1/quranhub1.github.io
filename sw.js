@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quranhub-shell-v17';
+const CACHE_NAME = 'quranhub-shell-v18';
 const DATA_CACHE = 'quranhub-data-v16';
 const AUDIO_CACHE = 'quranhub-audio-v16';
 
@@ -10,6 +10,7 @@ const PRECACHE_URLS = [
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png',
+  '/css/styles.css',
   '/js/core.js',
   '/js/quran.js',
   '/js/libraries.js',
