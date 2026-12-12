@@ -1,21 +1,18 @@
 <header>
-        <div class="header-content">
-            <div class="logo"><img class="logo-icon" src="./icon.svg" alt="QuranHub logo" width="50" height="50"><span class="logo-text">QuranHub</span></div>
-            <nav>
-                <a href="#home">Home</a>
-                <a href="#surahs">All Surahs</a>
-                <a href="#savedSection" onclick="showSaved(event)">Saved</a>
-                <a href="#" onclick="showOfflineLibraryOverview();return false;">Offline Library</a>\n                <a href="#" onclick="showAudioLibrary();return false;">Audio Downloads</a>
-                <a href="#about">About</a>
-                <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
-                    <i class="fas fa-moon" id="themeIcon"></i>
-                </button>
-            </nav>
-            <button class="download-all-btn" onclick="showFullQuranOptions()">
-                <i class="fas fa-download"></i> Download Full Quran
+    <div class="header-content">
+        <div class="logo"><img class="logo-icon" src="./icon.svg" alt="QuranHub logo" width="50" height="50"><span class="logo-text">QuranHub</span></div>
+        <nav aria-label="Main navigation">
+            <a href="#home">Home</a>
+            <a href="#surahs">All Surahs</a>
+            <a href="#savedSection" onclick="showSaved(event)">Saved</a>
+            <a href="#" onclick="showOfflineLibraryOverview();return false;">Offline Library</a>
+            <a href="#" onclick="showAudioLibrary();return false;">Audio Downloads</a>
+            <a href="#about">About</a>
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme" aria-label="Toggle colour theme">
+                <i class="fas fa-moon" id="themeIcon"></i>
             </button>
-            <button class="install-app-btn" id="installAppBtn" onclick="installApp()" title="Install app">
-                <i class="fas fa-plus-circle"></i> Install App
-            </button>
-        </div>
-    </header>
+        </nav>
+        <button class="download-all-btn" onclick="showFullQuranOptions()"><i class="fas fa-download"></i> Download Full Quran</button>
+        <button class="install-app-btn" id="installAppBtn" onclick="installApp()" title="Install app"><i class="fas fa-plus-circle"></i> Install App</button>
+    </div>
+</header>
