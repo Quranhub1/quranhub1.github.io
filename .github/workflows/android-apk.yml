@@ -7,6 +7,10 @@ on:
       - 'android/**'
       - 'scripts/**'
       - 'index.html'
+      - 'index.template.html'
+      - 'components/**'
+      - 'css/**'
+      - 'js/**'
       - 'sw.js'
       - 'manifest.json'
       - 'icon-192.png'
@@ -15,6 +19,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: quranhub-android-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -38,6 +46,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Assemble page sections
+        run: python scripts/build_pages.py --check
 
       - name: Validate inline JavaScript
         run: python scripts/validate_inline_js.py
