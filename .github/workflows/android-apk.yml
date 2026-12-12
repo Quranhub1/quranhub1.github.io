@@ -20,6 +20,7 @@ on:
       - 'icon-512.png'
       - 'robots.txt'
       - 'sitemap.xml'
+      - 'surah/**'
       - 'app-update.json'
       - 'scripts/build_update_manifest.py'
       - '.github/workflows/android-apk.yml'
@@ -69,6 +70,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Generate Surah landing pages and sitemap
+        run: python scripts/generate_surah_pages.py
 
       - name: Assemble page sections
         run: python scripts/build_pages.py
