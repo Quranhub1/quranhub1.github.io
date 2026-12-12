@@ -17,6 +17,8 @@ OUT = ROOT / "android" / "app" / "src" / "main" / "assets" / "offline"
 EDITIONS_OUT = OUT / "editions"
 CATALOG_URL = "https://raw.githubusercontent.com/m-alhamry/Quran-text-assets/main/api/v1/catalog.json"
 QURAN_URL = "https://raw.githubusercontent.com/mjmirza/quran-dataset/main/data/quran.json"
+HADEETHENC_NARRATIONS_URL = "https://raw.githubusercontent.com/TheAbubakrAbu/Hadith-JSON-Engine/main/db/hadeethenc/narrations.json"
+HADEETHENC_CATEGORIES_URL = "https://raw.githubusercontent.com/TheAbubakrAbu/Hadith-JSON-Engine/main/db/hadeethenc/categories.json"
 SELECTED = {
     "ar_qe_arabic_moyassar",
     "ar_qe_arabic_mokhtasar",
@@ -111,6 +113,21 @@ def main():
         })
         print(f"Validated {edition_id}: {count} verses, {len(raw):,} bytes")
 
+    hadith_data = json.loads(get(HADEETHENC_NARRATIONS_URL))
+    categories_data = json.loads(get(HADEETHENC_CATEGORIES_URL))
+    narrations = hadith_data.get("narrations", [])
+    categories = categories_data.get("tree", [])
+    if len(narrations) != 2328 or len(categories) != 452:
+        raise RuntimeError(f"HadeethEnc validation failed: {len(narrations)} narrations, {len(categories)} categories")
+    for narration in narrations:
+        if not narration.get("arabic", {}).get("body") or not narration.get("english", {}).get("body"):
+            raise RuntimeError("HadeethEnc narration is missing Arabic or English text")
+    hadith_bytes = json.dumps(hadith_data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    category_bytes = json.dumps(categories_data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    write_atomic(OUT / "hadeethenc-narrations.json", hadith_bytes)
+    write_atomic(OUT / "hadeethenc-categories.json", category_bytes)
+    print(f"Validated HadeethEnc: {len(narrations):,} narrations, {len(categories)} categories")
+
     manifest = {
         "schemaVersion": 1,
         "quran": {
@@ -122,8 +139,18 @@ def main():
             "sha256": hashlib.sha256(quran_bytes).hexdigest(),
         },
         "editions": bundled,
+        "hadith": {
+            "source": "HadeethEnc.com",
+            "sourceUrl": "https://hadeethenc.com/",
+            "dataSourceRepository": "https://github.com/TheAbubakrAbu/Hadith-JSON-Engine",
+            "narrationsFile": "hadeethenc-narrations.json",
+            "categoriesFile": "hadeethenc-categories.json",
+            "narrations": len(narrations),
+            "categories": len(categories),
+            "reuseConditions": "Reproduce the text without modification, addition or deletion, and show HadeethEnc.com credit on every screen displaying its content."
+        },
         "limitations": [
-            "Hadith collections are not bundled until a source grants redistribution rights for the underlying texts.",
+            "The bundled HadeethEnc encyclopedia is a curated 2,328-narration resource, not the complete text of every canonical Hadith collection.",
             "Audio recitations are downloaded only when the user chooses a reciter and requests playback/download.",
             "The Seerah overview currently in the app is a short introduction, not a complete scholarly biography."
         ]
@@ -153,7 +180,11 @@ Reuse/policy information: https://quranenc.com/en/home/api/
 Each edition's author, version, source URL, and source transcript are preserved in offline/manifest.json.
 The QuranEnc content is not relicensed as MIT, public domain, or CC0. Preserve source wording, footnotes, attribution, and version; do not imply official endorsement.
 
-Hadith content is deliberately not included in this bundle because the candidate aggregated datasets did not provide sufficient explicit rights for the underlying source texts. A repository's software licence does not automatically license scraped source material.
+HADEETHENC HADITH ENCYCLOPEDIA
+Source: HadeethEnc.com (https://hadeethenc.com/)
+Reuse conditions: preserve the original text without modification, addition or deletion, and visibly credit HadeethEnc.com on every screen displaying the content.
+Data packaging source: https://github.com/TheAbubakrAbu/Hadith-JSON-Engine
+The MIT licence of the tooling does not license unrelated scraped Sunnah.com translations. Only the separate HadeethEnc corpus is bundled here under its own reuse conditions.
 """
     write_atomic(OUT / "ATTRIBUTION.txt", attribution.encode("utf-8"))
     print(f"Offline Quran library built: 114 surahs, 6,236 ayahs, {len(bundled)} QuranEnc editions")
