@@ -1,0 +1,37 @@
+<div class="audio-player-bar" id="audioPlayerBar">
+        <div class="audio-player-info">
+            <div class="audio-player-icon"><i class="fas fa-music"></i></div>
+            <div class="audio-player-details">
+                <div class="audio-player-title" id="audioPlayerTitle">Surah Al-Fatiha</div>
+                <div class="audio-player-subtitle" id="audioPlayerSubtitle">Choose a reciter, then press Play</div>
+                <label class="audio-reciter-label" for="reciterSelect">Reciter</label>
+                <select class="audio-reciter" id="reciterSelect" onchange="changeReciter(this.value)" title="Choose reciter"></select>
+            </div>
+            <div class="audio-equalizer paused" id="audioEqualizer">
+                <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+            </div>
+        </div>
+        <div class="audio-player-controls">
+            <button class="audio-nav-btn" onclick="playPreviousSurah()" title="Previous Surah"><i class="fas fa-step-backward"></i></button>
+            <button class="audio-play-btn" id="audioPlayBtn" onclick="togglePlayPause()" title="Play/Pause"><i class="fas fa-play" id="playPauseIcon"></i></button>
+            <button class="audio-nav-btn" onclick="playNextSurah()" title="Next Surah"><i class="fas fa-step-forward"></i></button>
+            <div class="audio-progress">
+                <span class="audio-time" id="currentTime">0:00</span>
+                <div class="progress-bar" onclick="seekAudio(event)">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <span class="audio-time" id="totalTime">0:00</span>
+            </div>
+            <button class="mode-btn" id="shuffleBtn" onclick="setPlaybackMode(0)" title="Shuffle"><i class="fas fa-shuffle"></i></button>
+            <button class="mode-btn" id="repeatAllBtn" onclick="setPlaybackMode(1)" title="Repeat All"><i class="fas fa-repeat"></i></button>
+            <button class="mode-btn" id="repeatOneBtn" onclick="setPlaybackMode(2)" title="Repeat One"><i class="fas fa-repeat"></i><b>1</b></button>
+            <button class="audio-speed" id="speedBtn" onclick="toggleSpeed()" title="Playback Speed">1x</button>
+            <div class="audio-volume">
+                <button class="volume-btn" onclick="toggleMute()"><i class="fas fa-volume-up" id="volumeIcon"></i></button>
+                <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="100" onchange="setVolume(this.value)">
+            </div>
+            <button class="reciter-test-btn" onclick="testAllReciters()" title="Check all reciters">Check reciters</button>
+            <button class="audio-close-btn" onclick="closeAudioPlayer()" title="Close Player"><i class="fas fa-times"></i></button>
+        </div>
+    </div>
+    <audio id="audioPlayer" onended="onAudioEnded()" ontimeupdate="updateProgress()" onloadedmetadata="updateDuration()" onerror="audioError()"></audio>
