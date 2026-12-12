@@ -74,7 +74,7 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return assetLoader.shouldInterceptRequest(request.getUrl());
+                return interceptAppAsset(request.getUrl());
             }
 
             private boolean isAppUrl(Uri uri) {
