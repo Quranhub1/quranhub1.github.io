@@ -72,8 +72,8 @@ async function staleWhileRevalidate(request, cacheName) {
   const fetchPromise = fetch(request).then((response) => {
     if (response && response.ok) cache.put(request, response.clone());
     return response;
-  }).catch(() => cached);
-  return cached || fetchPromise || new Response('Offline', { status: 503 });
+  }).catch(() => cached || new Response('Offline', { status: 503, statusText: 'Offline' }));
+  return cached || fetchPromise;
 }
 
 self.addEventListener('fetch', (event) => {
