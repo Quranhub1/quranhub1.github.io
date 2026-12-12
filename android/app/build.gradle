@@ -10,8 +10,8 @@ android {
         applicationId 'com.quranhub.app'
         minSdk 24
         targetSdk 28
-        versionCode 2
-        versionName '1.1.0'
+        versionCode 3
+        versionName '1.2.0'
     }
 }
 
@@ -26,6 +26,14 @@ tasks.register('copyWebAppAssets', Copy) {
 }
 tasks.named('preBuild').configure {
     dependsOn tasks.named('copyWebAppAssets')
+}
+
+tasks.register('buildOfflineLibrary', Exec) {
+    workingDir rootProject.projectDir.parentFile
+    commandLine 'python3', 'scripts/build_offline_library.py'
+}
+tasks.named('preBuild').configure {
+    dependsOn tasks.named('buildOfflineLibrary')
 }
 
 dependencies {
