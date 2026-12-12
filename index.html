@@ -2149,6 +2149,40 @@
         });
     </script>
     <script>
+      // Keep link navigation inside QuranHub on the website and installed PWA.
+      // API/audio requests are unaffected; only user-initiated external page links are blocked.
+      document.addEventListener('click', function(event) {
+        const link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+        if (!link) return;
+        try {
+          const destination = new URL(link.href, window.location.href);
+          const isWebLink = destination.protocol === 'http:' || destination.protocol === 'https:';
+          if (isWebLink && destination.origin !== window.location.origin) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (typeof showToast === 'function') showToast('External website navigation is disabled in QuranHub.');
+          }
+        } catch (error) {
+          event.preventDefault();
+        }
+      }, true);
+
+      const originalOpen = window.open;
+      window.open = function(url, target, features) {
+        try {
+          const destination = new URL(url, window.location.href);
+          if ((destination.protocol === 'http:' || destination.protocol === 'https:') &&
+              destination.origin !== window.location.origin) {
+            if (typeof showToast === 'function') showToast('External website navigation is disabled in QuranHub.');
+            return null;
+          }
+        } catch (error) {
+          if (url) return null;
+        }
+        return originalOpen.call(window, url, target, features);
+      };
+    </script>
+    <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('/sw.js').catch((err) => console.error('SW registration failed:', err));
       }
