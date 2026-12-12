@@ -20,7 +20,7 @@ android {
 // maintaining a second, divergent copy of the website.
 tasks.register('copyWebAppAssets', Copy) {
     from(rootProject.projectDir.parentFile) {
-        include 'index.html', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png'
+        include 'index.html', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'js/**'
     }
     into layout.projectDirectory.dir('src/main/assets')
     doLast {
