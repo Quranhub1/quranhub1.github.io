@@ -1,13 +1,13 @@
-const CACHE_NAME = 'quranhub-shell-v19';
+const CACHE_NAME = 'quranhub-shell-v20';
 const DATA_CACHE = 'quranhub-data-v16';
 const AUDIO_CACHE = 'quranhub-audio-v16';
 
-// The application shell and branding are installed immediately. API content
-// is cached as users open it; reciter audio remains in the app's IndexedDB store.
+// Cache the first-party application shell and its page modules for offline use.
 const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/robots.txt',
   '/icon-192.png',
   '/icon-512.png',
   '/icon.svg',
@@ -16,7 +16,8 @@ const PRECACHE_URLS = [
   '/js/quran.js',
   '/js/libraries.js',
   '/js/audio.js',
-  '/js/app.js'
+  '/js/app.js',
+  '/js/pwa.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -86,16 +87,12 @@ async function staleWhileRevalidate(request, cacheName) {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
 
-  // Audio CDN responses are opportunistically cached by the service worker;
-  // the player also verifies and stores full reciter files in IndexedDB.
   if (url.origin === 'https://audio.qurancdn.com') {
     event.respondWith(cacheFirst(request, AUDIO_CACHE));
     return;
   }
-
   if (
     url.origin === 'https://api.quran.com' ||
     url.origin === 'https://ummahapi.com' ||
@@ -105,7 +102,6 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(request, DATA_CACHE));
     return;
   }
-
   if (
     url.origin === self.location.origin ||
     url.origin === 'https://fonts.googleapis.com' ||
@@ -115,8 +111,6 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(staleWhileRevalidate(request, CACHE_NAME));
     return;
   }
-
-  // Do not let navigation or resources fall back to unrelated cached pages.
   event.respondWith(fetch(request).catch(() =>
     caches.match(request).then((cached) => cached || new Response('Offline', { status: 503 }))
   ));
