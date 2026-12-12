@@ -1,4 +1,9 @@
-function createSurahCard(surah, prefix) {
+function surahSeoSlug(surah) {
+            const slug = surah.name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+            return String(surah.number).padStart(3, '0') + '-' + slug;
+        }
+
+        function createSurahCard(surah, prefix) {
             const isSaved = safeLocalJSON('quranhub_bookmarks', []).includes(surah.number);
             const safeName = surah.name.replace(/'/g, "\\'");
             return `<div class="surah-card" id="surah-card-${surah.number}" onclick="onSurahCardTap(${surah.number}, '${safeName}')">
@@ -13,6 +18,7 @@ function createSurahCard(surah, prefix) {
                 </div>
                 <div class="surah-card-actions" style="display:flex;align-items:center;gap:10px;margin-top:12px;">
                     <button class="action-btn read" onclick="event.stopPropagation();viewVisualQuran(${surah.number})" title="Read"><i class="fas fa-book-open"></i> Read</button>
+                    <a class="action-btn read" href="/surah/${surahSeoSlug(surah)}/" title="Surah guide" onclick="if(window.QuranHubNative){event.preventDefault();event.stopPropagation();viewVisualQuran(${surah.number});}else{event.stopPropagation();}">Guide</a>
                     <span id="surah-flag-${surah.number}" class="saved-flag" title="Saved" style="color:var(--accent);">${isSaved ? '<i class="fas fa-bookmark"></i>' : ''}</span>
                 </div>
             </div>`;
