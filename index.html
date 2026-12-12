@@ -952,8 +952,8 @@
                         </div>
                         <div class="download-option" onclick="downloadSurahAudio(${number}, '${name}')">
                             <i class="fas fa-headphones"></i>
-                            <h4>Browse Recitations</h4>
-                            <p>Save selected reciter for offline playback</p>
+                            <h4>Download all reciters</h4>
+                            <p>Save this Surah from every available reciter for offline playback</p>
                         </div>
                     </div>
                 </div>`;
@@ -988,6 +988,11 @@
 
         function downloadSurahAudio(number, name) {
             closeModal();
+            showModal('Download all reciters · ' + name,
+                '<p id="surah-audio-batch-status">Preparing downloads for all available reciters…</p>' +
+                '<div style="height:8px;background:var(--border-color);border-radius:8px;overflow:hidden;margin:12px 0;">' +
+                '<div id="surah-audio-batch-progress" style="height:100%;width:0%;background:var(--accent);transition:width .2s;"></div></div>' +
+                '<p id="surah-audio-batch-detail" style="font-size:.9em;color:var(--text-secondary);">Downloads run one at a time to reduce device load.</p>');
             downloadSurahInBackground(number, name);
         }
 
@@ -2098,31 +2103,70 @@
         async function downloadSurahInBackground(number, name) {
             saveSurahForever(number);
             setCardDownloadState(number, 'downloading');
-            let url = null;
-            try {
-                const r = await fetch(`${AUDIO_API}/${currentReciterId}/${number}?language=en`);
-                const data = await r.json();
-                url = data && data.audio_file && data.audio_file.audio_url;
-            } catch (e) { url = null; }
-            if (!url) {
-                const padded = number.toString().padStart(3, '0');
-                url = `https://download.quranicaudio.com/quran/abdurrahmaan_as-sudays/${padded}.mp3`;
+            let completed = 0;
+            let skipped = 0;
+            const failures = [];
+            const total = RECITERS.length;
+            const status = document.getElementById('surah-audio-batch-status');
+            const detail = document.getElementById('surah-audio-batch-detail');
+            const progress = document.getElementById('surah-audio-batch-progress');
+            const updateProgress = (message) => {
+                const done = completed + skipped + failures.length;
+                if (status) status.textContent = message;
+                if (detail) detail.textContent = done + ' of ' + total + ' reciters processed · ' +
+                    completed + ' saved · ' + skipped + ' already saved · ' + failures.length + ' failed';
+                if (progress) progress.style.width = Math.round(done / total * 100) + '%';
+            };
+
+            for (const reciter of RECITERS) {
+                const key = reciter.id + ':' + number;
+                try {
+                    const existing = await getAudioBlob(key);
+                    if (existing && existing.size > 0) {
+                        skipped++;
+                        updateProgress(reciter.name + ' is already saved.');
+                        continue;
+                    }
+
+                    updateProgress('Getting the Surah recording for ' + reciter.name + '…');
+                    const lookup = await fetch(`${AUDIO_API}/${reciter.id}/${number}?language=en`);
+                    if (!lookup.ok) throw new Error('Recording lookup returned HTTP ' + lookup.status);
+                    const data = await lookup.json();
+                    const audioUrl = data && data.audio_file && data.audio_file.audio_url;
+                    if (!audioUrl) throw new Error('No complete Surah recording is available');
+
+                    let blob;
+                    if (window.QuranHubNative && typeof window.QuranHubNative.downloadAudio === 'function') {
+                        updateProgress('Downloading ' + reciter.name + ' to device storage…');
+                        const localUrl = await downloadAudioWithAndroid(audioUrl, key);
+                        const localResponse = await fetch(localUrl);
+                        if (!localResponse.ok) {
+                            throw new Error('Android saved the file but it could not be read back (HTTP ' + localResponse.status + ')');
+                        }
+                        blob = await localResponse.blob();
+                    } else {
+                        blob = await fetchAudioBlobWithProgress(audioUrl);
+                    }
+                    if (!blob || blob.size < 1024) throw new Error('Downloaded audio is empty or incomplete');
+                    await saveAudioBlob(key, blob);
+                    completed++;
+                    updateProgress('Saved ' + reciter.name + '.');
+                } catch (error) {
+                    console.warn('Reciter audio download failed:', reciter.name, error);
+                    failures.push(reciter.name + ': ' + (error.message || 'download failed'));
+                    updateProgress('Could not save ' + reciter.name + '; continuing with the next reciter…');
+                }
             }
-            try {
-                const resp = await fetch(url);
-                if (!resp.ok) throw new Error('Audio download failed: ' + resp.status);
-                const blob = await resp.blob();
-                if (!blob || !blob.size) throw new Error('Downloaded audio file is empty');
-                const key = currentReciterId + ':' + number;
-                await saveAudioBlob(key, blob);
-                try { await fetch(`${TRANSLATION_API}/${number}?per_page=300&fields=text_uthmani`); } catch (e) {}
-                setCardDownloadState(number, 'saved');
-                showToast(`Surah ${name} downloaded and verified on this device`);
-            } catch (e) {
-                console.warn('Surah download/storage failed:', e);
-                setCardDownloadState(number, 'error');
-                showToast(`Surah ${name} could not be saved. Check device storage and try again.`);
-            }
+
+            const done = completed + skipped;
+            const allSaved = failures.length === 0;
+            setCardDownloadState(number, allSaved ? 'saved' : (done > 0 ? 'partial' : 'error'));
+            const summary = 'Surah ' + name + ': ' + completed + ' newly downloaded, ' + skipped +
+                ' already saved, ' + failures.length + ' failed.';
+            if (status) status.textContent = allSaved ? 'All reciter recordings are ready offline.' : 'Download finished with some unavailable recordings.';
+            if (detail) detail.textContent = summary + (failures.length ? ' Failed: ' + failures.join('; ') : '');
+            if (progress) progress.style.width = '100%';
+            showToast(summary);
         }
 
         function setCardDownloadState(number, state) {
@@ -2130,6 +2174,7 @@
             if (!flag) return;
             if (state === 'downloading') flag.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
             else if (state === 'saved') flag.innerHTML = '<i class="fas fa-bookmark"></i>';
+            else if (state === 'partial') flag.innerHTML = '<i class="fas fa-exclamation-triangle" style="color:#d28b24;"></i>';
             else if (state === 'error') flag.innerHTML = '<i class="fas fa-exclamation-circle" style="color:#c62828;"></i>';
         }
 
