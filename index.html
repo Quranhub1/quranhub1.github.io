@@ -92,7 +92,6 @@
         </div>
     </header>
 
-
 <main id="home">
         <div id="offlineBanner" style="display:none;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#c62828;color:#fff;padding:10px 20px;border-radius:50px;z-index:9999;font-weight:700;box-shadow:0 4px 15px rgba(0,0,0,0.3);">You are offline — showing cached content</div>
         <div id="installPrompt" class="install-prompt">
@@ -100,7 +99,6 @@
             <button class="install-btn" id="installBtn">Install</button>
             <button class="install-dismiss" id="installDismiss" aria-label="Dismiss">&times;</button>
         </div>
-
 
 <section class="hero">
             <h1>القرآن الكريم</h1>
@@ -112,12 +110,10 @@
             <button class="resume-btn" id="resumeBtn" onclick="resumePlayback()"></button>
         </section>
 
-
 <section class="daily-hadith" style="max-width:700px;margin:0 auto 50px;background:var(--card-bg);border:1px solid var(--border-color);border-radius:16px;padding:24px;">
             <h2 style="color:var(--accent);margin-bottom:15px;text-align:center;"><i class="fas fa-book"></i> Hadith of the Day</h2>
             <div id="dailyHadithContent"><p style="color:var(--text-secondary);text-align:center;">Loading daily hadith...</p></div>
         </section>
-
 
 <div style="max-width:600px;margin:0 auto 20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
             <button class="action-btn" onclick="filterByType('all')" id="filterAll" style="flex:1;min-width:120px;padding:12px;background:var(--primary);color:var(--text-primary);">
@@ -139,15 +135,12 @@
 
         <div class="surah-grid" id="surahGrid"></div>
 
-
 </main>
-
 
 <section id="savedSection" style="display:none;">
         <h2><i class="fas fa-bookmark"></i> Saved Surahs</h2>
         <div class="surah-grid" id="savedGrid"></div>
     </section>
-
 
 <div class="audio-player-bar" id="audioPlayerBar">
         <div class="audio-player-info">
@@ -187,7 +180,6 @@
     </div>
     <audio id="audioPlayer" onended="onAudioEnded()" ontimeupdate="updateProgress()" onloadedmetadata="updateDuration()" onerror="audioError()"></audio>
 
-
 <div class="modal-overlay" id="modalOverlay">
         <div class="modal-content">
             <div class="modal-header">
@@ -207,7 +199,6 @@
         <div class="full-page-body" id="vqBody"></div>
     </div>
 
-
 <footer id="about">
         <div class="footer-content">
             <p class="footer-text"><i class="fas fa-heart"></i> QuranHub - Your Digital Quran Resource</p>
@@ -215,7 +206,6 @@
             <details class="owner-details"><summary>Developer information</summary><p>QuranHub is developed by AkramJoesTechnologies.</p></details>
         </div>
     </footer>
-
 
 <script src="/js/core.js" defer></script>
     <script src="/js/quran.js" defer></script>
