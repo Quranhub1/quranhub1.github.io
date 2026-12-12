@@ -12,11 +12,11 @@
     <meta name="language" content="English">
     <meta name="revisit-after" content="7 days">
     <meta name="theme-color" content="#1a472a">
-    <link rel="manifest" href="/manifest.json">
+    <link rel="manifest" href="./manifest.json">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="application-name" content="QuranHub">
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="QuranHub">
@@ -63,32 +63,32 @@
     
     
     
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    
+    
+    
     
     <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body><header>
         <div class="header-content">
-            <div class="logo"><img class="logo-icon" src="/icon-192.png" alt="QuranHub logo" width="50" height="50"><span class="logo-text">QuranHub</span></div>
+            <div class="logo"><img class="logo-icon" src="./icon.svg" alt="QuranHub logo" width="50" height="50"><span class="logo-text">QuranHub</span></div>
             <nav>
                 <a href="#home">Home</a>
                 <a href="#surahs">All Surahs</a>
                 <a href="#savedSection" onclick="showSaved(event)">Saved</a>
+                <a href="#" onclick="showOfflineLibraryOverview();return false;">Offline Library</a>\n                <a href="#" onclick="showAudioLibrary();return false;">Audio Downloads</a>
                 <a href="#about">About</a>
                 <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
                     <i class="fas fa-moon" id="themeIcon"></i>
                 </button>
             </nav>
-            <details class="header-tools" id="headerTools">
-                <summary>Quick tools · Download & Install</summary>
-                <div class="header-tool-actions">
-                    <button class="download-all-btn" onclick="showFullQuranOptions()"><i class="fas fa-download"></i> Download Full Quran</button>
-                    <button class="install-app-btn" id="installAppBtn" onclick="installApp()" title="Install app"><i class="fas fa-plus-circle"></i> Install App</button>
-                </div>
-            </details>
+            <button class="download-all-btn" onclick="showFullQuranOptions()">
+                <i class="fas fa-download"></i> Download Full Quran
+            </button>
+            <button class="install-app-btn" id="installAppBtn" onclick="installApp()" title="Install app">
+                <i class="fas fa-plus-circle"></i> Install App
+            </button>
         </div>
     </header>
 
@@ -115,6 +115,17 @@
             <div id="dailyHadithContent"><p style="color:var(--text-secondary);text-align:center;">Loading daily hadith...</p></div>
         </section>
 
+        <div class="ad-container">
+            <div class="ad-banner">
+                <ins class="adsbygoogle"
+                     style="display:block"
+                     data-ad-client="ca-pub-9651439714273887"
+                     data-ad-slot="YOUR_AD_SLOT_1"
+                     data-ad-format="auto"
+                     data-full-width-responsive="true"></ins>
+            </div>
+        </div>
+
 <div style="max-width:600px;margin:0 auto 20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
             <button class="action-btn" onclick="filterByType('all')" id="filterAll" style="flex:1;min-width:120px;padding:12px;background:var(--primary);color:var(--text-primary);">
                 <i class="fas fa-list"></i><span>All</span>
@@ -131,7 +142,14 @@
             <input type="text" class="search-input" id="searchInput" placeholder="Search surahs by name..." oninput="searchSurahs(this.value)">
         </div>
 
-        
+        <div class="ad-container">
+            <ins class="adsbygoogle"
+                 style="display:block"
+                 data-ad-client="ca-pub-9651439714273887"
+                 data-ad-slot="YOUR_AD_SLOT_2"
+                 data-ad-format="horizontal"
+                 data-full-width-responsive="true"></ins>
+        </div>
 
         <div class="surah-grid" id="surahGrid"></div>
 
@@ -175,10 +193,19 @@
                 <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="100" onchange="setVolume(this.value)">
             </div>
             <button class="reciter-test-btn" onclick="testAllReciters()" title="Check all reciters">Check reciters</button>
-            <button class="audio-close-btn" onclick="closeAudioPlayer()" title="Close Player"><i class="fas fa-times"></i></button>
+            <button class="audio-close-btn onclick="closeAudioPlayer()" title="Close Player"><i class="fas fa-times"></i></button>
         </div>
     </div>
     <audio id="audioPlayer" onended="onAudioEnded()" ontimeupdate="updateProgress()" onloadedmetadata="updateDuration()" onerror="audioError()"></audio>
+
+    <div class="ad-container">
+        <ins class="adsbygoogle"
+             style="display:block"
+             data-ad-client="ca-pub-9651439714273887"
+             data-ad-slot="YOUR_AD_SLOT_3"
+             data-ad-format="auto"
+             data-full-width-responsive="true"></ins>
+    </div>
 
 <div class="modal-overlay" id="modalOverlay">
         <div class="modal-content">
@@ -187,7 +214,14 @@
                 <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
             </div>
             <div class="modal-body" id="modalBody"></div>
-            
+            <div style="padding: 0 20px 20px;">
+                <ins class="adsbygoogle"
+                     style="display:block"
+                     data-ad-client="ca-pub-9651439714273887"
+                     data-ad-slot="YOUR_AD_SLOT_4"
+                     data-ad-format="auto"
+                     data-full-width-responsive="true"></ins>
+            </div>
         </div>
     </div>
 
@@ -203,52 +237,18 @@
         <div class="footer-content">
             <p class="footer-text"><i class="fas fa-heart"></i> QuranHub - Your Digital Quran Resource</p>
             <p class="footer-text" style="margin-top:10px;font-size:0.9rem;">Audio: Sheikh Abdulrahman Al-Sudais | Content from trusted Islamic sources</p>
-            <details class="owner-details"><summary>Developer information</summary><p>QuranHub is developed by AkramJoesTechnologies.</p></details>
+            <p class="footer-text" style="margin-top:15px;font-size:0.8rem;color:#888;">Site made by AkramJoesTechnologies</p>
         </div>
     </footer>
 
-<script src="/js/core.js" defer></script>
+    <script src="/js/core.js" defer></script>
     <script src="/js/quran.js" defer></script>
     <script src="/js/libraries.js" defer></script>
     <script src="/js/audio.js" defer></script>
     <script src="/js/app.js" defer></script>
     <script>
-      // Keep link navigation inside QuranHub on the website and installed PWA.
-      // API/audio requests are unaffected; only user-initiated external page links are blocked.
-      document.addEventListener('click', function(event) {
-        const link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
-        if (!link) return;
-        try {
-          const destination = new URL(link.href, window.location.href);
-          const isWebLink = destination.protocol === 'http:' || destination.protocol === 'https:';
-          if (isWebLink && destination.origin !== window.location.origin) {
-            event.preventDefault();
-            event.stopPropagation();
-            if (typeof showToast === 'function') showToast('External website navigation is disabled in QuranHub.');
-          }
-        } catch (error) {
-          event.preventDefault();
-        }
-      }, true);
-
-      const originalOpen = window.open;
-      window.open = function(url, target, features) {
-        try {
-          const destination = new URL(url, window.location.href);
-          if ((destination.protocol === 'http:' || destination.protocol === 'https:') &&
-              destination.origin !== window.location.origin) {
-            if (typeof showToast === 'function') showToast('External website navigation is disabled in QuranHub.');
-            return null;
-          }
-        } catch (error) {
-          if (url) return null;
-        }
-        return originalOpen.call(window, url, target, features);
-      };
-    </script>
-    <script>
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js').catch((err) => console.error('SW registration failed:', err));
+if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch((err) => console.error('SW registration failed:', err));
       }
 
       (function(){
