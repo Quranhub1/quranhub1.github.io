@@ -149,6 +149,14 @@ def main():
                 import shutil
                 shutil.rmtree(directory)
 
+    links = ['<details class="surah-seo-index"><summary>Browse all 114 Surah guides</summary><ul>']
+    for surah in surahs:
+        slug = f'{surah["number"]:03d}-{slugify(surah["name"])}'
+        label = html.escape(surah["name"])
+        links.append(f'<li><a href="/surah/{slug}/">Surah {surah["number"]}: {label}</a></li>')
+    links.append('</ul></details>')
+    (ROOT / "components" / "surah-seo-index.html").write_text("\\n".join(links) + "\\n", encoding="utf-8")
+
     sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sitemap.extend(f"  <url><loc>{url}</loc></url>" for url in urls)
