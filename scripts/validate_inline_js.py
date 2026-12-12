@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract and syntax-check every inline JavaScript block in index.html."""
+"""Syntax-check inline scripts and first-party JavaScript modules used by index.html."""
 import pathlib
 import re
 import subprocess
@@ -8,17 +8,16 @@ import tempfile
 root = pathlib.Path(__file__).resolve().parents[1]
 html = (root / "index.html").read_text(encoding="utf-8")
 blocks = []
-pattern = re.compile(r"<script\\b([^>]*)>(.*?)</script\\s*>", re.IGNORECASE | re.DOTALL)
+pattern = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.IGNORECASE | re.DOTALL)
 for match in pattern.finditer(html):
     attrs, body = match.group(1), match.group(2).strip()
-    if not body or re.search(r"\\bsrc\\s*=", attrs, re.IGNORECASE):
+    if not body or re.search(r"\bsrc\s*=", attrs, re.IGNORECASE):
         continue
-    if re.search(r'application/(?:ld\\+)?json', attrs, re.IGNORECASE):
+    if re.search(r'application/(?:ld\+)?json', attrs, re.IGNORECASE):
         continue
     blocks.append((f"inline-{len(blocks) + 1}.js", body))
 
-# Also validate every first-party JavaScript module referenced by the page.
-for match in re.finditer(r'<script\\b[^>]*\\bsrc=["\\']([^"\\']+\\.js)["\\']', html, re.IGNORECASE):
+for match in re.finditer(r'<script\b[^>]*\bsrc=["\']([^"\']+\.js)["\']', html, re.IGNORECASE):
     src = match.group(1)
     if src.startswith(("http://", "https://", "//")):
         continue
