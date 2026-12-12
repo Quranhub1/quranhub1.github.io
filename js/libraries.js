@@ -1,4 +1,4 @@
-        function generateHadithExplanation(hadith, text, narrator, surahName) {
+function generateHadithExplanation(hadith, text, narrator, surahName) {
             const explanations = [];
             const lowerText = text.toLowerCase();
             
@@ -59,131 +59,42 @@
             return explanations.join(' ');
         }
 
-        let offlineHadithPromise = null;
-        async function loadOfflineHadith() {
-            if (!offlineHadithPromise) {
-                offlineHadithPromise = Promise.all([
-                    fetch('/offline/hadeethenc-narrations.json').then(r => { if (!r.ok) throw new Error('Bundled Hadith library is missing'); return r.json(); }),
-                    fetch('/offline/hadeethenc-categories.json').then(r => { if (!r.ok) throw new Error('Bundled Hadith categories are missing'); return r.json(); })
-                ]).then(([hadithData, categoryData]) => {
-                    if (!Array.isArray(hadithData.narrations) || hadithData.narrations.length !== 2328) throw new Error('Hadith library failed its completeness check');
-                    return { narrations: hadithData.narrations, categories: categoryData.tree || [] };
-                }).catch(error => { offlineHadithPromise = null; throw error; });
-            }
-            return offlineHadithPromise;
-        }
-        let hadithPageState = { category: 'all', query: '', page: 0 };
-        function hadithDescendantIds(categories, rootId) {
-            const ids = new Set([String(rootId)]);
-            let changed = true;
-            while (changed) {
-                changed = false;
-                categories.forEach(item => {
-                    if (item.parent != null && ids.has(String(item.parent)) && !ids.has(String(item.id))) {
-                        ids.add(String(item.id)); changed = true;
-                    }
+        function viewHadithOnlineFallback(number, name) {
+            showModal('Hadith - Surah ' + name, '<p>Hadith search is available when online. The Android APK includes the offline HadeethEnc encyclopedia.</p>');
+            const collections = ['bukhari', 'muslim', 'abudawud', 'tirmidhi', 'ibnmajah'];
+            Promise.all(collections.map(col =>
+                fetch(HADITH_API + '/search?q=' + encodeURIComponent(name) + '&collection=' + col)
+                    .then(response => response.json()).catch(() => ({ success: false, data: { hadiths: [] } }))
+            )).then(results => {
+                const target = document.getElementById('modalBody');
+                if (!target) return;
+                let rows = [];
+                results.forEach(result => {
+                    if (result.success && result.data && Array.isArray(result.data.hadiths)) rows.push(...result.data.hadiths);
                 });
-            }
-            return ids;
+                if (!rows.length) {
+                    target.innerHTML = '<p>No online search results were returned. Use the Android app for the bundled offline encyclopedia.</p>';
+                    return;
+                }
+                target.innerHTML = rows.slice(0, 30).map(item =>
+                    '<div style="padding:12px;border-bottom:1px solid var(--border-color);"><strong>' +
+                    escapeHtml(item.english || item.title || '') + '</strong><p style="font-size:.8rem;color:var(--text-secondary);">Online source</p></div>'
+                ).join('');
+            }).catch(() => {});
         }
-        async function renderOfflineHadithPage() {
-            const target = document.getElementById('hadithContent');
-            if (!target) return;
-            target.innerHTML = '<p>Loading offline Hadith…</p>';
-            try {
-                const data = await loadOfflineHadith();
-                const allowed = hadithPageState.category === 'all' ? null : hadithDescendantIds(data.categories, hadithPageState.category);
-                const query = hadithPageState.query.trim().toLocaleLowerCase();
-                const matches = data.narrations.filter(item => {
-                    if (allowed && !(item.categories || []).some(id => allowed.has(String(id)))) return false;
-                    if (!query) return true;
-                    const en = item.english || {}, ar = item.arabic || {};
-                    return [en.title,en.body,en.explanation,ar.title,ar.body,ar.explanation].some(value => String(value || '').toLocaleLowerCase().includes(query));
-                });
-                const pageSize = 20;
-                const pages = Math.max(1, Math.ceil(matches.length / pageSize));
-                hadithPageState.page = Math.min(hadithPageState.page, pages - 1);
-                const pageItems = matches.slice(hadithPageState.page * pageSize, (hadithPageState.page + 1) * pageSize);
-                let html = '<p style="color:var(--text-secondary);margin-bottom:12px;">' + matches.length.toLocaleString() + ' narrations · page ' + (hadithPageState.page + 1) + ' of ' + pages + '</p>';
-                html += pageItems.map(item => {
-                    const en = item.english || {}, ar = item.arabic || {};
-                    return '<article style="padding:16px 0;border-bottom:1px solid var(--border-color);">' +
-                        '<h4 style="color:var(--accent);margin-bottom:8px;">' + offlineEscape(en.title || 'Hadith ' + item.id) + '</h4>' +
-                        '<p class="arabic-text" dir="rtl" style="font-size:1.2rem;line-height:2;margin:10px 0;white-space:pre-wrap;">' + offlineEscape(ar.body || '') + '</p>' +
-                        '<p style="line-height:1.8;white-space:pre-wrap;">' + offlineEscape(en.body || '') + '</p>' +
-                        (en.explanation ? '<details style="margin-top:10px;"><summary style="cursor:pointer;color:var(--accent);">Explanation</summary><p style="line-height:1.7;margin-top:8px;white-space:pre-wrap;">' + offlineEscape(en.explanation) + '</p></details>' : '') +
-                        (Array.isArray(en.benefits) && en.benefits.length ? '<details style="margin-top:8px;"><summary style="cursor:pointer;color:var(--accent);">Benefits</summary><ul style="padding-left:20px;margin-top:8px;">' + en.benefits.map(x => '<li style="margin:6px 0;">' + offlineEscape(x) + '</li>').join('') + '</ul></details>' : '') +
-                        '<p style="margin-top:10px;color:var(--text-secondary);font-size:.82rem;">' + offlineEscape(en.attribution || ar.attribution || '') + ' · ' + offlineEscape(en.grade || ar.grade || '') + '</p>' +
-                        '<p style="margin-top:6px;color:var(--text-secondary);font-size:.75rem;">Source: HadeethEnc.com · Reference: ' + offlineEscape(ar.reference || ('HadeethEnc #' + item.id)) + '</p>' +
-                        '</article>';
-                }).join('');
-                if (!pageItems.length) html += '<p>No matching narrations. Try another search or category.</p>';
-                html += '<div style="display:flex;justify-content:space-between;gap:10px;margin-top:14px;"><button class="action-btn" onclick="changeHadithPage(-1)" ' + (hadithPageState.page === 0 ? 'disabled' : '') + '>Previous</button><button class="action-btn" onclick="changeHadithPage(1)" ' + (hadithPageState.page >= pages - 1 ? 'disabled' : '') + '>Next</button></div>';
-                target.innerHTML = html;
-            } catch (error) {
-                target.innerHTML = '<p>Offline Hadith library unavailable: ' + offlineEscape(error.message) + '</p>';
-            }
-        }
-        function changeHadithPage(delta) {
-            hadithPageState.page = Math.max(0, hadithPageState.page + delta);
-            renderOfflineHadithPage();
-        }
-        function filterOfflineHadith() {
-            const category = document.getElementById('hadithCategory');
-            const query = document.getElementById('hadithSearch');
-            hadithPageState.category = category ? category.value : 'all';
-            hadithPageState.query = query ? query.value : '';
-            hadithPageState.page = 0;
-            renderOfflineHadithPage();
-        }
-        async function viewHadithTopic(categoryId, title) {
-            showModal(title + ' · Offline', '<p style="color:var(--text-secondary);margin-bottom:12px;">HadeethEnc topic collection. Source credit is shown with every narration.</p><div id="hadithContent"><p>Loading…</p></div>');
-            try {
-                const data = await loadOfflineHadith();
-                hadithPageState = { category: String(categoryId), query: '', page: 0 };
-                await renderOfflineHadithPage();
-            } catch (error) {
-                const target = document.getElementById('hadithContent');
-                if (target) target.innerHTML = '<p>' + offlineEscape(error.message) + '</p>';
-            }
-        }
-        async function viewHadith(number, name) {
-            const surah = surahs[number - 1];
-            const categoriesPromise = loadOfflineHadith();
-            showModal('Hadith Library · Offline', '<p style="color:var(--text-secondary);margin-bottom:12px;">Browse the bundled HadeethEnc encyclopedia. This is a curated reference collection, not the complete text of every Hadith book.</p>' +
-                '<input id="hadithSearch" type="search" placeholder="Search Arabic or English Hadith…" oninput="filterOfflineHadith()" style="width:100%;padding:11px;margin-bottom:10px;border-radius:8px;border:1px solid var(--border-color);background:var(--card-bg);color:var(--text-primary);">' +
-                '<select id="hadithCategory" onchange="filterOfflineHadith()" style="width:100%;padding:10px;margin-bottom:14px;border-radius:8px;border:1px solid var(--border-color);background:var(--card-bg);color:var(--text-primary);"><option value="all">All topics</option></select>' +
-                '<div id="hadithContent"><p>Opening the offline Hadith library…</p></div>');
-            try {
-                const data = await categoriesPromise;
-                const roots = data.categories.filter(item => item.parent == null);
-                const select = document.getElementById('hadithCategory');
-                if (select) select.innerHTML = '<option value="all">All topics</option>' + roots.map(item => '<option value="' + offlineEscape(item.id) + '">' + offlineEscape(item.labels && item.labels.en || item.id) + '</option>').join('');
-                hadithPageState = { category: 'all', query: '', page: 0 };
-                await renderOfflineHadithPage();
-            } catch (error) {
-                const target = document.getElementById('hadithContent');
-                if (target) target.innerHTML = '<p>' + offlineEscape(error.message) + '</p>';
-            }
+
+        function viewHadith(number, name) {
+            showOfflineHadithLibrary('', 'Hadith Encyclopedia · 2,328 narrations');
+            loadOfflineHadithLibrary().catch(() => viewHadithOnlineFallback(number, name));
         }
 
         function viewSeerah(number, name) {
-            const surah = surahs[number - 1];
-            if (!surah) return;
-            const sections = [
-                ['Early life in Makkah', 'Prophet Muhammad ﷺ was born in Makkah and became known among his people for honesty and trustworthiness.'],
-                ['The first revelation', 'The first revelation came in the Cave of Hira through Angel Jibril, beginning the Prophetic mission.'],
-                ['The Makkan message', 'The early message called people to worship Allah alone, uphold justice, care for the vulnerable and prepare for accountability.'],
-                ['The Hijrah', 'The migration to Madinah marked a new stage in the Muslim community and the establishment of a society built around faith and mutual responsibility.'],
-                ['The Madinan community', 'In Madinah, the Prophet ﷺ taught, led the community, resolved disputes and conveyed the message through changing circumstances.'],
-                ['The final years', 'The Prophet ﷺ completed his mission, delivered his final public guidance and passed away in Madinah.']
-            ];
-            let content = '<p style="color:var(--text-secondary);margin-bottom:16px;">An in-app overview of the life of Prophet Muhammad ﷺ. This is a short introduction, not a detailed scholarly biography.</p>';
-            sections.forEach((item, index) => {
-                content += '<section style="margin:0 0 16px;padding:14px;border-left:3px solid var(--accent);background:rgba(26,71,42,0.22);border-radius:8px;"><h4 style="color:var(--accent);margin-bottom:6px;">' + (index + 1) + '. ' + item[0] + '</h4><p style="line-height:1.7;">' + item[1] + '</p></section>';
+            showOfflineHadithLibrary('7', 'Seerah & History · Offline narrations');
+            loadOfflineHadithLibrary().catch(() => {
+                showModal('Prophetic Seerah · In-app overview',
+                    '<p style="color:var(--text-secondary);margin-bottom:16px;">A short introductory overview. The full HadeethEnc Seerah and History topic is available in the Android offline package.</p>' +
+                    '<p>Prophet Muhammad ﷺ was born in Makkah and became known for honesty and trustworthiness. The first revelation came in the Cave of Hira through Angel Jibril, beginning the Prophetic mission. The early message called people to worship Allah alone, uphold justice and care for the vulnerable. The Hijrah to Madinah marked a new stage in the Muslim community. In Madinah, the Prophet ﷺ taught, led the community and conveyed the message. He completed his mission and passed away in Madinah.</p>');
             });
-            content += '<button class="action-btn" onclick="viewHadithTopic(\'7\', \'Seerah and History\')">Browse 229 Seerah & History narrations</button><p style="margin-top:10px;font-size:.78rem;color:var(--text-secondary);">The overview above is introductory. The linked HadeethEnc collection is a separate sourced Hadith reference, not a full chronological Seerah biography.</p>';
-            showModal('Prophetic Seerah · In-app overview', content);
         }
 
         function showFullQuranOptions() {
@@ -205,8 +116,8 @@
                         </div>
                         <div class="download-option" onclick="downloadFullQuranText()">
                             <i class="fas fa-file-alt"></i>
-                            <h4>Full Quran Text</h4>
-                            <p>Download complete Arabic Quran with English meanings</p>
+                            <h4>Surah Index</h4>
+                            <p>Download Surah names and verse counts</p>
                         </div>
                     </div>
                 </div>`;
@@ -223,61 +134,109 @@
             playSurah(1, surahs[0].name);
         }
 
-        async function loadDailyHadith() {
+        function loadDailyHadith() {
             const target = document.getElementById('dailyHadithContent');
             if (!target) return;
-            try {
-                const data = await loadOfflineHadith();
-                const day = Math.floor(Date.now() / 86400000);
-                const hadith = data.narrations[day % data.narrations.length];
-                const en = hadith.english || {}, ar = hadith.arabic || {};
-                target.innerHTML = '<p style="color:var(--text-secondary);font-size:.85rem;margin-bottom:8px;">' + offlineEscape(en.attribution || ar.attribution || '') + ' · ' + offlineEscape(en.grade || ar.grade || '') + '</p>' +
-                    '<div class="arabic-text" dir="rtl" style="font-size:1.25rem;line-height:2;margin-bottom:12px;white-space:pre-wrap;">' + offlineEscape(ar.body || '') + '</div>' +
-                    '<p style="line-height:1.75;white-space:pre-wrap;">' + offlineEscape(en.body || '') + '</p>' +
-                    '<p style="margin-top:10px;color:var(--text-secondary);font-size:.75rem;">Source: HadeethEnc.com · Reference: ' + offlineEscape(ar.reference || ('HadeethEnc #' + hadith.id)) + '</p>' +
-                    '<button class="action-btn" style="margin-top:12px;" onclick="viewHadith(1, \'Al-Fatiha\')">Browse offline Hadith library</button>';
-            } catch (error) {
-                target.innerHTML = '<p style="color:var(--text-secondary);">Offline Hadith library is not available in this installation: ' + offlineEscape(error.message) + '</p>';
-            }
+            loadOfflineHadithLibrary().then(library => {
+                const dayIndex = Math.floor(Date.now() / 86400000) % library.narrations.length;
+                const hadith = library.narrations[dayIndex];
+                target.innerHTML = '<div style="margin-bottom:10px;color:var(--text-secondary);font-size:.9rem;"><strong>Daily narration</strong> · ' +
+                    escapeHtml(hadith.english.grade) + '</div>' +
+                    '<div class="arabic-text" dir="rtl" style="text-align:right;margin-bottom:10px;font-size:1.1rem;">' + escapeHtml(hadith.arabic.body) + '</div>' +
+                    '<div style="color:var(--text-primary);line-height:1.7;margin-bottom:10px;">' + escapeHtml(hadith.english.body) + '</div>' +
+                    '<p style="color:var(--text-secondary);font-size:.85rem;line-height:1.6;">' + escapeHtml(hadith.english.explanation) + '</p>' +
+                    '<p style="margin-top:10px;color:var(--text-secondary);font-size:.82rem;">Source: HadeethEnc.com · <a href="https://hadeethenc.com" target="_blank" rel="noopener">HadeethEnc.com</a></p>';
+            }).catch(error => {
+                console.info('Offline daily hadith is unavailable in this website deployment; using its online fallback.', error);
+                loadDailyHadithOnlineFallback();
+            });
         }
 
-        async function downloadFullQuranText() {
+        function loadDailyHadithOnlineFallback() {
+            const target = document.getElementById('dailyHadithContent');
+            if (!target) return;
+            const errorMsg = '<p style="color:var(--text-secondary);">Daily hadith is temporarily unavailable. Check your internet connection and try again.</p>';
+
+            function render(raw) {
+                // UmmahAPI currently returns hadith_english / hadith_arabic;
+                // older responses used english / arabic. Normalize both formats.
+                const hadith = {
+                    ...raw,
+                    english: raw.english || raw.hadith_english || raw.text_english || raw.translation || '',
+                    arabic: raw.arabic || raw.hadith_arabic || raw.text_arabic || '',
+                    hadithnumber: raw.hadithnumber || raw.hadith_number || raw.number || '',
+                    collection_name: raw.collection_name || raw.collection || raw.book || 'Hadith',
+                    grade: raw.grade || raw.grading || ''
+                };
+                const narratorMatch = hadith.english.match(/Narrated ([^:]+):/);
+                const narrator = narratorMatch ? narratorMatch[1].trim() : (raw.narrator || 'Not specified');
+                const text = hadith.english ? hadith.english.replace(/Narrated [^:]+: /, '') : hadith.arabic;
+                if (!text && !hadith.arabic) throw new Error('Hadith text missing');
+                const gradeColor = hadith.grade === 'Sahih' ? '#2e7d32' : hadith.grade === 'Hasan' ? '#f9a825' : '#68736b';
+                target.innerHTML = `
+                    <div style="margin-bottom:10px;color:var(--text-secondary);font-size:0.9rem;"><strong>Narrator:</strong> ${narrator}</div>
+                    <div class="arabic-text" style="text-align:right;margin-bottom:10px;font-size:1.1rem;">${hadith.arabic}</div>
+                    <div style="color:var(--text-primary);line-height:1.7;margin-bottom:10px;">${text}</div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;">
+                        <span style="color:var(--accent);font-size:0.85rem;">${hadith.collection_name} ${hadith.hadithnumber ? '#' + hadith.hadithnumber : ''}</span>
+                        <span style="background:${gradeColor};color:#fff;padding:2px 10px;border-radius:12px;font-size:0.8rem;font-weight:600;">${hadith.grade}</span>
+                    </div>
+                    <p style="margin-top:10px;color:var(--text-secondary);font-size:0.85rem;"><em>Tap "Hadith" on any surah to explore more</em></p>`;
+            }
+
+            const collections = ['bukhari', 'muslim', 'abudawud'];
+            const collection = collections[Math.floor(Math.random() * collections.length)];
+            const number = Math.floor(Math.random() * 100) + 1;
+            fetch(`https://ummahapi.com/api/hadith/${collection}/${number}`)
+                .then(response => {
+                    if (!response.ok) throw new Error('Hadith API returned ' + response.status);
+                    return response.json();
+                })
+                .then(response => {
+                    const payload = response && response.data ? response.data : response;
+                    if (response && response.success === false) throw new Error('Hadith API request failed');
+                    render(payload);
+                })
+                .catch(error => {
+                    console.warn('Daily hadith load failed:', error);
+                    // A random endpoint avoids gaps in collection numbering.
+                    fetch('https://ummahapi.com/api/hadith/random')
+                        .then(response => {
+                            if (!response.ok) throw new Error('Random hadith API returned ' + response.status);
+                            return response.json();
+                        })
+                        .then(response => {
+                            const payload = response && response.data ? response.data : response;
+                            if (response && response.success === false) throw new Error('Random hadith request failed');
+                            render(payload);
+                        })
+                        .catch(fallbackError => {
+                            console.warn('Random daily hadith fallback failed:', fallbackError);
+                            target.innerHTML = errorMsg;
+                        });
+                });
+        }
+
+        function downloadFullQuranText() {
             closeModal();
-            try {
-                const [quran, translation] = await Promise.all([
-                    loadOfflineQuran(),
-                    loadOfflineEdition('en_qe_english_saheeh')
-                ]);
-                let content = 'THE NOBLE QURAN · ARABIC TEXT AND ENGLISH MEANINGS\\n';
-                content += 'Arabic text: Tanzil Quran Text · Translation: QuranEnc / Noor International\\n';
-                content += '114 Surahs · 6,236 Ayahs\\n\\n';
-                for (const chapter of quran.surahs) {
-                    const translated = translation.verses && translation.verses[String(chapter.number)] || {};
-                    content += '\\n' + '='.repeat(58) + '\\n';
-                    content += 'SURAH ' + chapter.number + ' · ' + chapter.name_transliteration + ' · ' + chapter.name_english + '\\n';
-                    content += chapter.name_arabic + '\\n';
-                    content += '='.repeat(58) + '\\n\\n';
-                    for (const ayah of chapter.ayahs) {
-                        const en = translated[String(ayah.number)] && translated[String(ayah.number)].text || '';
-                        content += '[' + chapter.number + ':' + ayah.number + ']\\n';
-                        content += ayah.text + '\\n';
-                        if (en) content += en + '\\n';
-                        content += '\\n';
-                    }
-                }
-                const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = 'QuranHub_Full_Quran_Arabic_English.txt';
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 30000);
-                showToast('Complete Quran text downloaded.');
-            } catch (error) {
-                console.error('Full Quran text export failed:', error);
-                showToast('The complete Quran text is not available in this installation.');
-            }
+            let content = `THE HOLY QURAN - COMPLETE\n========================\n\n`;
+            surahs.forEach(surah => {
+                content += `\n${'='.repeat(50)}\n`;
+                content += `SURAH ${surah.name.toUpperCase()} (${surah.number})\n`;
+                content += `${surah.nameArabic} - ${surah.meaning}\n`;
+                content += `${surah.type} - ${surah.verses} verses\n`;
+                content += `${'='.repeat(50)}\n\n`;
+            });
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Quran_Surah_Index.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            alert('Quran Surah index downloaded. This file contains Surah details, not the full Arabic Quran text.');
         }
 
+        
