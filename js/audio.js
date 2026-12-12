@@ -1,3 +1,50 @@
+        // Android WebView bridge adapter. MainActivity exposes downloadAudio(url, key)
+        // and reports completion through onNativeAudioSaved/onNativeAudioFailed.
+        const pendingAndroidAudioDownloads = new Map();
+        window.onNativeAudioSaved = function(key, localUrl) {
+            const pending = pendingAndroidAudioDownloads.get(key);
+            if (!pending) return;
+            clearTimeout(pending.timeout);
+            pendingAndroidAudioDownloads.delete(key);
+            pending.resolve(localUrl);
+        };
+        window.onNativeAudioFailed = function(key, message) {
+            const pending = pendingAndroidAudioDownloads.get(key);
+            if (!pending) return;
+            clearTimeout(pending.timeout);
+            pendingAndroidAudioDownloads.delete(key);
+            pending.reject(new Error(message || 'Android audio download failed'));
+        };
+        window.onNativeAudioProgress = function(key, loaded, total) {
+            const pending = pendingAndroidAudioDownloads.get(key);
+            if (pending && typeof pending.onProgress === 'function') pending.onProgress(loaded, total);
+        };
+        function downloadAudioWithAndroid(audioUrl, key) {
+            return new Promise((resolve, reject) => {
+                const bridge = window.QuranHubNative;
+                if (!bridge || typeof bridge.downloadAudio !== 'function') {
+                    reject(new Error('Android audio bridge is unavailable. Reopen the installed Qurabhub app.'));
+                    return;
+                }
+                if (pendingAndroidAudioDownloads.has(key)) {
+                    reject(new Error('This audio is already being downloaded.'));
+                    return;
+                }
+                const timeout = setTimeout(() => {
+                    pendingAndroidAudioDownloads.delete(key);
+                    reject(new Error('Audio download timed out. Check your connection and retry.'));
+                }, 180000);
+                pendingAndroidAudioDownloads.set(key, { resolve, reject, timeout });
+                try {
+                    bridge.downloadAudio(audioUrl, key);
+                } catch (error) {
+                    clearTimeout(timeout);
+                    pendingAndroidAudioDownloads.delete(key);
+                    reject(error);
+                }
+            });
+        }
+
         let currentSurahNumber = 0;
         let isPlaying = false;
         let audioReady = false;
