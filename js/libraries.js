@@ -1,3 +1,4 @@
+        function generateHadithExplanation(hadith, text, narrator, surahName) {
             const explanations = [];
             const lowerText = text.toLowerCase();
             
@@ -280,4 +281,3 @@
             }
         }
 
-        function toggleTheme() {
