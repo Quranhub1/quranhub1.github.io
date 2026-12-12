@@ -28,7 +28,7 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  const whitelist = [CACHE_NAME, DATA_CACHE, AUDIO_CACHE];
+  const whitelist = [CACHE_NAME, DATA_CACHE, AUDIO_CACHE, 'quranhub-data-v14', 'quranhub-audio-v14', 'quranhub-data-v15', 'quranhub-audio-v15'];
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(keys.filter((key) => !whitelist.includes(key)).map((key) => caches.delete(key)))
