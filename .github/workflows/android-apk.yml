@@ -39,6 +39,9 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Validate inline JavaScript
+        run: python scripts/validate_inline_js.py
+
       - name: Build Android APK
         working-directory: android
         run: gradle assembleDebug
