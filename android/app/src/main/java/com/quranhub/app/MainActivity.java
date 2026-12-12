@@ -22,6 +22,14 @@ public class MainActivity extends Activity {
     private WebView webView;
     private WebViewAssetLoader assetLoader;
 
+    private WebResourceResponse interceptAppAsset(Uri uri) {
+        // Android's asset handler does not guarantee directory-index behavior.
+        if (uri != null && (uri.getPath() == null || "/".equals(uri.getPath()))) {
+            uri = Uri.parse(HOME);
+        }
+        return assetLoader.shouldInterceptRequest(uri);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -39,7 +47,7 @@ public class MainActivity extends Activity {
             new ServiceWorkerClientCompat() {
                 @Override
                 public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
-                    return assetLoader.shouldInterceptRequest(request.getUrl());
+                    return interceptAppAsset(request.getUrl());
                 }
             }
         );
