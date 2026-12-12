@@ -7,7 +7,10 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 template = (ROOT / "index.template.html").read_text(encoding="utf-8")
 pattern = re.compile(r"<!-- INCLUDE: ([a-zA-Z0-9_./-]+) -->")
-raw_block = re.compile(r"(<(script|style|pre|textarea)\\b[^>]*>.*?</\\2\\s*>)", re.I | re.S)
+raw_block = re.compile(
+    r"<(?:script|style|pre|textarea)\b[^>]*>.*?</(?:script|style|pre|textarea)\s*>",
+    re.I | re.S,
+)
 
 
 def include(match):
@@ -20,23 +23,17 @@ def include(match):
 
 def minify_html(source):
     """Collapse document whitespace without changing script/style/pre contents."""
-    source = re.sub(r"<!--(?!\\[if).*?-->", "", source, flags=re.S)
+    source = re.sub(r"<!--(?!\[if).*?-->", "", source, flags=re.S)
     chunks = raw_block.split(source)
-    # split() includes the captured raw block and its tag name; process only
-    # ordinary HTML chunks, leaving executable/data scripts byte-for-byte intact.
     output = []
-    for chunk in chunks:
-        if not chunk:
+    for index, chunk in enumerate(chunks):
+        if index % 2:
+            output.append(chunk)
             continue
-        if re.fullmatch(r"(script|style|pre|textarea)", chunk, re.I):
-            output.append(chunk)
-        elif raw_block.fullmatch(chunk):
-            output.append(chunk)
-        else:
-            compact = re.sub(r"\\s+", " ", chunk)
-            compact = re.sub(r">\\s+<", "><", compact)
-            output.append(compact.strip())
-    return "".join(output).strip() + "\\n"
+        compact = re.sub(r"\s+", " ", chunk)
+        compact = re.sub(r">\s+<", "><", compact)
+        output.append(compact.strip())
+    return "".join(output).strip() + "\n"
 
 
 rendered, count = pattern.subn(include, template)
