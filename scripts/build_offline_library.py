@@ -19,6 +19,7 @@ CATALOG_URL = "https://raw.githubusercontent.com/m-alhamry/Quran-text-assets/d55
 QURAN_URL = "https://raw.githubusercontent.com/mjmirza/quran-dataset/37b4aa3351c71bd7bfb14dc2dd577656bcafb41b/data/quran.json"
 HADEETHENC_NARRATIONS_URL = "https://raw.githubusercontent.com/TheAbubakrAbu/Hadith-JSON-Engine/c27ddea9357022591c1a77bc4b2bd6b0587cd20b/db/hadeethenc/narrations.json"
 HADEETHENC_CATEGORIES_URL = "https://raw.githubusercontent.com/TheAbubakrAbu/Hadith-JSON-Engine/c27ddea9357022591c1a77bc4b2bd6b0587cd20b/db/hadeethenc/categories.json"
+FONTAWESOME_BASE = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1"
 SELECTED = {
     "ar_qe_arabic_moyassar",
     "ar_qe_arabic_mokhtasar",
@@ -49,6 +50,24 @@ def write_atomic(path, data):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     EDITIONS_OUT.mkdir(parents=True, exist_ok=True)
+
+    # Bundle the icon font used throughout the UI so the Android app does not
+    # depend on Google Fonts, cdnjs, or any runtime CSS/font requests.
+    fontawesome_css = get(FONTAWESOME_BASE + "/css/all.min.css")
+    css_text = fontawesome_css.decode("utf-8")
+    css_dir = ROOT / "android" / "app" / "src" / "main" / "assets" / "vendor" / "fontawesome" / "css"
+    fonts_dir = ROOT / "android" / "app" / "src" / "main" / "assets" / "vendor" / "fontawesome" / "webfonts"
+    write_atomic(css_dir / "all.min.css", fontawesome_css)
+    font_files = set()
+    for reference in __import__("re").findall(r"url\(([^)]+)\)", css_text):
+        path = reference.strip().strip(chr(34) + chr(39)).split("?", 1)[0]
+        if path.startswith("../webfonts/"):
+            font_files.add(path.rsplit("/", 1)[-1])
+    if not font_files:
+        raise RuntimeError("Font Awesome CSS did not contain expected webfont references")
+    for font_file in sorted(font_files):
+        write_atomic(fonts_dir / font_file, get(FONTAWESOME_BASE + "/webfonts/" + font_file))
+    print(f"Bundled Font Awesome CSS and {len(font_files)} webfonts")
 
     quran_bytes = get(QURAN_URL)
     quran = json.loads(quran_bytes)
@@ -186,6 +205,12 @@ Source: HadeethEnc.com (https://hadeethenc.com/)
 Reuse conditions: preserve the original text without modification, addition or deletion, and visibly credit HadeethEnc.com on every screen displaying the content.
 Data packaging source: https://github.com/TheAbubakrAbu/Hadith-JSON-Engine
 The MIT licence of the tooling does not license unrelated scraped Sunnah.com translations. Only the separate HadeethEnc corpus is bundled here under its own reuse conditions.
+
+ICON FONT
+Font Awesome Free 6.5.1
+CSS: MIT License · Fonts: SIL OFL 1.1 / CC BY 4.0 as applicable
+Source: https://fontawesome.com/license/free
+Bundled locally so the Android APK makes no runtime CDN font requests.
 """
     write_atomic(OUT / "ATTRIBUTION.txt", attribution.encode("utf-8"))
     print(f"Offline Quran library built: 114 surahs, 6,236 ayahs, {len(bundled)} QuranEnc editions")
