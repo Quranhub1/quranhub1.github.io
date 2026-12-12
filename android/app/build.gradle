@@ -84,6 +84,7 @@ tasks.register('syncQuranHubWebAssets', Copy) {
         include 'icon.svg'
         include 'icon-192.png'
         include 'icon-512.png'
+        include 'surah/**'
         include 'js/**'
         include 'css/**'
     }
