@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'android/**'
+      - 'scripts/**'
       - 'index.html'
       - 'sw.js'
       - 'manifest.json'
