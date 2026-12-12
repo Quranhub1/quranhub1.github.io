@@ -1319,6 +1319,17 @@
             hadithPageState.page = 0;
             renderOfflineHadithPage();
         }
+        async function viewHadithTopic(categoryId, title) {
+            showModal(title + ' · Offline', '<p style="color:var(--text-secondary);margin-bottom:12px;">HadeethEnc topic collection. Source credit is shown with every narration.</p><div id="hadithContent"><p>Loading…</p></div>');
+            try {
+                const data = await loadOfflineHadith();
+                hadithPageState = { category: String(categoryId), query: '', page: 0 };
+                await renderOfflineHadithPage();
+            } catch (error) {
+                const target = document.getElementById('hadithContent');
+                if (target) target.innerHTML = '<p>' + offlineEscape(error.message) + '</p>';
+            }
+        }
         async function viewHadith(number, name) {
             const surah = surahs[number - 1];
             const categoriesPromise = loadOfflineHadith();
@@ -1354,6 +1365,7 @@
             sections.forEach((item, index) => {
                 content += '<section style="margin:0 0 16px;padding:14px;border-left:3px solid var(--accent);background:rgba(26,71,42,0.22);border-radius:8px;"><h4 style="color:var(--accent);margin-bottom:6px;">' + (index + 1) + '. ' + item[0] + '</h4><p style="line-height:1.7;">' + item[1] + '</p></section>';
             });
+            content += '<button class="action-btn" onclick="viewHadithTopic(\'7\', \'Seerah and History\')">Browse 229 Seerah & History narrations</button><p style="margin-top:10px;font-size:.78rem;color:var(--text-secondary);">The overview above is introductory. The linked HadeethEnc collection is a separate sourced Hadith reference, not a full chronological Seerah biography.</p>';
             showModal('Prophetic Seerah · In-app overview', content);
         }
 
