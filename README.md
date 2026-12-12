@@ -6,27 +6,36 @@ QuranHub is a Quran resources website, installable web app, and Android applicat
 
 ## Current application behavior
 
-- The Android APK packages the same website shell and branding as local app assets. The main interface can therefore open without first downloading the website.
+- The Android APK packages the website shell, branding, and verified offline text library as local app assets.
 - Android uses AndroidX WebKit's asset loader and service-worker request handling.
 - Website/PWA installation pre-caches the application shell, manifest, and app icons.
-- Quran/translation/Tafsir/Hadith endpoints are cached as they are successfully opened while online. Content that has never been loaded is not yet guaranteed to be available offline.
-- Reciter audio is selected on demand. The player first checks its IndexedDB store, downloads the selected reciter's complete Surah when online, verifies the saved blob, and reuses it for later playback.
+- Quran text, translations, four Tafsir editions and the HadeethEnc encyclopedia are bundled in the Android APK.
+- Reciter audio is selected on demand, downloaded to persistent Android app-private storage (or browser IndexedDB on the PWA), and reused for later offline playback.
 - External page navigation is blocked in the Android WebView. QuranHub pages remain in-app.
 - Android back navigation returns to the previous in-app page.
 
 ## Offline-content status
 
-**The packaged Android shell is offline-capable; the complete Islamic reference library is not yet bundled.**
+The Android build now creates a verified offline text library before packaging the APK. The build script pins its input repositories, checks the Quran corpus structure, verifies the SHA-256 and byte lengths of QuranEnc edition packages, and checks the HadeethEnc record counts before copying data into Android assets.
 
-The current repository does not yet contain a verified, licensed offline corpus for the full Quran text, translations, verse-by-verse Tafsir, Hadith collections, and detailed Seerah. API responses are cached opportunistically after use, which is different from shipping all reference content inside the APK. Do not treat the app as fully offline for those reference sections until those datasets have been packaged and tested.
+Bundled in the Android APK:
+- Complete Arabic Quran text: 114 surahs and 6,236 ayahs, based on Tanzil text and Quran Core metadata.
+- Four complete Arabic Tafsir editions: Al-Muyassar, Al-Mukhtasar, Al-Yaseer, and An-Nafahat.
+- Two complete English meanings editions from QuranEnc: Noor/Saheeh International and Rowwad.
+- HadeethEnc's curated offline encyclopedia: 2,328 Arabic/English narrations across 452 categories, including explanations, benefits, grades, and references.
+- The app's introductory Seerah content. The HadeethEnc Seerah and History topic contains 229 associated narrations.
 
-Reciter audio is intentionally excluded from the initial APK because it is large and user-selectable. A downloaded recitation is retained locally in IndexedDB when the browser grants storage.
+HadeethEnc text is shown with source credit on every narration. Its reuse conditions prohibit modifying the original content. QuranEnc source author, version, transcript and attribution data are retained in the generated offline manifest. Tanzil attribution and its no-modification condition are included in offline/ATTRIBUTION.txt.
+
+This is a substantial offline reference library, but it is not a claim that every classical Hadith collection or every Islamic book ever published is bundled. The HadeethEnc dataset is a curated encyclopedia, not the complete text of all nine canonical Hadith collections. The Seerah overview is introductory rather than a complete scholarly biography.
+
+Reciter audio is deliberately user-selected and is not placed in the APK. In the Android app, audio is downloaded through the native Android bridge into persistent app-private storage, then made available to the player offline. The website/PWA uses browser downloads and IndexedDB; cross-origin audio hosts may restrict browser-side saving, in which case the UI identifies streaming as not saved offline.
 
 ## Android compatibility
 
 - **Minimum Android version:** Android 7.0 (Nougat), API 24.
 - **Application ID:** `com.quranhub.app`
-- **Version:** `1.1.0`
+- **Version:** `1.2.0`
 - **Build output:** debug-signed APK for testing and sideloading.
 
 ## Build and obtain the APK
