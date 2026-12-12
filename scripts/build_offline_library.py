@@ -15,10 +15,10 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "android" / "app" / "src" / "main" / "assets" / "offline"
 EDITIONS_OUT = OUT / "editions"
-CATALOG_URL = "https://raw.githubusercontent.com/m-alhamry/Quran-text-assets/main/api/v1/catalog.json"
-QURAN_URL = "https://raw.githubusercontent.com/mjmirza/quran-dataset/main/data/quran.json"
-HADEETHENC_NARRATIONS_URL = "https://raw.githubusercontent.com/TheAbubakrAbu/Hadith-JSON-Engine/main/db/hadeethenc/narrations.json"
-HADEETHENC_CATEGORIES_URL = "https://raw.githubusercontent.com/TheAbubakrAbu/Hadith-JSON-Engine/main/db/hadeethenc/categories.json"
+CATALOG_URL = "https://raw.githubusercontent.com/m-alhamry/Quran-text-assets/d551c28c101b535b6274c8bf0093fefdc820684f/api/v1/catalog.json"
+QURAN_URL = "https://raw.githubusercontent.com/mjmirza/quran-dataset/37b4aa3351c71bd7bfb14dc2dd577656bcafb41b/data/quran.json"
+HADEETHENC_NARRATIONS_URL = "https://raw.githubusercontent.com/TheAbubakrAbu/Hadith-JSON-Engine/c27ddea9357022591c1a77bc4b2bd6b0587cd20b/db/hadeethenc/narrations.json"
+HADEETHENC_CATEGORIES_URL = "https://raw.githubusercontent.com/TheAbubakrAbu/Hadith-JSON-Engine/c27ddea9357022591c1a77bc4b2bd6b0587cd20b/db/hadeethenc/categories.json"
 SELECTED = {
     "ar_qe_arabic_moyassar",
     "ar_qe_arabic_mokhtasar",
@@ -73,7 +73,8 @@ def main():
         last_error = None
         for url in edition["urls"]:
             try:
-                compressed = get(url)
+                pinned_url = url.replace("/main/", "/d551c28c101b535b6274c8bf0093fefdc820684f/")
+                compressed = get(pinned_url)
                 break
             except Exception as error:
                 last_error = error
