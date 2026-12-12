@@ -23,6 +23,18 @@ tasks.register('copyWebAppAssets', Copy) {
         include 'index.html', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png'
     }
     into layout.projectDirectory.dir('src/main/assets')
+    doLast {
+        def appHtml = layout.projectDirectory.file('src/main/assets/index.html').asFile
+        def html = appHtml.getText('UTF-8')
+        html = html.replace(
+            'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
+            '/vendor/fontawesome/css/all.min.css'
+        )
+        html = html.replaceAll(/<link rel="preconnect" href="https:\/\/fonts\.(?:googleapis|gstatic)\.com"[^>]*>/, '')
+        html = html.replaceAll(/<link href="https:\/\/fonts\.googleapis\.com\/css2\?[^"]*" rel="stylesheet">/, '')
+        html = html.replaceAll(/<script async src="https:\/\/pagead\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?[^"]*" crossorigin="anonymous"><\/script>/, '')
+        appHtml.write(html, 'UTF-8')
+    }
 }
 tasks.named('preBuild').configure {
     dependsOn tasks.named('copyWebAppAssets')
