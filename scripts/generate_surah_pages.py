@@ -247,13 +247,13 @@ def main():
         slug = f'{meta["number"]:03d}-{slugify(meta["name"])}'
         links.append(f'<li><a href="/surah/{slug}/">Surah {meta["number"]}: {html.escape(meta["name"])}</a></li>')
     links.append('</ul></details>')
-    (ROOT / "components" / "surah-seo-index.html").write_text("\\n".join(links) + "\\n", encoding="utf-8")
+    (ROOT / "components" / "surah-seo-index.html").write_text("\n".join(links) + "\\n", encoding="utf-8")
 
     sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sitemap.extend(f"  <url><loc>{url}</loc></url>" for url in urls)
     sitemap.append("</urlset>")
-    (ROOT / "sitemap.xml").write_text("\\n".join(sitemap) + "\\n", encoding="utf-8")
+    (ROOT / "sitemap.xml").write_text("\n".join(sitemap) + "\\n", encoding="utf-8")
     print(f"Generated 114 attributed Surah reading pages and sitemap ({len(urls)} URLs).")
 
 
