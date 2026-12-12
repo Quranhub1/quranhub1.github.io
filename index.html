@@ -1074,6 +1074,19 @@
                 }).join('') + '</div><p style="margin-top:12px;font-size:.78rem;color:var(--text-secondary);">Source: QuranEnc.com · ' + offlineEscape(edition.edition && edition.edition.version || id) + '</p>';
             } catch (error) {
                 console.error('Offline Tafsir load failed:', error);
+                if (!window.QuranHubNative) {
+                    try {
+                        const response = await fetch(TAFSIR_API + '/' + number + '?tafsirs=en-tafsir-ibn-kathir');
+                        if (!response.ok) throw new Error('Online Tafsir request failed');
+                        const data = await response.json();
+                        const verses = data && data.data && Array.isArray(data.data.verses) ? data.data.verses : (data.verses || []);
+                        target.innerHTML = '<div style="max-height:55vh;overflow:auto;">' + verses.map(v => {
+                            const text = v.tafsirs && v.tafsirs.length ? v.tafsirs[0].text : '';
+                            return text ? '<article style="padding:12px 0;border-bottom:1px solid var(--border-color);"><strong>' + offlineEscape(v.verse_key || '') + '</strong><p style="margin-top:7px;line-height:1.7;">' + offlineEscape(text) + '</p></article>' : '';
+                        }).join('') + '</div><p style="font-size:.78rem;color:var(--text-secondary);">Online fallback · Tafsir Ibn Kathir</p>';
+                        return;
+                    } catch (onlineError) { console.warn('Online Tafsir fallback failed:', onlineError); }
+                }
                 target.innerHTML = '<p>Bundled Tafsir could not be opened: ' + offlineEscape(error.message) + '</p>';
             }
         }
@@ -1114,9 +1127,21 @@
                         '<button class="verse-play-btn" onclick="playVerse(' + number + ', ' + vn + ')" title="Play verse"><i class="fas fa-play"></i></button>' +
                         '</article>';
                 }).join('') + '</div><p style="font-size:.78rem;color:var(--text-secondary);margin-top:10px;">Arabic text: Tanzil · Translation: QuranEnc / Noor International</p>';
-            }).catch(error => {
+            }).catch(async error => {
                 const target = document.getElementById('verseContent');
-                if (target) target.innerHTML = '<p>Offline Quran text could not be loaded: ' + offlineEscape(error.message) + '</p>';
+                if (!target) return;
+                if (!window.QuranHubNative) {
+                    try {
+                        const verses = await fetchAllChapterVerses(number, 'translations=20');
+                        target.innerHTML = '<div style="max-height:55vh;overflow:auto;">' + verses.map(v => {
+                            const vn = v.verse_key ? v.verse_key.split(':')[1] : v.verse_number;
+                            const translationText = v.translations && v.translations.length ? v.translations[0].text : '';
+                            return '<article style="padding:12px 0;border-bottom:1px solid var(--border-color);"><strong>' + offlineEscape(v.verse_key || '') + '</strong><p style="line-height:1.7;margin-top:6px;">' + offlineEscape(translationText) + '</p><button class="verse-play-btn" onclick="playVerse(' + number + ', ' + vn + ')"><i class="fas fa-play"></i></button></article>';
+                        }).join('') + '</div>';
+                        return;
+                    } catch (onlineError) { console.warn('Online translation fallback failed:', onlineError); }
+                }
+                target.innerHTML = '<p>Offline Quran text could not be loaded: ' + offlineEscape(error.message) + '</p>';
             });
         }
 
@@ -1171,7 +1196,17 @@
                     html += `<span class="vis-ayah" data-vkey="${number}:${vn}" onclick="playVerse(${number}, ${vn})" title="Tap to play this verse"><span class="ayah-num" style="font-size:0.6em;vertical-align:super;color:var(--accent);margin-left:2px;">${vn}</span> ${offlineEscape(txt)}</span> `;
                 });
                 loader.innerHTML = '<div style="max-width:1000px;margin:0 auto;text-align:right;line-height:2.4;font-size:2rem;font-weight:normal;font-family:var(--arabic-font);">' + html + '</div>';
-            }).catch(error => {
+            }).catch(async error => {
+                if (!window.QuranHubNative) {
+                    try {
+                        const verses = await fetchAllChapterVerses(number, 'fields=text_uthmani');
+                        loader.innerHTML = '<div style="max-width:1000px;margin:0 auto;text-align:right;line-height:2.4;font-size:2rem;font-family:var(--arabic-font);">' + verses.map(v => {
+                            const vn = v.verse_key ? v.verse_key.split(':')[1] : v.verse_number;
+                            return '<span class="vis-ayah" onclick="playVerse(' + number + ', ' + vn + ')"><span class="ayah-num" style="font-size:.6em;vertical-align:super;color:var(--accent);">' + vn + '</span> ' + offlineEscape(v.text_uthmani || '') + '</span> ';
+                        }).join('') + '</div>';
+                        return;
+                    } catch (onlineError) { console.warn('Online Quran fallback failed:', onlineError); }
+                }
                 loader.innerHTML = '<p style="color:var(--text-secondary);text-align:center;"><em>Bundled Quran text unavailable: ' + offlineEscape(error.message) + '</em></p>';
             });
         }
