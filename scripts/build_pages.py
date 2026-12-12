@@ -48,8 +48,8 @@ def minify_html(source):
 
 
 rendered, count = pattern.subn(include, template)
-if count != 10:
-    raise SystemExit(f"Expected 10 page components, found {count}")
+if count != 11:
+    raise SystemExit(f"Expected 11 page components, found {count}")
 rendered = minify_html(rendered)
 output = ROOT / "index.html"
 if "--check" in sys.argv:
