@@ -49,6 +49,15 @@ public class MainActivity extends Activity {
 
     private final class QuranHubBridge {
         @JavascriptInterface
+        public String getAudioUrl(String key) {
+            if (key == null || !key.matches("[0-9]{1,3}:[0-9]{1,3}") || audioDirectory == null) return null;
+            String fileName = "audio_" + key.replace(':', '_') + ".mp3";
+            File saved = new File(audioDirectory, fileName);
+            if (!saved.isFile() || saved.length() < 1024) return null;
+            return HOME.substring(0, HOME.lastIndexOf('/')) + "/offline-audio/" + fileName;
+        }
+
+        @JavascriptInterface
         public void downloadAudio(String audioUrl, String key) {
             if (audioUrl == null || key == null || !key.matches("[0-9]{1,3}:[0-9]{1,3}")) {
                 notifyAudioFailure(key, "Invalid audio request");
