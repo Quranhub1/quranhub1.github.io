@@ -1540,6 +1540,17 @@
             const key = reciterId + ':' + number;
             let streamUrl = null;
             try {
+                // Native Android files are the primary offline store. Play them directly
+                // instead of copying large MP3s into IndexedDB a second time.
+                if (window.QuranHubNative && typeof window.QuranHubNative.getAudioUrl === 'function') {
+                    const nativeUrl = window.QuranHubNative.getAudioUrl(key);
+                    if (nativeUrl) {
+                        document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved on this device';
+                        loadAndPlay(nativeUrl, () => showAudioError('The saved audio for ' + name + ' could not be played.'), autoStart);
+                        return;
+                    }
+                }
+
                 let blob = null;
                 try { blob = await getAudioBlob(key); } catch (e) { blob = null; }
                 if (token !== audioLoadToken) return;
@@ -2135,18 +2146,17 @@
                     const audioUrl = data && data.audio_file && data.audio_file.audio_url;
                     if (!audioUrl) throw new Error('No complete Surah recording is available');
 
-                    let blob;
                     if (window.QuranHubNative && typeof window.QuranHubNative.downloadAudio === 'function') {
                         updateProgress('Downloading ' + reciter.name + ' to device storage…');
-                        const localUrl = await downloadAudioWithAndroid(audioUrl, key);
-                        const localResponse = await fetch(localUrl);
-                        if (!localResponse.ok) {
-                            throw new Error('Android saved the file but it could not be read back (HTTP ' + localResponse.status + ')');
-                        }
-                        blob = await localResponse.blob();
-                    } else {
-                        blob = await fetchAudioBlobWithProgress(audioUrl);
+                        await downloadAudioWithAndroid(audioUrl, key);
+                        const savedUrl = window.QuranHubNative.getAudioUrl(key);
+                        if (!savedUrl) throw new Error('Android finished downloading but the saved file could not be verified');
+                        completed++;
+                        updateProgress('Saved ' + reciter.name + ' on this device.');
+                        continue;
                     }
+
+                    const blob = await fetchAudioBlobWithProgress(audioUrl);
                     if (!blob || blob.size < 1024) throw new Error('Downloaded audio is empty or incomplete');
                     await saveAudioBlob(key, blob);
                     completed++;
