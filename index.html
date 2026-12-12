@@ -68,333 +68,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        :root {
-            --primary: #1a472a; --secondary: #2d5a3d; --accent: #d4a853;
-            --background: #0f1f15; --card-bg: #1a2e22; --card-hover: #233d2f;
-            --text-primary: #f5f5f5; --text-secondary: #a8c5b5; --border-color: #2d4a38;
-            --arabic-font: 'Noto Naskh Arabic', 'Amiri', 'Traditional Arabic', 'Simplified Arabic', 'Tahoma', 'Arial', serif;
-        }
-        html { scroll-behavior: smooth; }
-        body {
-            font-family: var(--arabic-font);
-            background: var(--background); color: var(--text-primary); min-height: 100vh; line-height: 1.6;
-            overflow-x: hidden;
-        }
-        body::before {
-            content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: radial-gradient(ellipse at 20% 20%, rgba(26,71,42,0.3) 0%, transparent 50%),
-                        radial-gradient(ellipse at 80% 80%, rgba(212,168,83,0.1) 0%, transparent 50%),
-                        url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 5L35 25L55 30L35 35L30 55L25 35L5 30L25 25L30 5Z' fill='none' stroke='%232d4a38' stroke-width='0.5' fill-opacity='0.1'/%3E%3C/svg%3E");
-            pointer-events: none; z-index: -1;
-        }
-        
-        header {
-            background: rgba(15,31,21,0.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-            padding: 1rem 2rem; position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
-            border-bottom: 1px solid var(--border-color); transition: all 0.3s ease;
-        }
-        .header-content { max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
-        .logo { display: flex; align-items: center; gap: 12px; }
-        .logo-icon {
-            width: 50px; height: 50px; flex: 0 0 50px; object-fit: contain;
-            border-radius: 50%; display: block;
-            box-shadow: 0 4px 15px rgba(212,168,83,0.22);
-        }
-        .logo-text {
-            font-size: 1.5rem; font-weight: 700;
-            background: linear-gradient(135deg, var(--accent) 0%, #e6bc6a 100%);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-        }
-        nav { display: flex; gap: 2rem; align-items: center; }
-        nav a { color: var(--text-secondary); text-decoration: none; font-size: 1.1rem; transition: color 0.3s; position: relative; }
-        nav a:hover { color: var(--accent); }
-        nav a::after { content: ''; position: absolute; bottom: -4px; left: 0; width: 0; height: 2px; background: var(--accent); transition: width 0.3s; }
-        nav a:hover::after { width: 100%; }
-        
-        .download-all-btn {
-            background: linear-gradient(135deg, var(--accent) 0%, #b8943f 100%); color: var(--background);
-            padding: 0.75rem 1.5rem; border: none; border-radius: 8px; font-family: inherit;
-            font-size: 1rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px;
-            transition: all 0.3s; box-shadow: 0 4px 15px rgba(212,168,83,0.2);
-        }
-        .download-all-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(212,168,83,0.4); }
-        
-        .theme-toggle {
-            background: var(--card-bg); border: 2px solid var(--border-color); border-radius: 50%;
-            width: 44px; height: 44px; cursor: pointer; display: flex; align-items: center; justify-content: center;
-            color: var(--text-secondary); font-size: 1.2rem; transition: all 0.3s;
-        }
-        .theme-toggle:hover { border-color: var(--accent); color: var(--accent); transform: rotate(15deg); }
-        
-        .audio-player-bar {
-            display: none; position: fixed; bottom: 0; left: 0; right: 0; 
-            background: rgba(26,46,34,0.95); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-            border-top: 1px solid var(--border-color); padding: 15px 30px; z-index: 3000;
-        }
-        .audio-player-bar.active { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-        .audio-player-info { display: flex; align-items: center; gap: 15px; flex: 1; min-width: 0; }
-        .audio-player-icon { 
-            width: 50px; height: 50px; background: linear-gradient(135deg, var(--accent) 0%, #b8943f 100%); 
-            border-radius: 12px; display: flex; align-items: center; justify-content: center; 
-            font-size: 1.5rem; color: var(--background); flex-shrink: 0; 
-        }
-        .audio-player-details { min-width: 0; }
-        .audio-player-title { color: var(--text-primary); font-weight: 700; font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .audio-player-subtitle { color: var(--text-secondary); font-size: 0.9rem; }
-        .audio-player-controls { display: flex; align-items: center; gap: 15px; }
-        .audio-play-btn {
-            width: 50px; height: 50px; background: linear-gradient(135deg, var(--accent) 0%, #b8943f 100%); border: none; border-radius: 50%;
-            color: var(--background); font-size: 1.3rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s;
-        }
-        .audio-play-btn:hover { transform: scale(1.1); box-shadow: 0 5px 20px rgba(212,168,83,0.4); }
-        .audio-nav-btn { background: var(--primary); border: none; width: 40px; height: 40px; border-radius: 50%; color: var(--text-primary); font-size: 1rem; cursor: pointer; transition: all 0.3s; }
-        .audio-nav-btn:hover { background: var(--secondary); }
-        .audio-close-btn { background: none; border: none; color: var(--text-secondary); font-size: 1.5rem; cursor: pointer; padding: 5px; transition: color 0.3s; }
-        .audio-close-btn:hover { color: var(--accent); }
-        .audio-progress { flex: 1; max-width: 300px; display: flex; align-items: center; gap: 10px; }
-        .audio-time { color: var(--text-secondary); font-size: 0.85rem; min-width: 40px; }
-        .progress-bar { flex: 1; height: 6px; background: var(--border-color); border-radius: 3px; cursor: pointer; position: relative; }
-        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #e6bc6a); border-radius: 3px; width: 0%; transition: width 0.1s; }
-        .audio-volume { display: flex; align-items: center; gap: 8px; }
-        .volume-btn { background: none; border: none; color: var(--text-secondary); font-size: 1rem; cursor: pointer; }
-        .volume-btn:hover { color: var(--accent); }
-        .volume-slider { width: 80px; height: 4px; -webkit-appearance: none; background: var(--border-color); border-radius: 2px; outline: none; }
-        .volume-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; background: var(--accent); border-radius: 50%; cursor: pointer; }
-        .audio-speed { background: var(--primary); border: none; color: var(--text-primary); padding: 5px 10px; border-radius: 5px; font-size: 0.8rem; cursor: pointer; }
-        .audio-speed:hover { background: var(--secondary); }
-        .mode-btn { background: none; border: none; color: var(--text-secondary); font-size: 1.1rem; cursor: pointer; padding: 4px 6px; }
-        .mode-btn b { font-size: .6em; vertical-align: top; }
-        .mode-btn.active { color: var(--accent); }
-        .mode-btn:hover { color: var(--accent); }
-        .audio-equalizer { display: flex; align-items: flex-end; gap: 2px; height: 20px; }
-        .eq-bar { width: 3px; background: var(--accent); border-radius: 1px; animation: eq 0.5s ease-in-out infinite alternate; }
-        .eq-bar:nth-child(1) { animation-delay: 0s; }
-        .eq-bar:nth-child(2) { animation-delay: 0.1s; }
-        .eq-bar:nth-child(3) { animation-delay: 0.2s; }
-        .eq-bar:nth-child(4) { animation-delay: 0.3s; }
-        .eq-bar:nth-child(5) { animation-delay: 0.4s; }
-        @keyframes eq { from { height: 5px; } to { height: 20px; } }
-        .audio-equalizer.paused .eq-bar { animation-play-state: paused; }
-        
-        body.light-theme {
-            --primary: #2e7d32; --secondary: #4caf50; --background: #f5f5f0; --card-bg: #ffffff; --card-hover: #f0f0e8;
-            --text-primary: #1a1a1a; --text-secondary: #555555; --border-color: #ddd;
-        }
-        body.light-theme .surah-card { box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-        body.light-theme body::before { display: none; }
-        body.light-theme header { background: rgba(245,245,240,0.85); }
-        body.light-theme .modal-content { box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
-        body.light-theme .audio-player-bar { background: rgba(255,255,255,0.95); }
-        
-        main { max-width: 1400px; margin: 0 auto; padding: 120px 2rem 60px; }
-        
-        .hero { text-align: center; margin-bottom: 60px; animation: fadeInUp 0.8s ease; }
-        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
-        .hero h1 { 
-            font-size: 3.5rem; margin-bottom: 1rem; 
-            background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent) 100%); 
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-        }
-        .hero-verse { font-size: 1.4rem; color: var(--text-secondary); font-style: italic; margin-bottom: 2rem; max-width: 700px; margin-left: auto; margin-right: auto; }
-        .hero-verse .arabic { font-family: var(--arabic-font); font-size: 1.8rem; display: block; margin-bottom: 1rem; color: var(--accent); }
-        
-        .search-container { max-width: 600px; margin: 0 auto 30px; position: relative; }
-        .search-input {
-            width: 100%; padding: 1.2rem 1.5rem 1.2rem 3.5rem; font-size: 1.1rem; font-family: inherit;
-            background: var(--card-bg); border: 2px solid var(--border-color); border-radius: 50px;
-            color: var(--text-primary); transition: all 0.3s;
-        }
-        .search-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 30px rgba(212,168,83,0.2); }
-        .search-icon { position: absolute; left: 1.5rem; top: 50%; transform: translateY(-50%); color: var(--text-secondary); font-size: 1.2rem; }
-        
-        .surah-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 24px; }
-        
-        .surah-card {
-            background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 24px;
-            transition: all 0.3s ease; position: relative; overflow: hidden; cursor: pointer;
-        }
-        .surah-card::before { 
-            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; 
-            background: linear-gradient(90deg, var(--accent), transparent); opacity: 0; transition: opacity 0.3s; 
-        }
-        .surah-card:hover { 
-            transform: translateY(-5px); border-color: var(--accent); 
-            box-shadow: 0 20px 40px rgba(0,0,0,0.3), 0 0 30px rgba(212,168,83,0.1); background: var(--card-hover); 
-        }
-        .surah-card:hover::before { opacity: 1; }
-        
-        .surah-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
-        .surah-number { 
-            width: 40px; height: 40px; background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%); 
-            border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; 
-            font-size: 1rem; color: var(--accent); border: 2px solid var(--accent); 
-        }
-        .surah-type { font-size: 0.85rem; color: var(--text-secondary); padding: 4px 12px; background: rgba(212,168,83,0.1); border-radius: 20px; border: 1px solid rgba(212,168,83,0.3); }
-        
-        .surah-names { margin-bottom: 16px; }
-        .surah-name-arabic { font-family: var(--arabic-font); font-size: 2rem; color: var(--accent); margin-bottom: 8px; text-align: right; line-height: 1.4; }
-        .surah-name-english { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
-        .surah-meaning { font-size: 1rem; color: var(--text-secondary); font-style: italic; }
-        
-        .surah-actions { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-top: 20px; }
-        .action-btn { 
-            padding: 10px 8px; border: none; border-radius: 8px; font-family: inherit; 
-            font-size: 0.75rem; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; 
-            align-items: center; gap: 4px; transition: all 0.3s; text-align: center; 
-        }
-        .action-btn i { font-size: 1rem; }
-        .action-btn.download { background: var(--primary); color: var(--text-primary); }
-        .action-btn.tafsir { background: #3d2d5a; color: var(--text-primary); }
-        .action-btn.translation { background: #5a3d2d; color: var(--text-primary); }
-        .action-btn.meaning { background: #2d4a5a; color: var(--text-primary); }
-        .action-btn.audio { background: linear-gradient(135deg, var(--accent) 0%, #b8943f 100%); color: var(--background); }
-        .action-btn.hadith { background: #5a2d5a; color: var(--text-primary); }
-        .action-btn.seerah { background: #2d5a5a; color: var(--text-primary); }
-        .action-btn.read { background: var(--accent); color: var(--background); }
-        .vis-ayah { display: inline-block; cursor: pointer; border-radius: 4px; transition: background 0.18s ease; }
-        .vis-ayah:hover { background: rgba(212,168,83,0.15); }
-        .vis-ayah.highlight { background: rgba(212,168,83,0.4); }
-        .verse-play-btn { font-size: 0.65rem; }
-        .action-btn:hover { transform: translateY(-2px); filter: brightness(1.2); }
-        
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
-        .modal-overlay.active { display: flex; animation: fadeIn 0.2s ease; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        .modal-content { 
-            background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; 
-            max-width: 600px; width: 100%; max-height: 80vh; overflow-y: auto; position: relative; 
-        }
-        .modal-header { padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: var(--card-bg); z-index: 1; }
-        .modal-header h3 { font-size: 1.5rem; color: var(--accent); }
-        .modal-close { background: none; border: none; color: var(--text-secondary); font-size: 1.5rem; cursor: pointer; }
-        .modal-close:hover { color: var(--accent); }
-        .modal-body { padding: 20px; }
-        .modal-body .arabic-text { font-family: var(--arabic-font); font-size: 1.5rem; color: var(--accent); text-align: right; margin-bottom: 15px; line-height: 1.8; }
-        .modal-body .translation-text { font-size: 1.1rem; line-height: 1.8; color: var(--text-primary); }
-        .modal-body .meaning-text { font-size: 1rem; color: var(--text-secondary); font-style: italic; margin-top: 15px; padding: 15px; background: rgba(212,168,83,0.1); border-radius: 8px; }
-
-        .full-page { position: fixed; inset: 0; width: 100%; height: 100%; background: var(--background); z-index: 2500; display: none; flex-direction: column; overflow: hidden; }
-        .full-page.active { display: flex; animation: fadeIn 0.2s ease; }
-        .full-page-header { padding: 18px 24px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); flex-shrink: 0; }
-        .full-page-header h2 { font-size: 1.5rem; color: var(--accent); margin: 0; }
-        .full-page-body { flex: 1; overflow-y: auto; padding: 24px; -webkit-overflow-scrolling: touch; }
-        .full-page .vis-ayah { cursor: pointer; transition: background 0.2s; padding: 2px 6px; border-radius: 6px; }
-        .full-page .vis-ayah:hover { background: var(--card-hover); }
-        .full-page .vis-ayah.playing { background: rgba(212,168,83,0.25); color: var(--accent); }
-        
-        .download-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 20px; }
-        .download-option { background: var(--primary); border: 2px solid var(--border-color); border-radius: 12px; padding: 25px; cursor: pointer; transition: all 0.3s; text-align: center; }
-        .download-option:hover { border-color: var(--accent); transform: translateY(-3px); background: var(--card-hover); }
-        .download-option i { font-size: 2.5rem; color: var(--accent); margin-bottom: 15px; }
-        .download-option h4 { color: var(--text-primary); margin-bottom: 8px; font-size: 1.1rem; }
-        .download-option p { color: var(--text-secondary); font-size: 0.9rem; }
-        
-        .full-download-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 20px; }
-        
-        footer { background: var(--card-bg); border-top: 1px solid var(--border-color); padding: 40px 2rem; margin-top: 80px; text-align: center; }
-        .footer-text { color: var(--text-secondary); font-size: 1rem; }
-        .footer-text i { color: var(--accent); }
-        
-        .skeleton { 
-            background: linear-gradient(90deg, var(--card-bg) 25%, var(--card-hover) 50%, var(--card-bg) 75%); 
-            background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 8px; 
-        }
-        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-        
-        @media (max-width: 1024px) { .surah-grid { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 768px) {
-            .header-content { flex-direction: column; gap: 1rem; }
-            nav { gap: 1rem; flex-wrap: wrap; justify-content: center; }
-            main { padding: 180px 1rem 40px; }
-            .hero h1 { font-size: 2.5rem; }
-            .hero-verse .arabic { font-size: 1.4rem; }
-            .surah-grid { grid-template-columns: 1fr; }
-            .surah-actions { grid-template-columns: repeat(3, 1fr); }
-            .action-btn.meaning { grid-column: span 3; }
-            .action-btn.hadith { grid-column: span 3; }
-            .action-btn.seerah { grid-column: span 3; }
-            .download-options { grid-template-columns: 1fr; }
-            .full-download-options { grid-template-columns: 1fr; }
-            .audio-player-bar { flex-direction: column; padding: 10px; gap: 10px; }
-            .audio-player-controls { width: 100%; justify-content: center; flex-wrap: wrap; }
-            .audio-progress { max-width: 100%; order: 1; }
-            .audio-volume { display: none; }
-            main { padding-bottom: 150px; }
-        }
-        body.audio-player-active main { padding-bottom: 150px; }
-        .audio-reciter {
-            background: var(--card-bg); border: 2px solid var(--border-color); color: var(--text-primary);
-            font-family: inherit; font-size: 0.85rem; border-radius: 8px; padding: 6px 10px; cursor: pointer; max-width: 160px;
-        }
-        .audio-reciter:hover { border-color: var(--accent); }
-        .audio-reciter-label { display:block; margin-top:6px; color:var(--text-secondary); font-size:0.75rem; }
-        .audio-player-details .audio-reciter { display:block; max-width:220px; width:100%; margin-top:3px; }
-        .reciter-test-btn { background:var(--primary); border:1px solid var(--border-color); color:var(--text-primary); border-radius:7px; padding:7px 9px; font:inherit; font-size:0.78rem; cursor:pointer; white-space:nowrap; }
-        .reciter-test-btn:hover { border-color:var(--accent); color:var(--accent); }
-        .audio-player-info { min-width:220px; }
-        @media (max-width:768px) {
-            .audio-player-info { width:100%; min-width:0; }
-            .audio-player-details { flex:1; }
-            .audio-player-details .audio-reciter { max-width:none; }
-            .audio-player-controls { gap:9px; }
-            .reciter-test-btn { order:3; }
-        }
-        .audio-reciter option { color: #111; }
-        .resume-btn {
-            display: none; margin: 24px auto 0; padding: 0.7rem 1.4rem; border: none; border-radius: 8px;
-            background: linear-gradient(135deg, var(--accent) 0%, #b8943f 100%); color: var(--background);
-            font-family: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; transition: all 0.3s;
-            box-shadow: 0 4px 15px rgba(212,168,83,0.2);
-        }
-        .resume-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(212,168,83,0.4); }
-        #savedSection { max-width: 1400px; margin: 0 auto; padding: 40px 2rem 60px; }
-        #savedSection h2 { color: var(--accent); margin-bottom: 24px; text-align: center; }
-        .saved-empty { text-align: center; color: var(--text-secondary); padding: 40px; }
-        .install-prompt {
-            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
-            background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-primary);
-            padding: 14px 20px; border-radius: 12px; z-index: 10000; display: none;
-            align-items: center; gap: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.4); font-weight: 700;
-        }
-        .install-prompt .install-btn {
-            background: linear-gradient(135deg, var(--accent), #b8943f); color: var(--background);
-            border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; font-weight: 700;
-        }
-        .install-prompt .install-dismiss {
-            background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 1.2rem; line-height: 1;
-        }
-        .install-app-btn {
-            background: linear-gradient(135deg, var(--accent), #b8943f); color: var(--background);
-            padding: 0.6rem 1rem; border: none; border-radius: 8px; font-family: inherit;
-            font-size: 0.95rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px;
-            transition: all 0.3s; white-space: nowrap;
-        }
-        .install-app-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(212,168,83,0.4); }
-        .header-tools { width:auto; flex-shrink:0; display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
-        .header-tools > summary { list-style:none; cursor:pointer; border:1px solid var(--border-color); border-radius:9px; padding:8px 12px; color:var(--text-secondary); font-weight:700; background:var(--card-bg); user-select:none; }
-        .header-tools > summary::-webkit-details-marker { display:none; }
-        .header-tools > summary::after { content:' +'; color:var(--accent); }
-        .header-tools[open] > summary::after { content:' −'; }
-        .header-tool-actions { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
-        .owner-details { margin-top:12px; }
-        .owner-details summary { cursor:pointer; color:#888; font-size:0.8rem; list-style:none; }
-        .owner-details summary::-webkit-details-marker { display:none; }
-        .owner-details summary::before { content:'＋ '; color:var(--accent); }
-        .owner-details[open] summary::before { content:'− '; }
-        .owner-details p { margin-top:8px; color:#888; font-size:0.8rem; }
-        @media (max-width:768px) {
-            .header-content { gap:0.65rem; }
-            .header-tools { align-items:center; }
-            .header-tool-actions { justify-content:center; width:100%; }
-            .header-tool-actions button { flex:1 1 145px; justify-content:center; }
-            main { padding-top:160px; }
-        }
-    </style>
+    <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body>
-    <header>
+<body><header>
         <div class="header-content">
             <div class="logo"><img class="logo-icon" src="/icon-192.png" alt="QuranHub logo" width="50" height="50"><span class="logo-text">QuranHub</span></div>
             <nav>
@@ -416,14 +92,17 @@
         </div>
     </header>
 
-    <main id="home">
+
+<main id="home">
         <div id="offlineBanner" style="display:none;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#c62828;color:#fff;padding:10px 20px;border-radius:50px;z-index:9999;font-weight:700;box-shadow:0 4px 15px rgba(0,0,0,0.3);">You are offline — showing cached content</div>
         <div id="installPrompt" class="install-prompt">
             <span>Install QuranHub as an app?</span>
             <button class="install-btn" id="installBtn">Install</button>
             <button class="install-dismiss" id="installDismiss" aria-label="Dismiss">&times;</button>
         </div>
-        <section class="hero">
+
+
+<section class="hero">
             <h1>القرآن الكريم</h1>
             <p class="hero-verse">
                 <span class="arabic">إِنَّ هَٰذَا الْقُرْآنَ يَهْدِي لِلَّتِي هِيَ أَقْوَمُ</span>
@@ -433,14 +112,14 @@
             <button class="resume-btn" id="resumeBtn" onclick="resumePlayback()"></button>
         </section>
 
-        <section class="daily-hadith" style="max-width:700px;margin:0 auto 50px;background:var(--card-bg);border:1px solid var(--border-color);border-radius:16px;padding:24px;">
+
+<section class="daily-hadith" style="max-width:700px;margin:0 auto 50px;background:var(--card-bg);border:1px solid var(--border-color);border-radius:16px;padding:24px;">
             <h2 style="color:var(--accent);margin-bottom:15px;text-align:center;"><i class="fas fa-book"></i> Hadith of the Day</h2>
             <div id="dailyHadithContent"><p style="color:var(--text-secondary);text-align:center;">Loading daily hadith...</p></div>
         </section>
 
-        
 
-        <div style="max-width:600px;margin:0 auto 20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+<div style="max-width:600px;margin:0 auto 20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
             <button class="action-btn" onclick="filterByType('all')" id="filterAll" style="flex:1;min-width:120px;padding:12px;background:var(--primary);color:var(--text-primary);">
                 <i class="fas fa-list"></i><span>All</span>
             </button>
@@ -459,14 +138,18 @@
         
 
         <div class="surah-grid" id="surahGrid"></div>
-    </main>
 
-    <section id="savedSection" style="display:none;">
+
+</main>
+
+
+<section id="savedSection" style="display:none;">
         <h2><i class="fas fa-bookmark"></i> Saved Surahs</h2>
         <div class="surah-grid" id="savedGrid"></div>
     </section>
 
-    <div class="audio-player-bar" id="audioPlayerBar">
+
+<div class="audio-player-bar" id="audioPlayerBar">
         <div class="audio-player-info">
             <div class="audio-player-icon"><i class="fas fa-music"></i></div>
             <div class="audio-player-details">
@@ -504,9 +187,8 @@
     </div>
     <audio id="audioPlayer" onended="onAudioEnded()" ontimeupdate="updateProgress()" onloadedmetadata="updateDuration()" onerror="audioError()"></audio>
 
-    
 
-    <div class="modal-overlay" id="modalOverlay">
+<div class="modal-overlay" id="modalOverlay">
         <div class="modal-content">
             <div class="modal-header">
                 <h3 id="modalTitle">Title</h3>
@@ -525,7 +207,8 @@
         <div class="full-page-body" id="vqBody"></div>
     </div>
 
-    <footer id="about">
+
+<footer id="about">
         <div class="footer-content">
             <p class="footer-text"><i class="fas fa-heart"></i> QuranHub - Your Digital Quran Resource</p>
             <p class="footer-text" style="margin-top:10px;font-size:0.9rem;">Audio: Sheikh Abdulrahman Al-Sudais | Content from trusted Islamic sources</p>
@@ -533,7 +216,8 @@
         </div>
     </footer>
 
-        <script src="/js/core.js" defer></script>
+
+<script src="/js/core.js" defer></script>
     <script src="/js/quran.js" defer></script>
     <script src="/js/libraries.js" defer></script>
     <script src="/js/audio.js" defer></script>
