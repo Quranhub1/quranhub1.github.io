@@ -40,10 +40,16 @@ public class MainActivity extends Activity {
 
     private boolean isAllowedAudioHost(String host) {
         if (host == null) return false;
-        String h = host.toLowerCase();
-        return h.equals("audio.qurancdn.com") || h.equals("verses.quran.com") ||
-            h.equals("download.quranicaudio.com") || h.equals("quranicaudio.com") ||
-            h.endsWith(".quranicaudio.com") || h.endsWith(".qurancdn.com");
+        String h = host.toLowerCase(java.util.Locale.US);
+        // Quran.com chapter recitations can redirect to the Quranicaudio and
+        // MP3Quran mirror hosts. Validate both the original and final HTTPS host.
+        return h.equals("audio.qurancdn.com") || h.endsWith(".qurancdn.com") ||
+            h.equals("verses.quran.com") || h.endsWith(".quran.com") ||
+            h.equals("quran.foundation") || h.endsWith(".quran.foundation") ||
+            h.equals("quranicaudio.com") || h.endsWith(".quranicaudio.com") ||
+            h.equals("quranicaudio.net") || h.endsWith(".quranicaudio.net") ||
+            h.equals("mp3quran.net") || h.endsWith(".mp3quran.net") ||
+            h.equals("everyayah.com") || h.endsWith(".everyayah.com");
     }
 
     private WebResourceResponse interceptAppAsset(Uri uri) {
@@ -177,8 +183,11 @@ public class MainActivity extends Activity {
                     connection.setInstanceFollowRedirects(true);
                     connection.setRequestProperty("User-Agent", "QuranHub Android");
                     int status = connection.getResponseCode();
-                    if (status < 200 || status >= 300 || !isAllowedAudioHost(connection.getURL().getHost()))
+                    if (status < 200 || status >= 300)
                         throw new IllegalStateException("Audio server returned HTTP " + status);
+                    String finalAudioHost = connection.getURL().getHost();
+                    if (!isAllowedAudioHost(finalAudioHost))
+                        throw new IllegalStateException("Audio server redirected to unsupported host: " + finalAudioHost);
                     int total = connection.getContentLength();
                     temporary = File.createTempFile("quranhub_audio_", ".part", audioDirectory);
                     long loaded = 0;
