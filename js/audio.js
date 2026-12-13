@@ -125,9 +125,13 @@
                         if (window.QuranHubNative && typeof window.QuranHubNative.downloadAudio === 'function') {
                             document.getElementById('audioPlayerSubtitle').textContent = 'Downloading ' + name + ' to device storage…';
                             const localUrl = await downloadAudioWithAndroid(streamUrl, key);
-                            const localResponse = await fetch(localUrl);
-                            if (!localResponse.ok) throw new Error('Downloaded audio could not be read from device storage');
-                            blob = await localResponse.blob();
+                            if (!localUrl) throw new Error('Android did not return the saved audio location');
+                            if (token !== audioLoadToken) return;
+                            document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved on this device';
+                            // Play the native file directly. Copying a complete Surah into a
+                            // second in-memory Blob wastes RAM on lower-memory Android phones.
+                            loadAndPlay(localUrl, () => showAudioError('The downloaded audio for ' + name + ' could not be played. Please download it again.'), autoStart);
+                            return;
                         } else {
                             blob = await fetchAudioBlobWithProgress(streamUrl);
                         }
@@ -136,7 +140,12 @@
                         if (token !== audioLoadToken) return;
                         console.warn('Selected reciter download failed:', downloadError);
                         if (window.QuranHubNative) {
-                            showAudioError('Download failed: ' + downloadError.message + '. Check storage space and retry.');
+                            document.getElementById('audioPlayerSubtitle').textContent =
+                                name + ' · download failed (' + downloadError.message + ') — trying online playback';
+                            // A storage or mirror failure should not prevent listening while online.
+                            loadAndPlay(streamUrl, () => showAudioError(
+                                'Download failed: ' + downloadError.message + '. Online playback also failed; check your connection and storage.'
+                            ), autoStart);
                             return;
                         }
                         // Browsers may block cross-origin downloads; streaming remains available,
@@ -289,7 +298,14 @@
                 .then(r => r.ok ? r.json() : Promise.reject(r.status))
                 .then(d => {
                     const map = {};
-                    (d.audio_files || []).forEach(a => { if (a.verse_key && a.url) map[a.verse_key] = VERSE_AUDIO_BASE + a.url; });
+                    (d.audio_files || []).forEach(a => {
+                        if (!a.verse_key || !a.url) return;
+                        const rawUrl = a.url;
+                        const audioUrl = /^https?:\\/\\//i.test(rawUrl) ? rawUrl :
+                            rawUrl.startsWith('//') ? 'https:' + rawUrl :
+                            new URL(rawUrl, 'https://verses.quran.foundation/').href;
+                        map[a.verse_key] = audioUrl;
+                    });
                     verseAudioCache[cacheKey] = map;
                     return map;
                 });
