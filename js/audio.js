@@ -301,7 +301,7 @@
                     (d.audio_files || []).forEach(a => {
                         if (!a.verse_key || !a.url) return;
                         const rawUrl = a.url;
-                        const audioUrl = /^https?:\\/\\//i.test(rawUrl) ? rawUrl :
+                        const audioUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl :
                             rawUrl.startsWith('//') ? 'https:' + rawUrl :
                             new URL(rawUrl, 'https://verses.quran.foundation/').href;
                         map[a.verse_key] = audioUrl;
