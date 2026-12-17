@@ -228,9 +228,16 @@ public class MainActivity extends Activity {
     }
 
     private WebResourceResponse interceptAppAsset(Uri uri) {
+        return interceptAppAsset(uri, null);
+    }
+
+    private WebResourceResponse interceptAppAsset(Uri uri, java.util.Map<String, String> requestHeaders) {
         if (uri == null) return null;
         String path = uri.getPath();
         if (path == null || "/".equals(path)) path = "/index.html";
+        if (path.startsWith("/offline-audio/")) {
+            return serveOfflineAudio(path.substring("/offline-audio/".length()), requestHeaders);
+        }
         if (webUpdateDirectory != null && path.startsWith("/") && !path.contains("..")) {
             try {
                 File updated = new File(webUpdateDirectory, path.substring(1));
@@ -250,6 +257,131 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
         }
         return assetLoader.shouldInterceptRequest(uri);
+    }
+
+    // Decrypt once into the app-private cache. The public QuranHub folder remains encrypted;
+    // other apps cannot access this cache through Android's application sandbox.
+    private synchronized File getDecryptedAudioCache(File encryptedFile) throws Exception {
+        if (!isValidQha(encryptedFile)) throw new IllegalStateException("Saved Quran audio is missing or invalid");
+        File cacheDirectory = new File(getCacheDir(), "quranhub-audio-cache");
+        if (!cacheDirectory.isDirectory() && !cacheDirectory.mkdirs())
+            throw new IllegalStateException("Cannot create private audio playback cache");
+        String cacheName = encryptedFile.getName().replace(".qha", ".mp3");
+        File cached = new File(cacheDirectory, cacheName);
+        long expectedLength = encryptedFile.length() - 32L;
+        if (cached.isFile() && cached.length() == expectedLength &&
+            cached.lastModified() >= encryptedFile.lastModified() && isValidMp3(cached)) return cached;
+
+        File temporary = File.createTempFile("quranhub_decrypt_", ".part", cacheDirectory);
+        try {
+            try (InputStream input = openDecryptedAudio(encryptedFile);
+                 FileOutputStream output = new FileOutputStream(temporary)) {
+                byte[] buffer = new byte[65536];
+                int count;
+                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                output.getFD().sync();
+            }
+            if (temporary.length() != expectedLength || !isValidMp3(temporary))
+                throw new IllegalStateException("Saved Quran audio failed decryption or MP3 validation");
+            if (cached.exists() && !cached.delete())
+                throw new IllegalStateException("Cannot replace stale private audio cache");
+            if (!temporary.renameTo(cached))
+                throw new IllegalStateException("Cannot prepare saved audio for playback");
+            cached.setLastModified(System.currentTimeMillis());
+            return cached;
+        } finally {
+            if (temporary.exists()) temporary.delete();
+        }
+    }
+
+    private WebResourceResponse serveOfflineAudio(String fileName, java.util.Map<String, String> requestHeaders) {
+        if (fileName == null || !fileName.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.qha")) {
+            return new WebResourceResponse("text/plain", "UTF-8",
+                new java.io.ByteArrayInputStream(new byte[0]));
+        }
+        try {
+            File encrypted = new File(audioDirectory, fileName);
+            File playable = getDecryptedAudioCache(encrypted);
+            long size = playable.length();
+            String range = null;
+            if (requestHeaders != null) {
+                for (java.util.Map.Entry<String, String> entry : requestHeaders.entrySet()) {
+                    if ("Range".equalsIgnoreCase(entry.getKey())) { range = entry.getValue(); break; }
+                }
+            }
+            java.util.Map<String, String> headers = new java.util.HashMap<>();
+            headers.put("Accept-Ranges", "bytes");
+            headers.put("Cache-Control", "no-store");
+            if (range != null && !range.trim().isEmpty()) {
+                java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("bytes=(\\d*)-(\\d*)").matcher(range.trim());
+                if (!matcher.matches() || size <= 0) return rangeNotSatisfiable(size);
+                long first;
+                long last;
+                try {
+                    if (matcher.group(1).isEmpty()) {
+                        long suffix = Long.parseLong(matcher.group(2));
+                        if (suffix <= 0) return rangeNotSatisfiable(size);
+                        first = Math.max(0, size - suffix);
+                        last = size - 1;
+                    } else {
+                        first = Long.parseLong(matcher.group(1));
+                        last = matcher.group(2).isEmpty() ? size - 1 : Long.parseLong(matcher.group(2));
+                    }
+                } catch (NumberFormatException invalidRange) {
+                    return rangeNotSatisfiable(size);
+                }
+                if (first < 0 || first >= size || last < first) return rangeNotSatisfiable(size);
+                last = Math.min(last, size - 1);
+                long length = last - first + 1;
+                headers.put("Content-Length", String.valueOf(length));
+                headers.put("Content-Range", "bytes " + first + "-" + last + "/" + size);
+                return new WebResourceResponse("audio/mpeg", null, 206, "Partial Content",
+                    headers, openLimitedFileStream(playable, first, length));
+            }
+            headers.put("Content-Length", String.valueOf(size));
+            return new WebResourceResponse("audio/mpeg", null, 200, "OK", headers,
+                new java.io.FileInputStream(playable));
+        } catch (Exception error) {
+            android.util.Log.e("QuranHub", "Saved audio playback preparation failed: " + fileName, error);
+            return new WebResourceResponse("text/plain", "UTF-8",
+                new java.io.ByteArrayInputStream(new byte[0]));
+        }
+    }
+
+    private WebResourceResponse rangeNotSatisfiable(long size) {
+        java.util.Map<String, String> headers = new java.util.HashMap<>();
+        headers.put("Content-Range", "bytes */" + size);
+        headers.put("Content-Length", "0");
+        return new WebResourceResponse("audio/mpeg", null, 416, "Range Not Satisfiable",
+            headers, new java.io.ByteArrayInputStream(new byte[0]));
+    }
+
+    private InputStream openLimitedFileStream(File file, long start, long length) throws Exception {
+        FileInputStream input = new FileInputStream(file);
+        long skipped = 0;
+        while (skipped < start) {
+            long count = input.skip(start - skipped);
+            if (count <= 0) {
+                if (input.read() == -1) { input.close(); throw new java.io.EOFException("Audio range exceeds file size"); }
+                count = 1;
+            }
+            skipped += count;
+        }
+        return new java.io.FilterInputStream(input) {
+            private long remaining = length;
+            @Override public int read() throws java.io.IOException {
+                if (remaining <= 0) return -1;
+                int value = super.read();
+                if (value >= 0) remaining--;
+                return value;
+            }
+            @Override public int read(byte[] buffer, int offset, int count) throws java.io.IOException {
+                if (remaining <= 0) return -1;
+                int read = super.read(buffer, offset, (int) Math.min((long) count, remaining));
+                if (read > 0) remaining -= read;
+                return read;
+            }
+        };
     }
 
     private byte[] downloadHttpsBytes(String address) throws Exception {
@@ -796,7 +928,7 @@ public class MainActivity extends Activity {
             new ServiceWorkerClientCompat() {
                 @Override
                 public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
-                    return interceptAppAsset(request.getUrl());
+                    return interceptAppAsset(request.getUrl(), request.getRequestHeaders());
                 }
             }
         );
@@ -833,7 +965,7 @@ public class MainActivity extends Activity {
             }
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return interceptAppAsset(request.getUrl());
+                return interceptAppAsset(request.getUrl(), request.getRequestHeaders());
             }
             private boolean isAppUrl(Uri uri) {
                 return "https".equalsIgnoreCase(uri.getScheme()) && APP_HOST.equalsIgnoreCase(uri.getHost());
