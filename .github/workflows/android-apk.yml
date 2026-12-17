@@ -95,4 +95,5 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-# Rebuild APK after reciter compatibility and offline playback fixes.
+# Rebuild APK after reciter compatibility, offline playback and Android 1.3.4 release changes.
+
