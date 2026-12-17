@@ -232,7 +232,7 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == 7412) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            if (android.os.Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
                 initializeQuranHubStorage();
                 if (webView != null) webView.evaluateJavascript("window.onQuranHubStorageReady && window.onQuranHubStorageReady(true)", null);
             } else {
@@ -375,7 +375,7 @@ public class MainActivity extends Activity {
                     if (!isAllowedAudioHost(finalAudioHost))
                         throw new IllegalStateException("Audio server redirected to unsupported host: " + finalAudioHost);
                     int total = connection.getContentLength();
-                    temporary = File.createTempFile("quranhub_audio_", ".part", destination.getParentFile());
+                    temporary = File.createTempFile("quranhub_audio_", ".part", getCacheDir());
                     long loaded = 0;
                     try (InputStream input = connection.getInputStream();
                          FileOutputStream output = new FileOutputStream(temporary)) {
@@ -409,6 +409,8 @@ public class MainActivity extends Activity {
                     notifyAudioSaved(key, relative);
                 } catch (Exception error) {
                     if (temporary != null) temporary.delete();
+                    File partialEncrypted = audioFileFor(key, surahName, reciterName);
+                    if (partialEncrypted != null) { File partial = new File(partialEncrypted.getParentFile(), partialEncrypted.getName() + ".part"); if (partial.exists()) partial.delete(); }
                     notifyAudioFailure(key, error.getMessage() == null ? "Audio download failed" : error.getMessage());
                 } finally {
                     if (connection != null) connection.disconnect();
