@@ -268,10 +268,12 @@ public class MainActivity extends Activity {
     }
 
     private void encryptAudioFile(File source, File destination) throws Exception {
-        byte[] iv = new byte[12];
-        new SecureRandom().nextBytes(iv);
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, getAudioEncryptionKey(), new GCMParameterSpec(128, iv));
+        // AndroidKeyStore generates the IV when randomized encryption is required.
+        // Supplying our own IV is rejected by Keystore-backed keys.
+        cipher.init(Cipher.ENCRYPT_MODE, getAudioEncryptionKey());
+        byte[] iv = cipher.getIV();
+        if (iv == null || iv.length != 12) throw new IllegalStateException("Android Keystore did not generate a valid AES-GCM IV");
         try (FileOutputStream output = new FileOutputStream(destination)) {
             output.write(ENCRYPTED_AUDIO_MAGIC);
             output.write(iv);
