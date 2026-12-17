@@ -555,13 +555,19 @@
         }
 
         let previousVolume = 100;
-        const savedVolume = Number(storageGet('quranhub_volume'));
+        const storedVolume = storageGet('quranhub_volume');
+        // Do not convert a missing value (null) to Number(null) === 0:
+        // that silently muted every first-time installation.
+        const savedVolume = storedVolume === null || storedVolume === undefined || storedVolume === ''
+            ? 100 : Number(storedVolume);
+        const volumeSlider = document.getElementById('volumeSlider');
         if (Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 100) {
             audioPlayer.volume = savedVolume / 100;
             if (savedVolume > 0) previousVolume = savedVolume;
-            const volumeSlider = document.getElementById('volumeSlider');
-            if (volumeSlider) volumeSlider.value = savedVolume;
+        } else {
+            audioPlayer.volume = 1;
         }
+        if (volumeSlider) volumeSlider.value = Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 100 ? savedVolume : 100;
         function setVolume(value) {
             audioPlayer.volume = value / 100;
             storageSet('quranhub_volume', String(value));
