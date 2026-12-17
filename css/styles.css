@@ -360,3 +360,56 @@ header { padding: .45rem 1rem; }
   .header-actions .download-all-btn, .header-actions .install-app-btn { justify-content: center; padding: .6rem .4rem; font-size: .78rem; }
   main { padding: 88px 1rem 40px; }
 }
+
+/* Compact, collapsible primary header */
+header { padding: .45rem 1rem; }
+.header-content { min-height: 48px; gap: 1rem; }
+.header-top-row { display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; }
+.logo { gap: 9px; }
+.logo-icon { width: 36px; height: 36px; flex-basis: 36px; }
+.logo-text { font-size: 1.2rem; }
+.header-menu { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; min-width: 0; }
+.header-menu nav { gap: 1rem; }
+.header-menu nav a { font-size: .92rem; }
+.header-actions { display: flex; align-items: center; gap: .5rem; }
+.header-actions .download-all-btn, .header-actions .install-app-btn { padding: .55rem .8rem; font-size: .85rem; }
+.header-menu-toggle { display: none; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); color: var(--text-primary); width: 40px; height: 38px; font-size: 1.35rem; cursor: pointer; }
+@media (max-width: 768px) {
+  header { padding: .4rem .75rem; }
+  .header-content { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .header-top-row { width: 100%; min-height: 42px; }
+  .header-menu-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  .header-menu { display: none; width: 100%; flex-direction: column; align-items: stretch; gap: .75rem; padding: .75rem 0 .35rem; }
+  .header-menu.is-open { display: flex; }
+  .header-menu nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; justify-content: stretch; }
+  .header-menu nav a { display: block; padding: .55rem .65rem; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 7px; font-size: .9rem; }
+  .header-menu nav .theme-toggle { width: 100%; height: 38px; border-radius: 7px; }
+  .header-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+  .header-actions .download-all-btn, .header-actions .install-app-btn { justify-content: center; padding: .6rem .4rem; font-size: .78rem; }
+  main { padding: 88px 1rem 40px; }
+}
+
+/* QuranHub Hifz practice: conceal verse text until the learner reveals it. */
+.ayah-text.hifz-concealed:not(.hifz-revealed) {
+    color: transparent;
+    text-shadow: 0 0 8px var(--text-primary);
+    user-select: none;
+}
+
+/* Reading progress and continue-reading card */
+.reading-progress-card{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:16px 0 20px;padding:16px;border:1px solid var(--border-color);border-radius:12px;background:var(--card-bg)}
+.reading-progress-card p{margin:5px 0;color:var(--text-secondary);font-size:.9rem}
+.reading-progress-copy{flex:1;min-width:0}
+.reading-progress-copy small{display:block;margin-top:6px;color:var(--text-secondary)}
+.reading-progress-track{height:6px;overflow:hidden;margin-top:9px;border-radius:10px;background:var(--border-color)}
+.reading-progress-track span{display:block;height:100%;border-radius:10px;background:var(--accent)}
+@media(max-width:520px){.reading-progress-card{align-items:flex-start;flex-direction:column}.reading-progress-card .action-btn{align-self:flex-end}}
+
+/* Verse-level bookmarks and saved ayah list */
+.ayah-bookmark{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin:0 3px;padding:2px 5px;border:0;border-radius:5px;background:transparent;color:var(--text-secondary);font-size:.48em;cursor:pointer;opacity:.72}
+.ayah-bookmark:hover,.ayah-bookmark.is-saved{color:var(--accent);opacity:1}
+.saved-ayah-list{display:flex;flex-direction:column;gap:8px}
+.saved-ayah-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px;border:1px solid var(--border-color);border-radius:9px;background:var(--card-bg);color:var(--text-primary);text-align:left;cursor:pointer}
+.saved-ayah-row span{display:flex;flex-direction:column;gap:3px}
+.saved-ayah-row small{color:var(--text-secondary)}
+.saved-ayah-row>i{color:var(--accent)}
