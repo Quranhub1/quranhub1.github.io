@@ -118,6 +118,40 @@ public class MainActivity extends Activity {
         return target;
     }
 
+    private void copyBundledDirectory(String assetPath, File destination) throws Exception {
+        String[] children = getAssets().list(assetPath);
+        if (children == null || children.length == 0) {
+            File parent = destination.getParentFile();
+            if (parent != null && !parent.exists()) parent.mkdirs();
+            try (InputStream input = getAssets().open(assetPath);
+                 FileOutputStream output = new FileOutputStream(destination)) {
+                byte[] buffer = new byte[32768];
+                int count;
+                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                output.getFD().sync();
+            }
+            return;
+        }
+        if (!destination.exists() && !destination.mkdirs()) throw new IllegalStateException("Cannot create " + destination.getName());
+        for (String child : children) {
+            copyBundledDirectory(assetPath + "/" + child, new File(destination, child));
+        }
+    }
+
+    private void copyBundledContentOnce(String assetPath, File destination, String markerName) {
+        File marker = new File(quranHubDirectory, markerName);
+        if (marker.exists()) return;
+        try {
+            copyBundledDirectory(assetPath, destination);
+            try (FileOutputStream output = new FileOutputStream(marker)) {
+                output.write("copied".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                output.getFD().sync();
+            }
+        } catch (Exception error) {
+            android.util.Log.e("QuranHub", "Could not copy bundled " + assetPath, error);
+        }
+    }
+
     private void deleteTree(File file) {
         if (file == null || !file.exists()) return;
         if (file.isDirectory()) { File[] children = file.listFiles(); if (children != null) for (File child : children) deleteTree(child); }
@@ -364,6 +398,10 @@ public class MainActivity extends Activity {
         new File(quranHubDirectory, "Settings").mkdirs();
         audioDirectory.mkdirs();
         audioMetadataDirectory.mkdirs();
+        audioExecutor.execute(() -> {
+            copyBundledContentOnce("offline-content", new File(quranHubDirectory, "QuranText"), ".quran-text-copied");
+            copyBundledContentOnce("surah", new File(quranHubDirectory, "Surahs"), ".surahs-copied");
+        });
 
         assetLoader = new WebViewAssetLoader.Builder()
             .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
