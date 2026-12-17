@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quranhub-shell-v21';
+const CACHE_NAME = 'quranhub-shell-v22';
 const DATA_CACHE = 'quranhub-data-v16';
 const AUDIO_CACHE = 'quranhub-audio-v16';
 
@@ -87,6 +87,14 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+
+  // Protected audio is served by Android's native WebView request interceptor.
+  // Never put these responses in Cache Storage: 206 Partial Content responses
+  // cannot be cached reliably, and a cached 200 response would break Range requests.
+  if (url.origin === self.location.origin && url.pathname.startsWith('/offline-audio/')) {
+    event.respondWith(fetch(request));
+    return;
+  }
 
   if (url.origin === 'https://audio.qurancdn.com') {
     event.respondWith(cacheFirst(request, AUDIO_CACHE));
