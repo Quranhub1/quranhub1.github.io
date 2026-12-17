@@ -309,7 +309,7 @@ public class MainActivity extends Activity {
         String[] parts = key.split(":");
         if (parts.length != 2) return null;
         String reciterFolder = safeFolderName(reciterName, "Reciter_" + parts[0]);
-        String surahFile = parts[1] + "-" + safeFolderName(surahName, "Surah_" + parts[1]) + ".mp3";
+        String surahFile = parts[1] + "-" + safeFolderName(surahName, "Surah_" + parts[1]) + ".qha";
         File folder = new File(audioDirectory, reciterFolder);
         if (!folder.exists()) folder.mkdirs();
         return new File(folder, surahFile);
@@ -332,7 +332,7 @@ public class MainActivity extends Activity {
             if (key == null || !key.matches("[0-9]{1,3}:[0-9]{1,3}") || audioDirectory == null) return null;
             File saved = audioFileFor(key, surahName, reciterName);
             try {
-                if (!looksLikeMp3(saved)) return null;
+                if (!isEncryptedAudioFile(saved)) return null;
             } catch (Exception ignored) { return null; }
             String relative = audioDirectory.toURI().relativize(saved.toURI()).getPath();
             return HOME.substring(0, HOME.lastIndexOf('/')) + "/offline-audio/" + relative;
@@ -340,6 +340,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void downloadAudio(String audioUrl, String key, String surahName, String reciterName) {
+            if (audioDirectory == null) {
+                notifyAudioFailure(key, "Grant storage permission to create Internal storage/QuranHub");
+                return;
+            }
             if (audioUrl == null || key == null || !key.matches("[0-9]{1,3}:[0-9]{1,3}")) {
                 notifyAudioFailure(key, "Invalid audio request");
                 return;
@@ -353,7 +357,7 @@ public class MainActivity extends Activity {
                         throw new IllegalArgumentException("Audio host is not approved");
                     File destination = audioFileFor(key, surahName, reciterName);
                     if (destination == null) throw new IllegalStateException("Could not prepare QuranHub audio folder");
-                    if (looksLikeMp3(destination)) {
+                    if (isEncryptedAudioFile(destination)) {
                         String relative = audioDirectory.toURI().relativize(destination.toURI()).getPath();
                         notifyAudioSaved(key, relative);
                         return;
@@ -387,12 +391,17 @@ public class MainActivity extends Activity {
                     if (loaded < 1024) throw new IllegalStateException("Audio response is empty or incomplete");
                     if (total > 0 && loaded != total) throw new IllegalStateException("Audio download was incomplete");
                     if (!looksLikeMp3(temporary)) throw new IllegalStateException("The server did not return a valid MP3 audio file");
+                    File encryptedTemporary = new File(destination.getParentFile(), destination.getName() + ".part");
+                    encryptAudioFile(temporary, encryptedTemporary);
+                    if (!isEncryptedAudioFile(encryptedTemporary)) throw new IllegalStateException("Encrypted audio verification failed");
                     if (destination.exists() && !destination.delete()) throw new IllegalStateException("Could not replace the old audio file");
-                    if (!temporary.renameTo(destination)) throw new IllegalStateException("Could not save audio file");
+                    if (!encryptedTemporary.renameTo(destination)) throw new IllegalStateException("Could not save encrypted audio file");
+                    temporary.delete();
                     String relative = audioDirectory.toURI().relativize(destination.toURI()).getPath();
                     JSONObject record = new JSONObject();
                     record.put("key", key); record.put("surah", surahName); record.put("reciter", reciterName);
                     record.put("file", relative); record.put("bytes", destination.length());
+                    record.put("encrypted", true); record.put("status", "verified");
                     try (FileOutputStream metadata = new FileOutputStream(new File(audioMetadataDirectory, key.replace(':', '_') + ".json"))) {
                         metadata.write(record.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
                         metadata.getFD().sync();
