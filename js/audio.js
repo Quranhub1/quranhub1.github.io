@@ -225,9 +225,16 @@
                     return;
                 }
                 const p = audioPlayer.play();
-                if (p) {
+                if (p && typeof p.then === 'function') {
                     p.then(() => { isPlaying = true; setPlayIcon(true); updateEqualizer(); })
-                     .catch(() => {});
+                     .catch(error => {
+                        isPlaying = false;
+                        audioReady = false;
+                        setPlayIcon(false);
+                        updateEqualizer();
+                        const reason = error && error.message ? error.message : 'Playback was rejected by the device.';
+                        showAudioError('Audio loaded but playback could not start: ' + reason + '. Press Play to retry.');
+                     });
                 }
             };
             const onError = () => {
@@ -414,14 +421,20 @@
                     return;
                 }
                 if (audioPlayer.src) {
-                    audioPlayer.play().then(() => {
-                        isPlaying = true;
-                        document.getElementById('playPauseIcon').classList.remove('fa-play');
-                        document.getElementById('playPauseIcon').classList.add('fa-pause');
-                        updateEqualizer();
-                    }).catch(err => {
-                        console.log('Play error:', err);
-                    });
+                    const playAttempt = audioPlayer.play();
+                    if (playAttempt && typeof playAttempt.then === 'function') {
+                        playAttempt.then(() => {
+                            isPlaying = true;
+                            setPlayIcon(true);
+                            updateEqualizer();
+                        }).catch(err => {
+                            isPlaying = false;
+                            setPlayIcon(false);
+                            updateEqualizer();
+                            const reason = err && err.message ? err.message : 'The Android audio player rejected playback.';
+                            showAudioError('Playback could not start: ' + reason + '. Tap Play again, check media volume, and try another reciter if needed.');
+                        });
+                    }
                 }
             }
         }
