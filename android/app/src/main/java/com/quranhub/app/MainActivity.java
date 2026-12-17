@@ -512,7 +512,18 @@ public class MainActivity extends Activity {
 
         assetLoader = new WebViewAssetLoader.Builder()
             .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
-            .addPathHandler("/offline-audio/", new WebViewAssetLoader.InternalStoragePathHandler(this, audioDirectory))
+            .addPathHandler("/offline-audio/", path -> {
+                try {
+                    if (audioDirectory == null || path == null || path.contains("..")) return null;
+                    File encrypted = new File(audioDirectory, path);
+                    String root = audioDirectory.getCanonicalPath() + File.separator;
+                    if (!encrypted.getCanonicalPath().startsWith(root) || !isEncryptedAudioFile(encrypted)) return null;
+                    return new WebResourceResponse("audio/mpeg", null, openDecryptedAudio(encrypted));
+                } catch (Exception error) {
+                    android.util.Log.e("QuranHub", "Could not decrypt offline audio", error);
+                    return null;
+                }
+            })
             .build();
 
         ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(
