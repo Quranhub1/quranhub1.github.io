@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
 import android.widget.Toast;
+import android.media.MediaMetadataRetriever;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Environment;
@@ -298,6 +299,27 @@ public class MainActivity extends Activity {
         }
     }
 
+    private long verifyEncryptedAudioPlayable(File encryptedFile) throws Exception {
+        File plaintext = File.createTempFile("quranhub_verify_", ".mp3", getCacheDir());
+        MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+        try {
+            try (InputStream input = openDecryptedAudio(encryptedFile);
+                 FileOutputStream output = new FileOutputStream(plaintext)) {
+                byte[] buffer = new byte[65536];
+                int count;
+                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            }
+            retriever.setDataSource(plaintext.getAbsolutePath());
+            String duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+            long durationMs = duration == null ? 0 : Long.parseLong(duration);
+            if (durationMs <= 0) throw new IllegalStateException("Downloaded audio has no valid playback duration");
+            return durationMs;
+        } finally {
+            try { retriever.release(); } catch (Exception ignored) { }
+            if (plaintext.exists()) plaintext.delete();
+        }
+    }
+
     private String safeFolderName(String value, String fallback) {
         if (value == null || value.trim().isEmpty()) return fallback;
         String safe = value.trim().replaceAll("[^A-Za-z0-9 _-]", "").replaceAll("\\s+", "_");
@@ -394,6 +416,7 @@ public class MainActivity extends Activity {
                     File encryptedTemporary = new File(destination.getParentFile(), destination.getName() + ".part");
                     encryptAudioFile(temporary, encryptedTemporary);
                     if (!isEncryptedAudioFile(encryptedTemporary)) throw new IllegalStateException("Encrypted audio verification failed");
+                    long durationMs = verifyEncryptedAudioPlayable(encryptedTemporary);
                     if (destination.exists() && !destination.delete()) throw new IllegalStateException("Could not replace the old audio file");
                     if (!encryptedTemporary.renameTo(destination)) throw new IllegalStateException("Could not save encrypted audio file");
                     temporary.delete();
@@ -401,7 +424,7 @@ public class MainActivity extends Activity {
                     JSONObject record = new JSONObject();
                     record.put("key", key); record.put("surah", surahName); record.put("reciter", reciterName);
                     record.put("file", relative); record.put("bytes", destination.length());
-                    record.put("encrypted", true); record.put("status", "verified");
+                    record.put("encrypted", true); record.put("status", "playable_verified"); record.put("durationMs", durationMs);
                     try (FileOutputStream metadata = new FileOutputStream(new File(audioMetadataDirectory, key.replace(':', '_') + ".json"))) {
                         metadata.write(record.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
                         metadata.getFD().sync();
