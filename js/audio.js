@@ -405,12 +405,73 @@
 
         function loadAndPlay(url, onFail, autoStart) {
             const shouldAutoStart = autoStart !== false;
-            const onCanPlay = () => {
+            let settled = false;
+            let playRequested = false;
+            let timeout = null;
+            const cleanup = () => {
                 audioPlayer.removeEventListener('canplay', onCanPlay);
+                audioPlayer.removeEventListener('playing', onPlaying);
                 audioPlayer.removeEventListener('error', onError);
-                clearTimeout(timeout);
+                audioPlayer.removeEventListener('abort', onAbort);
+                if (timeout) clearTimeout(timeout);
+            };
+            const fail = (reason) => {
+                if (settled) return;
+                settled = true;
+                cleanup();
+                console.error('QuranHub audio playback failed:', {
+                    reason,
+                    mediaErrorCode: audioPlayer.error ? audioPlayer.error.code : null,
+                    mediaErrorMessage: audioPlayer.error ? audioPlayer.error.message : null,
+                    networkState: audioPlayer.networkState,
+                    readyState: audioPlayer.readyState,
+                    currentSrc: audioPlayer.currentSrc || audioPlayer.src
+                });
+                if (onFail) onFail(reason);
+            };
+            const onCanPlay = () => {
+                if (settled || !shouldAutoStart || playRequested) return;
+                playRequested = true;
+                const result = audioPlayer.play();
+                if (result && typeof result.then === 'function') {
+                    result.catch(error => fail('Playback was rejected: ' + (error && error.message ? error.message : String(error))));
+                }
+            };
+            const onPlaying = () => {
+                if (settled) return;
+                settled = true;
+                cleanup();
                 audioReady = true;
-                if (!shouldAutoStart) {
+                isPlaying = true;
+                setPlayIcon(true);
+                updateEqualizer();
+            };
+            const onError = () => {
+                const mediaError = audioPlayer.error;
+                const descriptions = {
+                    1: 'media loading was aborted',
+                    2: 'a network error interrupted the audio download',
+                    3: 'the audio could not be decoded',
+                    4: 'the audio format or source is unsupported'
+                };
+                fail(descriptions[mediaError ? mediaError.code : 0] || 'unknown media playback error');
+            };
+            const onAbort = () => fail('the audio request was aborted');
+            audioPlayer.addEventListener('canplay', onCanPlay);
+            audioPlayer.addEventListener('playing', onPlaying);
+            audioPlayer.addEventListener('error', onError);
+            audioPlayer.addEventListener('abort', onAbort);
+            timeout = setTimeout(() => fail('audio did not begin playing before the timeout'), 30000);
+            audioReady = false;
+            isPlaying = false;
+            audioPlayer.src = url;
+            audioPlayer.load();
+            if (!shouldAutoStart) {
+                const onReady = () => {
+                    if (settled) return;
+                    settled = true;
+                    cleanup();
+                    audioReady = true;
                     isPlaying = false;
                     setPlayIcon(false);
                     updateEqualizer();
@@ -418,29 +479,9 @@
                     if (subtitle && !subtitle.textContent.includes('ready — press Play')) {
                         subtitle.textContent += ' · ready — press Play';
                     }
-                    return;
-                }
-                const p = audioPlayer.play();
-                if (p) {
-                    p.then(() => { isPlaying = true; setPlayIcon(true); updateEqualizer(); })
-                     .catch(() => {});
-                }
-            };
-            const onError = () => {
-                audioPlayer.removeEventListener('canplay', onCanPlay);
-                audioPlayer.removeEventListener('error', onError);
-                clearTimeout(timeout);
-                if (onFail) onFail();
-            };
-            const timeout = setTimeout(() => {
-                audioPlayer.removeEventListener('canplay', onCanPlay);
-                audioPlayer.removeEventListener('error', onError);
-                if (onFail) onFail();
-            }, 15000);
-            audioPlayer.addEventListener('canplay', onCanPlay, { once: true });
-            audioPlayer.addEventListener('error', onError, { once: true });
-            audioPlayer.src = url;
-            audioPlayer.load();
+                };
+                audioPlayer.addEventListener('canplay', onReady, { once: true });
+            }
         }
 
         const AUDIO_DB_NAME = 'quranhub_audio';

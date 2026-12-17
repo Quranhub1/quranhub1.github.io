@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quranhub-shell-v23';
+const CACHE_NAME = 'quranhub-shell-v24';
 const DATA_CACHE = 'quranhub-data-v16';
 const AUDIO_CACHE = 'quranhub-audio-v16';
 
