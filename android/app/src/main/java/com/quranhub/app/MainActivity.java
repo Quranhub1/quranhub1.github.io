@@ -685,6 +685,7 @@ public class MainActivity extends Activity {
         try {
             if (key == null || !key.matches("[0-9]{1,3}:[0-9]{1,3}"))
                 throw new IllegalArgumentException("Invalid Surah/reciter key");
+            if (audioDirectory == null) throw new IllegalStateException("Offline audio directory is unavailable");
             File file = new File(audioDirectory, indexedAudioFileName(key));
             if (!file.isFile()) throw new IllegalStateException("Saved MP3 file is missing");
             if (!isValidMp3(file)) throw new IllegalStateException("MP3 header is invalid or file is too small");
@@ -828,13 +829,7 @@ public class MainActivity extends Activity {
                         }
                     }
                     index.remove(key);
-                    File temporary = new File(audioIndexFile.getParentFile(), "audio-index.tmp");
-                    try (FileOutputStream output = new FileOutputStream(temporary)) {
-                        output.write(index.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                        output.getFD().sync();
-                    }
-                    if (audioIndexFile.exists() && !audioIndexFile.delete()) return false;
-                    if (!temporary.renameTo(audioIndexFile)) return false;
+                    writeAudioIndexAtomically(index);
                     return true;
                 } catch (Exception error) {
                     android.util.Log.e("QuranHub", "Could not remove offline audio index entry", error);
