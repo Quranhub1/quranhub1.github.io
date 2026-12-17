@@ -1,19 +1,24 @@
 <header>
     <div class="header-content">
-        <div class="logo"><img class="logo-icon" src="./icon.svg" alt="QuranHub logo" width="50" height="50"><span class="logo-text">QuranHub</span></div>
-        <nav aria-label="Main navigation">
-            <a href="#home">Home</a>
-            <a href="#surahs">All Surahs</a>
-            <a href="/surah/">Surah Directory</a>
-            <a href="#savedSection" onclick="showSaved(event)">Saved</a>
-            <a href="#" onclick="showOfflineLibraryOverview();return false;">Offline Library</a>
-            <a href="#" onclick="showAudioLibrary();return false;">Audio Downloads</a>
-            <a href="#about">About</a>
-            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme" aria-label="Toggle colour theme">
-                <i class="fas fa-moon" id="themeIcon"></i>
-            </button>
-        </nav>
-        <button class="download-all-btn" onclick="showFullQuranOptions()"><i class="fas fa-download"></i> Download Full Quran</button>
-        <button class="install-app-btn" id="installAppBtn" onclick="installApp()" title="Install app"><i class="fas fa-plus-circle"></i> Install App</button>
+        <div class="header-top-row">
+            <div class="logo"><img class="logo-icon" src="./icon.svg" alt="QuranHub logo" width="50" height="50"><span class="logo-text">QuranHub</span></div>
+            <button class="header-menu-toggle" type="button" aria-controls="headerMenu" aria-expanded="false" aria-label="Open navigation menu" onclick="const menu=document.getElementById('headerMenu');const open=menu.classList.toggle('is-open');this.setAttribute('aria-expanded',String(open));this.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');this.innerHTML=open?'&times;':'☰';">☰</button>
+        </div>
+        <div class="header-menu" id="headerMenu">
+            <nav aria-label="Main navigation">
+                <a href="#home">Home</a>
+                <a href="#surahs">All Surahs</a>
+                <a href="/surah/">Surah Directory</a>
+                <a href="#savedSection" onclick="showSaved(event)">Saved</a>
+                <a href="#" onclick="showOfflineLibraryOverview();return false;">Offline Library</a>
+                <a href="#" onclick="showAudioLibrary();return false;">Audio Downloads</a>
+                <a href="#about">About</a>
+                <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme" aria-label="Toggle colour theme"><i class="fas fa-moon" id="themeIcon"></i></button>
+            </nav>
+            <div class="header-actions">
+                <button class="download-all-btn" onclick="showFullQuranOptions()"><i class="fas fa-download"></i> Download Full Quran</button>
+                <button class="install-app-btn" id="installAppBtn" onclick="installApp()" title="Install app"><i class="fas fa-plus-circle"></i> Install App</button>
+            </div>
+        </div>
     </div>
 </header>
