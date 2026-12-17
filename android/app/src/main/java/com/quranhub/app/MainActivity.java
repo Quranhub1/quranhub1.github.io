@@ -1,6 +1,9 @@
 package com.quranhub.app;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.pm.PackageManager;
+import android.widget.Toast;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Environment;
@@ -184,6 +187,46 @@ public class MainActivity extends Activity {
         });
     }
 
+
+    private void initializeQuranHubStorage() {
+        if (android.os.Build.VERSION.SDK_INT >= 23 &&
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] { Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE }, 7412);
+            return;
+        }
+        quranHubDirectory = new File(Environment.getExternalStorageDirectory(), "QuranHub");
+        audioDirectory = new File(quranHubDirectory, "Audio");
+        audioMetadataDirectory = new File(quranHubDirectory, "Metadata");
+        String[] folders = { "QuranText", "Surahs", "Ayahs", "Reciters", "Bookmarks", "Settings", "Audio", "Metadata" };
+        for (String folder : folders) {
+            File directory = new File(quranHubDirectory, folder);
+            if (!directory.exists() && !directory.mkdirs()) {
+                Toast.makeText(this, "Cannot create Internal storage/QuranHub/" + folder, Toast.LENGTH_LONG).show();
+                quranHubDirectory = null;
+                audioDirectory = null;
+                audioMetadataDirectory = null;
+                return;
+            }
+        }
+        audioExecutor.execute(() -> {
+            copyBundledContentOnce("offline-content", new File(quranHubDirectory, "QuranText"), ".quran-text-copied");
+            copyBundledContentOnce("surah", new File(quranHubDirectory, "Surahs"), ".surahs-copied");
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 7412) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                initializeQuranHubStorage();
+                if (webView != null) webView.evaluateJavascript("window.onQuranHubStorageReady && window.onQuranHubStorageReady(true)", null);
+            } else {
+                Toast.makeText(this, "Storage permission is required for the visible QuranHub offline library.", Toast.LENGTH_LONG).show();
+                if (webView != null) webView.evaluateJavascript("window.onQuranHubStorageReady && window.onQuranHubStorageReady(false)", null);
+            }
+        }
+    }
 
     private String safeFolderName(String value, String fallback) {
         if (value == null || value.trim().isEmpty()) return fallback;
@@ -386,22 +429,7 @@ public class MainActivity extends Activity {
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
         );
         webUpdateDirectory = new File(getFilesDir(), "web-update");
-        File externalRoot = getExternalFilesDir(null);
-        quranHubDirectory = new File(externalRoot != null ? externalRoot : getFilesDir(), "QuranHub");
-        audioDirectory = new File(quranHubDirectory, "Audio");
-        audioMetadataDirectory = new File(quranHubDirectory, "Metadata");
-        new File(quranHubDirectory, "QuranText").mkdirs();
-        new File(quranHubDirectory, "Surahs").mkdirs();
-        new File(quranHubDirectory, "Ayahs").mkdirs();
-        new File(quranHubDirectory, "Reciters").mkdirs();
-        new File(quranHubDirectory, "Bookmarks").mkdirs();
-        new File(quranHubDirectory, "Settings").mkdirs();
-        audioDirectory.mkdirs();
-        audioMetadataDirectory.mkdirs();
-        audioExecutor.execute(() -> {
-            copyBundledContentOnce("offline-content", new File(quranHubDirectory, "QuranText"), ".quran-text-copied");
-            copyBundledContentOnce("surah", new File(quranHubDirectory, "Surahs"), ".surahs-copied");
-        });
+        initializeQuranHubStorage();
 
         assetLoader = new WebViewAssetLoader.Builder()
             .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
