@@ -19,7 +19,9 @@
             const pending = pendingAndroidAudioDownloads.get(key);
             if (pending && typeof pending.onProgress === 'function') pending.onProgress(loaded, total);
         };
-        function downloadAudioWithAndroid(audioUrl, key) {
+        function reciterNameForId(id) { const reciter = RECITERS.find(item => Number(item.id) === Number(id)); return reciter ? reciter.name : 'Reciter_' + id; }
+
+        function downloadAudioWithAndroid(audioUrl, key, surahName, reciterName) {
             return new Promise((resolve, reject) => {
                 const bridge = window.QuranHubNative;
                 if (!bridge || typeof bridge.downloadAudio !== 'function') {
@@ -36,7 +38,7 @@
                 }, 180000);
                 pendingAndroidAudioDownloads.set(key, { resolve, reject, timeout });
                 try {
-                    bridge.downloadAudio(audioUrl, key);
+                    bridge.downloadAudio(audioUrl, key, surahName, reciterName);
                 } catch (error) {
                     clearTimeout(timeout);
                     pendingAndroidAudioDownloads.delete(key);
@@ -110,7 +112,7 @@
         async function isReciterAudioSaved(reciterId, number) {
             const key = reciterId + ':' + number;
             try {
-                if (window.QuranHubNative && typeof window.QuranHubNative.getAudioUrl === 'function') return !!window.QuranHubNative.getAudioUrl(key);
+                if (window.QuranHubNative && typeof window.QuranHubNative.getAudioUrl === 'function') return !!window.QuranHubNative.getAudioUrl(key, surahs[number - 1].name, reciterNameForId(reciterId));
                 const blob = await getAudioBlob(key);
                 return !!(blob && blob.size >= 1024);
             } catch (error) { console.warn('Could not verify saved reciter audio:', error); return false; }
@@ -124,7 +126,7 @@
                 // Native Android files are the primary offline store. Play them directly
                 // instead of copying large MP3s into IndexedDB a second time.
                 if (window.QuranHubNative && typeof window.QuranHubNative.getAudioUrl === 'function') {
-                    const nativeUrl = window.QuranHubNative.getAudioUrl(key);
+                    const nativeUrl = window.QuranHubNative.getAudioUrl(key, name, reciterNameForId(reciterId));
                     if (nativeUrl) {
                         document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved on this device';
                         loadAndPlay(nativeUrl, () => showAudioError('The saved audio for ' + name + ' could not be played.'), autoStart);
@@ -144,7 +146,7 @@
                     try {
                         if (window.QuranHubNative && typeof window.QuranHubNative.downloadAudio === 'function') {
                             document.getElementById('audioPlayerSubtitle').textContent = 'Downloading ' + name + ' to device storage…';
-                            const localUrl = await downloadAudioWithAndroid(streamUrl, key);
+                            const localUrl = await downloadAudioWithAndroid(streamUrl, key, name, reciterNameForId(reciterId));
                             if (!localUrl) throw new Error('Android did not return the saved audio location');
                             if (token !== audioLoadToken) return;
                             document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved on this device';
@@ -223,9 +225,16 @@
                     return;
                 }
                 const p = audioPlayer.play();
-                if (p) {
+                if (p && typeof p.then === 'function') {
                     p.then(() => { isPlaying = true; setPlayIcon(true); updateEqualizer(); })
-                     .catch(() => {});
+                     .catch(error => {
+                        isPlaying = false;
+                        audioReady = false;
+                        setPlayIcon(false);
+                        updateEqualizer();
+                        const reason = error && error.message ? error.message : 'Playback was rejected by the device.';
+                        showAudioError('Audio loaded but playback could not start: ' + reason + '. Press Play to retry.');
+                     });
                 }
             };
             const onError = () => {
@@ -412,14 +421,20 @@
                     return;
                 }
                 if (audioPlayer.src) {
-                    audioPlayer.play().then(() => {
-                        isPlaying = true;
-                        document.getElementById('playPauseIcon').classList.remove('fa-play');
-                        document.getElementById('playPauseIcon').classList.add('fa-pause');
-                        updateEqualizer();
-                    }).catch(err => {
-                        console.log('Play error:', err);
-                    });
+                    const playAttempt = audioPlayer.play();
+                    if (playAttempt && typeof playAttempt.then === 'function') {
+                        playAttempt.then(() => {
+                            isPlaying = true;
+                            setPlayIcon(true);
+                            updateEqualizer();
+                        }).catch(err => {
+                            isPlaying = false;
+                            setPlayIcon(false);
+                            updateEqualizer();
+                            const reason = err && err.message ? err.message : 'The Android audio player rejected playback.';
+                            showAudioError('Playback could not start: ' + reason + '. Tap Play again, check media volume, and try another reciter if needed.');
+                        });
+                    }
                 }
             }
         }
@@ -540,13 +555,19 @@
         }
 
         let previousVolume = 100;
-        const savedVolume = Number(storageGet('quranhub_volume'));
+        const storedVolume = storageGet('quranhub_volume');
+        // Do not convert a missing value (null) to Number(null) === 0:
+        // that silently muted every first-time installation.
+        const savedVolume = storedVolume === null || storedVolume === undefined || storedVolume === ''
+            ? 100 : Number(storedVolume);
+        const volumeSlider = document.getElementById('volumeSlider');
         if (Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 100) {
             audioPlayer.volume = savedVolume / 100;
             if (savedVolume > 0) previousVolume = savedVolume;
-            const volumeSlider = document.getElementById('volumeSlider');
-            if (volumeSlider) volumeSlider.value = savedVolume;
+        } else {
+            audioPlayer.volume = 1;
         }
+        if (volumeSlider) volumeSlider.value = Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 100 ? savedVolume : 100;
         function setVolume(value) {
             audioPlayer.volume = value / 100;
             storageSet('quranhub_volume', String(value));
@@ -761,8 +782,8 @@
 
                     if (window.QuranHubNative && typeof window.QuranHubNative.downloadAudio === 'function') {
                         updateProgress('Downloading ' + reciter.name + ' to device storage…');
-                        await downloadAudioWithAndroid(audioUrl, key);
-                        const savedUrl = window.QuranHubNative.getAudioUrl(key);
+                        await downloadAudioWithAndroid(audioUrl, key, name, reciter.name);
+                        const savedUrl = window.QuranHubNative.getAudioUrl(key, name, reciter.name);
                         if (!savedUrl) throw new Error('Android finished downloading but the saved file could not be verified');
                         completed++;
                         updateProgress('Saved ' + reciter.name + ' on this device.');
