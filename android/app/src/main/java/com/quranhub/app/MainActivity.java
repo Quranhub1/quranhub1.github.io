@@ -17,6 +17,7 @@ import android.os.Build;
 import android.os.Environment;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.util.AtomicFile;
 import android.net.Uri;
 import android.view.View;
 import android.webkit.JavascriptInterface;
@@ -572,13 +573,127 @@ public class MainActivity extends Activity {
         entry.put("bytes", bytes);
         entry.put("savedAt", System.currentTimeMillis());
         index.put(key, entry);
-        File temporary = new File(audioIndexFile.getParentFile(), "audio-index.tmp");
-        try (FileOutputStream output = new FileOutputStream(temporary)) {
+        writeAudioIndexAtomically(index);
+    }
+
+    private void writeAudioIndexAtomically(JSONObject index) throws Exception {
+        if (audioIndexFile == null) throw new IllegalStateException("Audio index location is unavailable");
+        AtomicFile atomic = new AtomicFile(audioIndexFile);
+        FileOutputStream output = null;
+        try {
+            output = atomic.startWrite();
             output.write(index.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             output.getFD().sync();
+            atomic.finishWrite(output);
+        } catch (Exception error) {
+            if (output != null) atomic.failWrite(output);
+            throw error;
         }
-        if (audioIndexFile.exists() && !audioIndexFile.delete()) throw new IllegalStateException("Could not update audio index");
-        if (!temporary.renameTo(audioIndexFile)) throw new IllegalStateException("Could not save audio index");
+    }
+
+    private synchronized JSONObject inspectAudioLibrary() {
+        JSONObject report = new JSONObject();
+        int valid = 0, corrupt = 0, unindexed = 0, temporary = 0;
+        long bytes = 0;
+        JSONArray files = new JSONArray();
+        try {
+            JSONObject index = new JSONObject();
+            if (audioIndexFile != null && audioIndexFile.isFile()) {
+                try (InputStream input = new FileInputStream(audioIndexFile);
+                     java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[4096]; int count;
+                    while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                    index = new JSONObject(new String(output.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
+                }
+            }
+            File[] entries = audioDirectory == null ? null : audioDirectory.listFiles();
+            if (entries != null) for (File file : entries) {
+                String name = file.getName();
+                if (name.endsWith(".part") || name.startsWith("quranhub_audio_")) { temporary++; continue; }
+                if (!name.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.mp3")) continue;
+                bytes += file.length();
+                String key = name.substring(6, name.length() - 4).replace('_', ':');
+                boolean validFile = isValidMp3(file);
+                if (validFile) valid++; else corrupt++;
+                JSONObject item = new JSONObject();
+                item.put("key", key);
+                item.put("file", name);
+                item.put("bytes", file.length());
+                item.put("valid", validFile);
+                files.put(item);
+                JSONObject indexed = index.optJSONObject(key);
+                if (indexed == null || !name.equals(indexed.optString("file", ""))) unindexed++;
+            }
+            report.put("directory", audioDirectory == null ? "" : audioDirectory.getAbsolutePath());
+            report.put("directoryExists", audioDirectory != null && audioDirectory.isDirectory());
+            report.put("indexExists", audioIndexFile != null && audioIndexFile.isFile());
+            report.put("savedFiles", valid + corrupt);
+            report.put("verifiedFiles", valid);
+            report.put("corruptFiles", corrupt);
+            report.put("unindexedFiles", unindexed);
+            report.put("temporaryFiles", temporary);
+            report.put("totalBytes", bytes);
+            report.put("files", files);
+            report.put("status", corrupt == 0 && unindexed == 0 ? "healthy" : "attention");
+        } catch (Exception error) {
+            try { report.put("status", "error"); report.put("error", error.getMessage()); } catch (Exception ignored) { }
+        }
+        return report;
+    }
+
+    private synchronized JSONObject rebuildAudioIndex() {
+        JSONObject result = new JSONObject();
+        try {
+            if (audioDirectory == null || !audioDirectory.isDirectory())
+                throw new IllegalStateException("Offline audio directory is unavailable");
+            JSONObject rebuilt = new JSONObject();
+            File[] entries = audioDirectory.listFiles();
+            if (entries != null) for (File file : entries) {
+                String name = file.getName();
+                if (!name.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.mp3") || !isValidMp3(file)) continue;
+                String key = name.substring(6, name.length() - 4).replace('_', ':');
+                JSONObject entry = new JSONObject();
+                entry.put("file", name);
+                entry.put("bytes", file.length());
+                entry.put("savedAt", file.lastModified());
+                rebuilt.put(key, entry);
+            }
+            writeAudioIndexAtomically(rebuilt);
+            result.put("success", true);
+            result.put("indexedFiles", rebuilt.length());
+        } catch (Exception error) {
+            try { result.put("success", false); result.put("error", error.getMessage()); } catch (Exception ignored) { }
+        }
+        return result;
+    }
+
+    private synchronized JSONObject testSavedAudio(String key) {
+        JSONObject result = new JSONObject();
+        try {
+            if (key == null || !key.matches("[0-9]{1,3}:[0-9]{1,3}"))
+                throw new IllegalArgumentException("Invalid Surah/reciter key");
+            File file = new File(audioDirectory, indexedAudioFileName(key));
+            if (!file.isFile()) throw new IllegalStateException("Saved MP3 file is missing");
+            if (!isValidMp3(file)) throw new IllegalStateException("MP3 header is invalid or file is too small");
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            long readBytes = 0;
+            try (InputStream input = new FileInputStream(file)) {
+                byte[] buffer = new byte[65536]; int count;
+                while ((count = input.read(buffer)) != -1) { digest.update(buffer, 0, count); readBytes += count; }
+            }
+            if (readBytes != file.length()) throw new IllegalStateException("File read was incomplete");
+            StringBuilder checksum = new StringBuilder();
+            for (byte value : digest.digest()) checksum.append(String.format(java.util.Locale.US, "%02x", value & 0xff));
+            result.put("success", true);
+            result.put("key", key);
+            result.put("file", file.getName());
+            result.put("bytes", readBytes);
+            result.put("sha256", checksum.toString());
+            result.put("message", "MP3 header and complete file read passed");
+        } catch (Exception error) {
+            try { result.put("success", false); result.put("key", key == null ? "" : key); result.put("error", error.getMessage()); } catch (Exception ignored) { }
+        }
+        return result;
     }
 
     private String indexedAudioFileName(String key) {
@@ -749,12 +864,12 @@ public class MainActivity extends Activity {
                     connection.setInstanceFollowRedirects(true);
                     connection.setRequestProperty("User-Agent", "QuranHub Android");
                     int status = connection.getResponseCode();
-                    if (status < 200 || status >= 300)
-                        throw new IllegalStateException("Audio server returned HTTP " + status);
+                    if (status != HttpURLConnection.HTTP_OK)
+                        throw new IllegalStateException("Audio server returned HTTP " + status + " (expected 200)");
                     String finalAudioHost = connection.getURL().getHost();
                     if (!isAllowedAudioHost(finalAudioHost))
                         throw new IllegalStateException("Audio server redirected to unsupported host: " + finalAudioHost);
-                    int total = connection.getContentLength();
+                    long total = connection.getContentLengthLong();
                     temporary = File.createTempFile("quranhub_audio_", ".part", audioDirectory);
                     long loaded = 0;
                     try (InputStream input = connection.getInputStream();
@@ -764,12 +879,12 @@ public class MainActivity extends Activity {
                         while ((count = input.read(buffer)) != -1) {
                             output.write(buffer, 0, count);
                             loaded += count;
-                            if (loaded % (512 * 1024) < count) notifyAudioProgress(key, loaded, total);
+                            if (loaded % (512 * 1024) < count) notifyAudioProgress(key, loaded, total > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) total);
                         }
                         output.getFD().sync();
                     }
                     if (loaded < 1024) throw new IllegalStateException("Audio response is empty or incomplete");
-                    if (total > 0 && loaded != total) throw new IllegalStateException("Audio download was incomplete");
+                    if (total > 0 && loaded != total) throw new IllegalStateException("Audio download was incomplete: received " + loaded + " of " + total + " bytes");
                     if (!isValidMp3(temporary)) throw new IllegalStateException("The server response is not a valid MP3 audio file");
                     if (destination.exists() && !destination.delete()) throw new IllegalStateException("Could not replace the old audio file");
                     if (!temporary.renameTo(destination)) throw new IllegalStateException("Could not save MP3 audio file");
@@ -784,6 +899,21 @@ public class MainActivity extends Activity {
                 }
             });
         }
+        @JavascriptInterface
+        public String getAudioDiagnosticsJson() {
+            return inspectAudioLibrary().toString();
+        }
+
+        @JavascriptInterface
+        public String repairAudioIndex() {
+            return rebuildAudioIndex().toString();
+        }
+
+        @JavascriptInterface
+        public String testSavedAudio(String key) {
+            return testSavedAudio(key).toString();
+        }
+
         @JavascriptInterface
         public void checkForUpdates() {
             audioExecutor.execute(() -> {
