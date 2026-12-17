@@ -53,6 +53,107 @@
             if (panel) setTimeout(() => { panel.style.display = 'none'; }, success ? 2200 : 5000);
         }
 
+        function ensureOfflineAudioDiagnostics() {
+            if (!window.QuranHubNative || typeof window.QuranHubNative.getAudioDiagnosticsJson !== 'function') return;
+            if (document.getElementById('qh-audio-diagnostics-trigger')) return;
+            const trigger = document.createElement('button');
+            trigger.id = 'qh-audio-diagnostics-trigger';
+            trigger.type = 'button';
+            trigger.textContent = 'Audio health';
+            trigger.style.cssText = 'position:fixed;right:12px;bottom:76px;z-index:11990;border:1px solid var(--accent,#d4a853);border-radius:20px;padding:9px 13px;background:var(--card-bg,#173326);color:var(--text-primary,#fff);font-weight:700;font-size:12px;box-shadow:0 3px 14px rgba(0,0,0,.25)';
+            trigger.addEventListener('click', openOfflineAudioDiagnostics);
+            document.body.appendChild(trigger);
+        }
+
+        function openOfflineAudioDiagnostics() {
+            const bridge = window.QuranHubNative;
+            if (!bridge || typeof bridge.getAudioDiagnosticsJson !== 'function') {
+                alert('Offline audio diagnostics are available in the installed Android app.');
+                return;
+            }
+            let panel = document.getElementById('qh-audio-diagnostics-panel');
+            if (!panel) {
+                panel = document.createElement('div');
+                panel.id = 'qh-audio-diagnostics-panel';
+                panel.style.cssText = 'position:fixed;inset:12% 5% auto;max-height:76vh;overflow:auto;z-index:12010;background:var(--card-bg,#173326);color:var(--text-primary,#fff);border:1px solid var(--accent,#d4a853);border-radius:14px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.55)';
+                panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><strong>Offline audio diagnostics</strong><button id="qh-audio-diagnostics-close" type="button">Close</button></div><pre id="qh-audio-diagnostics-output" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.5;margin:12px 0"></pre><div style="display:flex;flex-wrap:wrap;gap:8px"><button id="qh-audio-diagnostics-refresh" type="button">Scan files</button><button id="qh-audio-diagnostics-repair" type="button">Rebuild library index</button><button id="qh-audio-diagnostics-test" type="button">Test current Surah</button></div>';
+                document.body.appendChild(panel);
+                panel.querySelector('#qh-audio-diagnostics-close').addEventListener('click', () => panel.remove());
+                panel.querySelector('#qh-audio-diagnostics-refresh').addEventListener('click', refreshOfflineAudioDiagnostics);
+                panel.querySelector('#qh-audio-diagnostics-repair').addEventListener('click', () => {
+                    try {
+                        const result = JSON.parse(bridge.repairAudioIndex());
+                        refreshOfflineAudioDiagnostics();
+                        document.getElementById('qh-audio-diagnostics-output').textContent += '\n\nIndex repair: ' + JSON.stringify(result, null, 2);
+                    } catch (error) { document.getElementById('qh-audio-diagnostics-output').textContent = 'Index repair failed: ' + error.message; }
+                });
+                panel.querySelector('#qh-audio-diagnostics-test').addEventListener('click', () => {
+                    if (!currentSurahNumber || !currentReciterId) {
+                        document.getElementById('qh-audio-diagnostics-output').textContent = 'Select a Surah and reciter first, then run this test.';
+                        return;
+                    }
+                    try {
+                        const key = currentReciterId + ':' + currentSurahNumber;
+                        const result = JSON.parse(bridge.testSavedAudio(key));
+                        document.getElementById('qh-audio-diagnostics-output').textContent = 'Playback file test:\n' + JSON.stringify(result, null, 2);
+                    } catch (error) { document.getElementById('qh-audio-diagnostics-output').textContent = 'Audio test failed: ' + error.message; }
+                });
+            }
+            panel.style.display = 'block';
+            refreshOfflineAudioDiagnostics();
+        }
+
+        function refreshOfflineAudioDiagnostics() {
+            const bridge = window.QuranHubNative;
+            const output = document.getElementById('qh-audio-diagnostics-output');
+            if (!bridge || !output) return;
+            try {
+                const report = JSON.parse(bridge.getAudioDiagnosticsJson());
+                output.textContent = 'Library status: ' + report.status +
+                    '\nSaved files: ' + report.savedFiles +
+                    '\nVerified files: ' + report.verifiedFiles +
+                    '\nCorrupt files: ' + report.corruptFiles +
+                    '\nFiles missing from index: ' + report.unindexedFiles +
+                    '\nInterrupted temporary files: ' + report.temporaryFiles +
+                    '\nStorage used: ' + formatAudioBytes(report.totalBytes) +
+                    '\nDirectory: ' + report.directory +
+                    (report.error ? '\nError: ' + report.error : '');
+            } catch (error) { output.textContent = 'Could not read diagnostics: ' + error.message; }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', ensureOfflineAudioDiagnostics, { once: true });
+        } else {
+            ensureOfflineAudioDiagnostics();
+        }
+
+        function recoverNativeAudioPlayback(key, name, autoStart) {
+            const bridge = window.QuranHubNative;
+            if (!bridge || typeof bridge.testSavedAudio !== 'function') {
+                showAudioError('The saved audio for ' + name + ' could not be played. Run Audio health diagnostics.');
+                return;
+            }
+            try {
+                let test = JSON.parse(bridge.testSavedAudio(key));
+                if (!test.success && typeof bridge.repairAudioIndex === 'function') {
+                    JSON.parse(bridge.repairAudioIndex());
+                    test = JSON.parse(bridge.testSavedAudio(key));
+                }
+                if (!test.success) {
+                    showAudioError('Saved audio failed its integrity test: ' + (test.error || 'unknown file error') + '. Delete and download this Surah again.');
+                    return;
+                }
+                const repairedUrl = bridge.getAudioUrl(key);
+                if (!repairedUrl) {
+                    showAudioError('The MP3 passed its file test, but its library entry could not be opened. Run Audio health diagnostics.');
+                    return;
+                }
+                loadAndPlay(repairedUrl, () => showAudioError('The MP3 passed its file test but Android WebView could not decode it. Check the audio source or try downloading it again.'), autoStart);
+            } catch (error) {
+                showAudioError('Audio recovery failed: ' + error.message);
+            }
+        }
+
         function downloadAudioWithAndroid(audioUrl, key, onProgress) {
             return new Promise((resolve, reject) => {
                 const bridge = window.QuranHubNative;
@@ -209,7 +310,7 @@
                     const nativeUrl = window.QuranHubNative.getAudioUrl(key);
                     if (nativeUrl) {
                         document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved on this device';
-                        loadAndPlay(nativeUrl, () => showAudioError('The saved audio for ' + name + ' could not be played.'), autoStart);
+                        loadAndPlay(nativeUrl, () => recoverNativeAudioPlayback(key, name, autoStart), autoStart);
                         return;
                     }
                 }
@@ -239,7 +340,7 @@
                             document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved on this device';
                             // Play the native file directly. Copying a complete Surah into a
                             // second in-memory Blob wastes RAM on lower-memory Android phones.
-                            loadAndPlay(localUrl, () => showAudioError('The downloaded audio for ' + name + ' could not be played. Please download it again.'), autoStart);
+                            loadAndPlay(localUrl, () => recoverNativeAudioPlayback(key, name, autoStart), autoStart);
                             return;
                         } else {
                             blob = await fetchAudioBlobWithProgress(streamUrl);
