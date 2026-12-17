@@ -332,4 +332,31 @@
             transition: all 0.3s; white-space: nowrap;
         }
         .install-app-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(212,168,83,0.4); }
-    
+
+/* Compact, collapsible primary header */
+header { padding: .45rem 1rem; }
+.header-content { min-height: 48px; gap: 1rem; }
+.header-top-row { display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; }
+.logo { gap: 9px; }
+.logo-icon { width: 36px; height: 36px; flex-basis: 36px; }
+.logo-text { font-size: 1.2rem; }
+.header-menu { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; min-width: 0; }
+.header-menu nav { gap: 1rem; }
+.header-menu nav a { font-size: .92rem; }
+.header-actions { display: flex; align-items: center; gap: .5rem; }
+.header-actions .download-all-btn, .header-actions .install-app-btn { padding: .55rem .8rem; font-size: .85rem; }
+.header-menu-toggle { display: none; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); color: var(--text-primary); width: 40px; height: 38px; font-size: 1.35rem; cursor: pointer; }
+@media (max-width: 768px) {
+  header { padding: .4rem .75rem; }
+  .header-content { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .header-top-row { width: 100%; min-height: 42px; }
+  .header-menu-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  .header-menu { display: none; width: 100%; flex-direction: column; align-items: stretch; gap: .75rem; padding: .75rem 0 .35rem; }
+  .header-menu.is-open { display: flex; }
+  .header-menu nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; justify-content: stretch; }
+  .header-menu nav a { display: block; padding: .55rem .65rem; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 7px; font-size: .9rem; }
+  .header-menu nav .theme-toggle { width: 100%; height: 38px; border-radius: 7px; }
+  .header-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+  .header-actions .download-all-btn, .header-actions .install-app-btn { justify-content: center; padding: .6rem .4rem; font-size: .78rem; }
+  main { padding: 88px 1rem 40px; }
+}
