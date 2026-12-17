@@ -41,12 +41,8 @@ import java.security.MessageDigest;
 import java.security.KeyStore;
 import javax.crypto.Cipher;
 import javax.crypto.CipherInputStream;
-import javax.crypto.CipherOutputStream;
-import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
-import android.security.keystore.KeyGenParameterSpec;
-import android.security.keystore.KeyProperties;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -429,37 +425,12 @@ public class MainActivity extends Activity {
         return "audio_" + key.replace(':', '_') + ".mp3";
     }
 
-    private SecretKey getOrCreateAudioKey() throws Exception {
+    private SecretKey getExistingAudioKey() throws Exception {
         KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
         keyStore.load(null);
         java.security.Key existing = keyStore.getKey(AUDIO_KEY_ALIAS, null);
         if (existing instanceof SecretKey) return (SecretKey) existing;
-        KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
-        generator.init(new KeyGenParameterSpec.Builder(AUDIO_KEY_ALIAS,
-            KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setRandomizedEncryptionRequired(true)
-            .build());
-        return generator.generateKey();
-    }
-
-    private void encryptAudioFile(File source, File destination) throws Exception {
-        SecretKey key = getOrCreateAudioKey();
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, key);
-        byte[] iv = cipher.getIV();
-        try (FileInputStream input = new FileInputStream(source);
-             FileOutputStream raw = new FileOutputStream(destination)) {
-            raw.write(QHA_MAGIC);
-            raw.write(iv);
-            try (CipherOutputStream encrypted = new CipherOutputStream(raw, cipher)) {
-                byte[] buffer = new byte[65536]; int count;
-                while ((count = input.read(buffer)) != -1) encrypted.write(buffer, 0, count);
-                encrypted.flush();
-            }
-        }
-        try (FileOutputStream sync = new FileOutputStream(destination, true)) { sync.getFD().sync(); }
+        throw new IllegalStateException("The original QuranHub audio key is unavailable; encrypted downloads were left untouched");
     }
 
     private boolean isValidQha(File file) {
@@ -485,7 +456,7 @@ public class MainActivity extends Activity {
             }
             byte[] iv = java.util.Arrays.copyOfRange(header, 4, 16);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateAudioKey(), new GCMParameterSpec(128, iv));
+            cipher.init(Cipher.DECRYPT_MODE, getExistingAudioKey(), new GCMParameterSpec(128, iv));
             return new CipherInputStream(input, cipher);
         } catch (Exception error) {
             input.close();
