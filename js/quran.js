@@ -107,6 +107,50 @@ function surahSeoSlug(surah) {
             storageSet('quranhub_bookmarks', JSON.stringify(bookmarks));
         }
 
+        function getVerseBookmarks() {
+            const saved = safeLocalJSON('quranhub_verse_bookmarks', []);
+            return Array.isArray(saved) ? saved.filter(item => item && Number.isInteger(Number(item.surah)) && Number.isInteger(Number(item.ayah))) : [];
+        }
+
+        function toggleVerseBookmark(surahNumber, verseNumber, button) {
+            const saved = getVerseBookmarks();
+            const key = surahNumber + ':' + verseNumber;
+            const exists = saved.some(item => item.surah + ':' + item.ayah === key);
+            const next = exists
+                ? saved.filter(item => item.surah + ':' + item.ayah !== key)
+                : saved.concat([{ surah: surahNumber, ayah: verseNumber, savedAt: Date.now() }]);
+            storageSet('quranhub_verse_bookmarks', JSON.stringify(next));
+            if (button) {
+                button.classList.toggle('is-saved', !exists);
+                button.setAttribute('aria-label', exists ? 'Save this ayah' : 'Remove ayah bookmark');
+                button.innerHTML = exists ? '<i class="far fa-bookmark"></i>' : '<i class="fas fa-bookmark"></i>';
+            }
+            showToast(exists ? 'Ayah bookmark removed.' : 'Ayah saved to your bookmarks.');
+        }
+
+        function openSavedAyah(surahNumber, verseNumber) {
+            closeModal();
+            viewVisualQuran(surahNumber);
+            window.setTimeout(() => {
+                const target = document.querySelector('#visContent [data-vkey="' + surahNumber + ':' + verseNumber + '"]');
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 650);
+        }
+
+        function showVerseBookmarks() {
+            const saved = getVerseBookmarks().sort((a, b) => a.surah - b.surah || a.ayah - b.ayah);
+            if (!saved.length) {
+                showModal('Saved Ayahs', '<p>You have not bookmarked any Ayahs yet. Open a Surah and tap the bookmark icon beside an Ayah number.</p>');
+                return;
+            }
+            const rows = saved.map(item => {
+                const surah = surahs[item.surah - 1];
+                if (!surah || item.ayah < 1 || item.ayah > surah.verses) return '';
+                return '<button class="saved-ayah-row" onclick="openSavedAyah(' + item.surah + ',' + item.ayah + ')"><span><strong>' + escapeHtml(surah.name) + '</strong><small>Ayah ' + item.ayah + '</small></span><i class="fas fa-chevron-right"></i></button>';
+            }).filter(Boolean).join('');
+            showModal('Saved Ayahs (' + saved.length + ')', '<div class="saved-ayah-list">' + rows + '</div>');
+        }
+
         function shareSurah(number, name) {
             const url = `${window.location.origin}${window.location.pathname}#surah-card-${number}`;
             const text = `Surah ${name} - QuranHub`;
@@ -665,9 +709,125 @@ function surahSeoSlug(surah) {
                 '<p style="margin-top:16px;color:var(--text-secondary);">Open the Read or Translation buttons on this Surah card to view its full text inside QuranHub.</p>');
         }
 
+        function getReadingProgress() {
+            return safeLocalJSON('quranhub_reading_progress', { lastRead: null, surahs: {} });
+        }
+
+        function recordReadingProgress(surahNumber, verseNumber) {
+            const progress = getReadingProgress();
+            progress.lastRead = { surah: surahNumber, verse: verseNumber, updatedAt: Date.now() };
+            progress.surahs = progress.surahs || {};
+            const previous = Number(progress.surahs[surahNumber]) || 0;
+            progress.surahs[surahNumber] = Math.max(previous, verseNumber);
+            storageSet('quranhub_reading_progress', JSON.stringify(progress));
+            renderReadingProgressCard();
+        }
+
+        function continueReading() {
+            const progress = getReadingProgress();
+            const last = progress.lastRead;
+            if (!last || !surahs[last.surah - 1]) {
+                viewVisualQuran(1);
+                return;
+            }
+            viewVisualQuran(last.surah);
+            const target = document.getElementById('visContent');
+            const key = last.surah + ':' + last.verse;
+            const scrollToSavedAyah = () => {
+                const ayah = target && target.querySelector('[data-vkey="' + key + '"]');
+                if (ayah) ayah.scrollIntoView({ behavior: 'auto', block: 'center' });
+            };
+            window.setTimeout(scrollToSavedAyah, 500);
+        }
+
+        function renderReadingProgressCard() {
+            const card = document.getElementById('readingProgressCard');
+            if (!card) return;
+            const progress = getReadingProgress();
+            const last = progress.lastRead;
+            const completedSurahs = Object.keys(progress.surahs || {}).length;
+            if (!last || !surahs[last.surah - 1]) {
+                card.innerHTML = '<div><strong>Continue your Quran reading</strong><p>Start reading a Surah. QuranHub will remember your last reading position on this device.</p></div><button class="action-btn" onclick="continueReading()">Start reading</button>';
+                return;
+            }
+            const surah = surahs[last.surah - 1];
+            const verseCount = surah.verses || 1;
+            const percent = Math.min(100, Math.round((Number(last.verse) / verseCount) * 100));
+            card.innerHTML = '<div class="reading-progress-copy"><strong>Continue reading</strong><p>Surah ' + escapeHtml(surah.name) + ' · Ayah ' + Number(last.verse) + ' of ' + verseCount + '</p><div class="reading-progress-track"><span style="width:' + percent + '%"></span></div><small>' + percent + '% of this Surah · ' + completedSurahs + ' Surahs visited</small></div><button class="action-btn" onclick="continueReading()">Continue <i class="fas fa-arrow-right"></i></button>';
+        }
+
+        let quranhubHifzMode = false;
+
+        function toggleHifzMode() {
+            const content = document.getElementById('visContent');
+            const button = document.getElementById('hifzModeBtn');
+            if (!content) return;
+            quranhubHifzMode = !quranhubHifzMode;
+            content.querySelectorAll('.ayah-text').forEach(text => {
+                text.classList.toggle('hifz-concealed', quranhubHifzMode);
+                text.classList.remove('hifz-revealed');
+            });
+            if (button) button.innerHTML = quranhubHifzMode
+                ? '<i class="fas fa-eye"></i> Exit Hifz Practice'
+                : '<i class="fas fa-brain"></i> Hifz Practice';
+            showToast(quranhubHifzMode ? 'Hifz practice started. Tap an ayah to reveal it.' : 'Hifz practice ended.');
+        }
+
+        function handleHifzAyah(element, surahNumber, verseNumber) {
+            recordReadingProgress(surahNumber, verseNumber);
+            if (quranhubHifzMode) {
+                const text = element.querySelector('.ayah-text');
+                if (text) text.classList.toggle('hifz-revealed');
+                return;
+            }
+            playVerse(surahNumber, verseNumber);
+        }
+
+        function markSurahMemorized(number) {
+            const completed = safeLocalJSON('quranhub_hifz_completed', []);
+            const index = completed.indexOf(number);
+            if (index >= 0) completed.splice(index, 1);
+            else completed.push(number);
+            storageSet('quranhub_hifz_completed', JSON.stringify(completed));
+            const button = document.getElementById('hifzCompleteBtn');
+            if (button) button.innerHTML = index >= 0
+                ? '<i class="fas fa-check"></i> Mark memorized'
+                : '<i class="fas fa-check-circle"></i> Memorized';
+            showToast(index >= 0 ? 'Removed from memorized Surahs.' : 'Surah marked as memorized on this device.');
+        }
+
+        function bindReadingScrollTracking() {
+            const page = document.getElementById('visualQuranPage');
+            if (!page || page.dataset.readingTrackingBound === 'true') return;
+            page.dataset.readingTrackingBound = 'true';
+            page.addEventListener('scroll', function () {
+                if (page._quranReadScrollFrame) return;
+                page._quranReadScrollFrame = window.requestAnimationFrame(function () {
+                    page._quranReadScrollFrame = 0;
+                    const pageTop = page.getBoundingClientRect().top;
+                    const visibleAyahs = page.querySelectorAll('#visContent .vis-ayah[data-vkey]');
+                    let current = null;
+                    visibleAyahs.forEach(ayah => {
+                        const rect = ayah.getBoundingClientRect();
+                        if (rect.top <= pageTop + 180 && rect.bottom > pageTop + 80) current = ayah;
+                    });
+                    if (!current) return;
+                    const parts = current.getAttribute('data-vkey').split(':').map(Number);
+                    if (parts.length !== 2 || !parts.every(Number.isFinite)) return;
+                    const progress = getReadingProgress();
+                    if (!progress.lastRead || progress.lastRead.surah !== parts[0] || progress.lastRead.verse !== parts[1]) {
+                        recordReadingProgress(parts[0], parts[1]);
+                    }
+                });
+            }, { passive: true });
+        }
+
         function viewVisualQuran(number) {
             const surah = surahs[number - 1];
             if (!surah) return;
+            quranhubHifzMode = false;
+            const savedProgress = getReadingProgress();
+            if (!savedProgress.lastRead || savedProgress.lastRead.surah !== number) recordReadingProgress(number, 1);
             saveSurahForever(number);
             const safeName = surah.name.replace(/'/g, "\\'");
             const bookmarks = safeLocalJSON('quranhub_bookmarks', []);
@@ -684,13 +844,17 @@ function surahSeoSlug(surah) {
                     <button class="action-btn download" onclick="showDownloadOptions(${number}, '${safeName}')" title="Download"><i class="fas fa-download"></i>Download</button>
                     <button class="action-btn audio" onclick="playAllVerses(${number}, '${safeName}')" title="Play All Verses"><i class="fas fa-play-circle"></i>Play All</button>
                     <button class="action-btn audio" onclick="playSurah(${number}, '${safeName}')" title="Play Audio"><i class="fas fa-play"></i>Play</button>
+                    <button class="action-btn" id="hifzModeBtn" onclick="toggleHifzMode()" title="Hide verses for memorisation"><i class="fas fa-brain"></i>Hifz Practice</button>
+                    <button class="action-btn" id="hifzCompleteBtn" onclick="markSurahMemorized(${number})" title="Mark this Surah as memorized"><i class="fas fa-check"></i>${safeLocalJSON('quranhub_hifz_completed', []).includes(number) ? 'Memorized' : 'Mark memorized'}</button>
                     <button class="action-btn" id="bookmark-mbsave${number}" onclick="toggleBookmark(${number}, 'mbsave')" title="Save"${isBookmarked ? ' style="background:rgba(212,168,83,0.2);color:var(--accent);"' : ''}>${isBookmarked ? '<i class="fas fa-bookmark"></i>' : '<i class="far fa-bookmark"></i>'} Save</button>
                     <button class="action-btn" onclick="shareSurah(${number}, '${safeName}')" title="Share"><i class="fas fa-share"></i>Share</button>
+                    <button class="action-btn" onclick="showVerseBookmarks()" title="Saved Ayahs"><i class="far fa-bookmark"></i>Saved Ayahs</button>
                 </div>`;
             const page = document.getElementById('visualQuranPage');
             document.getElementById('vqTitle').textContent = `Surah ${surah.name}`;
             document.getElementById('vqBody').innerHTML = intro + '<div id="visContent" style="margin-top:20px;text-align:right;font-family:var(--arabic-font);"></div>';
             page.classList.add('active');
+            bindReadingScrollTracking();
             page.scrollTop = 0;
             const loader = document.getElementById('visContent');
             loader.innerHTML = '<p style="color:var(--text-secondary);text-align:center;">Loading verses…</p>';
@@ -702,10 +866,12 @@ function surahSeoSlug(surah) {
                         return;
                     }
                     let html = '';
+                    const savedVerseBookmarkKeys = new Set(getVerseBookmarks().map(item => item.surah + ':' + item.ayah));
                     verses.forEach(v => {
                         const vn = v.verse_key ? v.verse_key.split(':')[1] : v.verse_number;
                         const txt = v.text_uthmani || '';
-                        html += `<span class="vis-ayah" data-vkey="${v.verse_key || (number + ':' + vn)}" onclick="playVerse(${number}, ${vn})" title="Tap to play this verse"><span class="ayah-num" style="font-size:0.6em;vertical-align:super;color:var(--accent);margin-left:2px;">${vn}</span> ${txt}</span> `;
+                        const ayahSaved = savedVerseBookmarkKeys.has(number + ':' + Number(vn));
+                        html += `<span class="vis-ayah" data-vkey="${v.verse_key || (number + ':' + vn)}" onclick="handleHifzAyah(this, ${number}, ${vn})" title="Tap to play, or reveal during Hifz practice"><span class="ayah-num" style="font-size:0.6em;vertical-align:super;color:var(--accent);margin-left:2px;">${vn}</span><button type="button" class="ayah-bookmark ${ayahSaved ? 'is-saved' : ''}" aria-label="${ayahSaved ? 'Remove ayah bookmark' : 'Save this ayah'}" onclick="event.stopPropagation();toggleVerseBookmark(${number},${vn},this)"><i class="${ayahSaved ? 'fas' : 'far'} fa-bookmark"></i></button> <span class="ayah-text">${txt}</span></span> `;
                     });
                     loader.innerHTML = '<div style="max-width:1000px;margin:0 auto;text-align:right;line-height:2.4;font-size:2rem;font-weight:normal;font-family:var(--arabic-font);">' + html + '</div>' +
                         '<p style="margin:18px auto;max-width:1000px;text-align:left;font-size:.82rem;color:var(--text-secondary);">Arabic Quran text: Tanzil Project, Uthmani 1.1 · verbatim copy · <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a> · <a href="https://tanzil.net/docs/Text_License" target="_blank" rel="noopener">Text licence</a></p>';
@@ -720,5 +886,7 @@ function surahSeoSlug(surah) {
             const page = document.getElementById('visualQuranPage');
             if (page) page.classList.remove('active');
         }
+
+        document.addEventListener('DOMContentLoaded', renderReadingProgressCard);
 
         

@@ -2,6 +2,9 @@
         // and reports completion through onNativeAudioSaved/onNativeAudioFailed.
         const pendingAndroidAudioDownloads = new Map();
         window.onNativeAudioSaved = function(key, localUrl) {
+            // Always resolve the saved file against the WebView app origin. Android normally
+            // returns an absolute appassets URL; this also supports older installed bridges.
+            if (localUrl && localUrl.charAt(0) === '/') localUrl = new URL(localUrl, window.location.href).href;
             const pending = pendingAndroidAudioDownloads.get(key);
             if (!pending) return;
             clearTimeout(pending.timeout);
@@ -19,7 +22,38 @@
             const pending = pendingAndroidAudioDownloads.get(key);
             if (pending && typeof pending.onProgress === 'function') pending.onProgress(loaded, total);
         };
-        function downloadAudioWithAndroid(audioUrl, key) {
+        function ensureAudioDownloadProgressUI() {
+            let panel = document.getElementById('quranhub-download-progress');
+            if (panel) return panel;
+            panel = document.createElement('div');
+            panel.id = 'quranhub-download-progress';
+            panel.style.cssText = 'position:fixed;left:12px;right:12px;bottom:18px;z-index:12000;background:var(--card-bg,#173326);color:var(--text-primary,#fff);border:1px solid var(--accent,#d4a853);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.4);display:none;';
+            panel.innerHTML = '<div id="quranhub-download-label" style="font-weight:700;font-size:14px;margin-bottom:7px;">Preparing audio…</div><div style="height:9px;background:var(--border-color,#555);border-radius:8px;overflow:hidden;"><div id="quranhub-download-fill" style="height:100%;width:0%;background:var(--accent,#d4a853);transition:width .15s;"></div></div><div id="quranhub-download-detail" style="font-size:12px;color:var(--text-secondary,#ccc);margin-top:6px;display:flex;justify-content:space-between;gap:8px;"><span>Waiting for download</span><strong id="quranhub-download-percent">0%</strong></div>';
+            document.body.appendChild(panel);
+            return panel;
+        }
+
+        function updateAudioDownloadProgress(label, percent, detail) {
+            const panel = ensureAudioDownloadProgressUI();
+            panel.style.display = 'block';
+            const fill = document.getElementById('quranhub-download-fill');
+            const title = document.getElementById('quranhub-download-label');
+            const sub = document.getElementById('quranhub-download-detail');
+            const pct = document.getElementById('quranhub-download-percent');
+            const value = Number.isFinite(percent) ? Math.max(0, Math.min(100, Math.round(percent))) : null;
+            if (title) title.textContent = label;
+            if (fill && value !== null) fill.style.width = value + '%';
+            if (pct) pct.textContent = value === null ? '…' : value + '%';
+            if (sub && detail) sub.firstChild.textContent = detail;
+        }
+
+        function finishAudioDownloadProgress(message, success) {
+            updateAudioDownloadProgress(message, 100, success ? 'Download complete · preparing playback' : 'Download stopped');
+            const panel = document.getElementById('quranhub-download-progress');
+            if (panel) setTimeout(() => { panel.style.display = 'none'; }, success ? 2200 : 5000);
+        }
+
+        function downloadAudioWithAndroid(audioUrl, key, onProgress) {
             return new Promise((resolve, reject) => {
                 const bridge = window.QuranHubNative;
                 if (!bridge || typeof bridge.downloadAudio !== 'function') {
@@ -34,7 +68,7 @@
                     pendingAndroidAudioDownloads.delete(key);
                     reject(new Error('Audio download timed out. Check your connection and retry.'));
                 }, 180000);
-                pendingAndroidAudioDownloads.set(key, { resolve, reject, timeout });
+                pendingAndroidAudioDownloads.set(key, { resolve, reject, timeout, onProgress });
                 try {
                     bridge.downloadAudio(audioUrl, key);
                 } catch (error) {
@@ -90,7 +124,7 @@
             document.getElementById('audioPlayerSubtitle').style.color = '';
             document.getElementById('audioPlayerSubtitle').textContent = currentReciterName + ' · preparing audio…';
 
-            loadReciterAudio(currentReciterId, number, name, false);
+            loadReciterAudio(currentReciterId, number, name, true);
         }
 
         async function getChapterAudioUrl(reciterId, number) {
@@ -144,9 +178,16 @@
                     try {
                         if (window.QuranHubNative && typeof window.QuranHubNative.downloadAudio === 'function') {
                             document.getElementById('audioPlayerSubtitle').textContent = 'Downloading ' + name + ' to device storage…';
-                            const localUrl = await downloadAudioWithAndroid(streamUrl, key);
+                            updateAudioDownloadProgress('Downloading Surah ' + name + ' · ' + currentReciterName, 0, 'Starting download');
+                            const localUrl = await downloadAudioWithAndroid(streamUrl, key, (loaded, total) => {
+                                const percent = total > 0 ? loaded / total * 100 : null;
+                                const detail = total > 0 ? formatAudioBytes(loaded) + ' of ' + formatAudioBytes(total) : formatAudioBytes(loaded) + ' downloaded';
+                                updateAudioDownloadProgress('Downloading Surah ' + name + ' · ' + currentReciterName, percent, detail);
+                                document.getElementById('audioPlayerSubtitle').textContent = 'Downloading ' + currentReciterName + ' · ' + (percent === null ? formatAudioBytes(loaded) : Math.round(percent) + '%');
+                            });
                             if (!localUrl) throw new Error('Android did not return the saved audio location');
                             if (token !== audioLoadToken) return;
+                            finishAudioDownloadProgress('Surah ' + name + ' downloaded', true);
                             document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved on this device';
                             // Play the native file directly. Copying a complete Surah into a
                             // second in-memory Blob wastes RAM on lower-memory Android phones.
@@ -158,6 +199,7 @@
                         if (!blob || !blob.size) throw new Error('Audio file is empty');
                     } catch (downloadError) {
                         if (token !== audioLoadToken) return;
+                        finishAudioDownloadProgress('Download failed: ' + downloadError.message, false);
                         console.warn('Selected reciter download failed:', downloadError);
                         if (window.QuranHubNative) {
                             document.getElementById('audioPlayerSubtitle').textContent =
@@ -203,6 +245,13 @@
                 console.warn('Selected reciter audio load failed:', error);
                 showAudioError('Unable to load the complete Surah for ' + name + '. Choose another reciter or try again later.');
             }
+        }
+
+        function formatAudioBytes(bytes) {
+            if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
         }
 
         function loadAndPlay(url, onFail, autoStart) {
@@ -642,16 +691,22 @@
 
         async function testAllReciters() {
             const chapter = currentSurahNumber || 1;
-            showModal('Reciter compatibility check', '<p style="color:var(--text-secondary);margin-bottom:12px;">Checking complete-Surah audio sources for all listed reciters. This checks that each source returns playable audio metadata; it does not test your speaker volume.</p><div id="reciterTestResults"></div>');
+            showModal('Available Quran reciters', '<p style="color:var(--text-secondary);margin-bottom:12px;">All supported reciters are listed below. QuranHub checks whether each has a complete-Surah recording for Surah ' + chapter + '. A link can exist even when the remote server blocks browser playback verification.</p><p id="reciter-test-summary" style="font-weight:700;margin-bottom:10px;">Checking ' + RECITERS.length + ' reciters…</p><div id="reciterTestResults"></div>');
             const target = document.getElementById('reciterTestResults');
             if (!target) return;
-            target.innerHTML = RECITERS.map(r => '<div id="reciter-test-' + r.id + '" style="padding:9px;border-bottom:1px solid var(--border-color);display:flex;justify-content:space-between;gap:10px;"><strong>' + r.name + '</strong><span>Checking…</span></div>').join('');
+            target.innerHTML = RECITERS.map(r => '<div id="reciter-test-' + r.id + '" style="padding:10px 2px;border-bottom:1px solid var(--border-color);display:flex;justify-content:space-between;align-items:center;gap:10px;"><strong>' + r.name + '</strong><span style="text-align:right;">Checking…</span></div>').join('');
+            let linksFound = 0;
+            let playbackVerified = 0;
             await Promise.all(RECITERS.map(async reciter => {
                 const row = document.getElementById('reciter-test-' + reciter.id);
                 if (!row) return;
                 const status = row.querySelector('span');
                 try {
                     const url = await getChapterAudioUrl(reciter.id, chapter);
+                    if (!url) throw new Error('No complete-Surah recording for this chapter');
+                    linksFound++;
+                    status.textContent = 'Recording found · checking playback…';
+                    status.style.color = '#d4a853';
                     const playable = await new Promise(resolve => {
                         const probe = new Audio();
                         let settled = false;
@@ -665,22 +720,31 @@
                             probe.load();
                             resolve(value);
                         };
-                        const timer = setTimeout(() => finish(false), 12000);
+                        const timer = setTimeout(() => finish(false), 10000);
                         probe.preload = 'metadata';
                         probe.onloadedmetadata = () => finish(probe.duration > 0);
                         probe.onerror = () => finish(false);
                         probe.src = url;
                         probe.load();
                     });
-                    if (!playable) throw new Error('Audio metadata could not be loaded');
-                    status.textContent = 'Compatible · audio verified';
-                    status.style.color = '#4caf50';
+                    if (playable) {
+                        playbackVerified++;
+                        status.textContent = 'Available · playback verified';
+                        status.style.color = '#4caf50';
+                    } else {
+                        status.textContent = 'Recording link found · playback not verified';
+                        status.style.color = '#d4a853';
+                    }
                 } catch (error) {
                     console.warn('Reciter check failed for ' + reciter.name, error);
-                    status.textContent = 'Unavailable · not verified';
+                    status.textContent = error.message || 'No recording found';
                     status.style.color = '#ff8a65';
                 }
+                const summary = document.getElementById('reciter-test-summary');
+                if (summary) summary.textContent = linksFound + ' recording links found · ' + playbackVerified + ' playback checks passed · ' + RECITERS.length + ' reciters listed';
             }));
+            const summary = document.getElementById('reciter-test-summary');
+            if (summary) summary.textContent = linksFound + ' recording links found · ' + playbackVerified + ' playback checks passed · ' + RECITERS.length + ' reciters listed';
         }
 
         function changeReciter(id) {
@@ -734,64 +798,150 @@
             let completed = 0;
             let skipped = 0;
             const failures = [];
+            const readyReciters = [];
             const total = RECITERS.length;
-            const status = document.getElementById('surah-audio-batch-status');
-            const detail = document.getElementById('surah-audio-batch-detail');
-            const progress = document.getElementById('surah-audio-batch-progress');
-            const updateProgress = (message) => {
+            const updateProgress = (message, reciterPercent, reciterName) => {
                 const done = completed + skipped + failures.length;
-                if (status) status.textContent = message;
-                if (detail) detail.textContent = done + ' of ' + total + ' reciters processed · ' +
-                    completed + ' saved · ' + skipped + ' already saved · ' + failures.length + ' failed';
-                if (progress) progress.style.width = Math.round(done / total * 100) + '%';
+                const overall = Math.round((done / total) * 100);
+                const label = reciterName ? message + ' · ' + reciterName : message;
+                const detail = done + ' of ' + total + ' reciters processed · ' + completed + ' saved · ' + skipped + ' already saved · ' + failures.length + ' failed';
+                updateAudioDownloadProgress(label, overall, detail);
+                const fill = document.getElementById('quranhub-download-fill');
+                const pct = document.getElementById('quranhub-download-percent');
+                if (reciterPercent !== undefined && reciterPercent !== null) {
+                    if (fill) fill.style.width = reciterPercent + '%';
+                    if (pct) pct.textContent = reciterPercent + '%';
+                }
             };
 
             for (const reciter of RECITERS) {
                 const key = reciter.id + ':' + number;
                 try {
                     const existing = await getAudioBlob(key);
-                    if (existing && existing.size > 0) {
+                    const nativeExisting = window.QuranHubNative && typeof window.QuranHubNative.getAudioUrl === 'function'
+                        ? window.QuranHubNative.getAudioUrl(key) : null;
+                    if ((existing && existing.size > 0) || nativeExisting) {
                         skipped++;
-                        updateProgress(reciter.name + ' is already saved.');
+                        readyReciters.push(reciter);
+                        updateProgress(reciter.name + ' is already saved.', null, 'Complete');
                         continue;
                     }
 
-                    updateProgress('Getting the Surah recording for ' + reciter.name + '…');
+                    updateProgress('Finding recording', 0, reciter.name);
                     const audioUrl = await getChapterAudioUrl(reciter.id, number);
 
                     if (window.QuranHubNative && typeof window.QuranHubNative.downloadAudio === 'function') {
-                        updateProgress('Downloading ' + reciter.name + ' to device storage…');
-                        await downloadAudioWithAndroid(audioUrl, key);
+                        updateProgress('Downloading', 0, reciter.name);
+                        await downloadAudioWithAndroid(audioUrl, key, (loaded, totalBytes) => {
+                            const percent = totalBytes > 0 ? Math.min(99, Math.round(loaded / totalBytes * 100)) : null;
+                            const detail = totalBytes > 0 ? formatAudioBytes(loaded) + ' / ' + formatAudioBytes(totalBytes) : formatAudioBytes(loaded) + ' downloaded';
+                            updateProgress('Downloading ' + reciter.name, percent, detail);
+                        });
                         const savedUrl = window.QuranHubNative.getAudioUrl(key);
-                        if (!savedUrl) throw new Error('Android finished downloading but the saved file could not be verified');
+                        if (!savedUrl) throw new Error('Downloaded file could not be verified');
                         completed++;
-                        updateProgress('Saved ' + reciter.name + ' on this device.');
+                        readyReciters.push(reciter);
+                        updateProgress('Saved', null, reciter.name);
                         continue;
                     }
 
-                    const blob = await fetchAudioBlobWithProgress(audioUrl);
+                    const blob = await fetchAudioBlobWithProgress(audioUrl, (loaded, totalBytes) => {
+                        const percent = totalBytes > 0 ? Math.min(99, Math.round(loaded / totalBytes * 100)) : null;
+                        updateProgress('Downloading ' + reciter.name, percent, totalBytes > 0 ? formatAudioBytes(loaded) + ' / ' + formatAudioBytes(totalBytes) : formatAudioBytes(loaded) + ' downloaded');
+                    });
                     if (!blob || blob.size < 1024) throw new Error('Downloaded audio is empty or incomplete');
                     await saveAudioBlob(key, blob);
                     completed++;
-                    updateProgress('Saved ' + reciter.name + '.');
+                    readyReciters.push(reciter);
+                    updateProgress('Saved', null, reciter.name);
                 } catch (error) {
-                    console.warn('Reciter audio download failed:', reciter.name, error);
-                    failures.push(reciter.name + ': ' + (error.message || 'download failed'));
-                    updateProgress('Could not save ' + reciter.name + '; continuing with the next reciter…');
+                    failures.push(reciter.name + ': ' + error.message);
+                    updateProgress('Could not save', null, reciter.name);
                 }
             }
 
             const done = completed + skipped;
             const allSaved = failures.length === 0;
             setCardDownloadState(number, allSaved ? 'saved' : (done > 0 ? 'partial' : 'error'));
-            const summary = 'Surah ' + name + ': ' + completed + ' newly downloaded, ' + skipped +
-                ' already saved, ' + failures.length + ' unavailable.';
-            if (status) status.textContent = allSaved ? 'All reciter recordings are ready offline.' : 'Download finished; unavailable reciters are listed below.';
-            if (detail) detail.textContent = summary + (failures.length ? ' Unavailable: ' + failures.join('; ') : '');
-            if (progress) progress.style.width = '100%';
+            const summary = 'Surah ' + name + ': ' + completed + ' newly downloaded, ' + skipped + ' already saved, ' + failures.length + ' failed.';
+            updateAudioDownloadProgress(allSaved ? 'Surah ' + name + ' is ready' : 'Surah ' + name + ' download finished with errors', 100, summary);
+            if (readyReciters.length) {
+                let chosen = readyReciters.find(r => r.id === currentReciterId) || readyReciters[0];
+                currentReciterId = chosen.id;
+                currentReciterName = chosen.name;
+                storageSet('quranhub_reciter', String(chosen.id));
+                populateReciters();
+                updateAudioDownloadProgress('Download complete · playing ' + chosen.name, 100, 'Starting Surah ' + name);
+                playSurah(number, name, 0);
+                finishAudioDownloadProgress('Playing Surah ' + name + ' · ' + chosen.name, true);
+            } else {
+                finishAudioDownloadProgress('No playable recording was downloaded for Surah ' + name, false);
+            }
             showToast(summary);
             if (await isReciterAudioSaved(currentReciterId, number)) playSurah(number, name);
             else showToast('The selected reciter could not be saved. Choose a compatible reciter and retry.');
+        }
+
+        function openOfflineAudioLibrary() {
+            const bridge = window.QuranHubNative;
+            if (!bridge || typeof bridge.getAudioLibraryJson !== 'function') {
+                showModal('Offline audio library', '<p>Device audio library management is available in the installed Android app.</p>');
+                return;
+            }
+            let entries = [];
+            try { entries = JSON.parse(bridge.getAudioLibraryJson() || '[]'); } catch (error) {
+                showModal('Offline audio library', '<p>The saved audio index could not be read. Reopen QuranHub and try again.</p>');
+                return;
+            }
+            entries.sort((left, right) => {
+                const leftParts = left.key.split(':').map(Number);
+                const rightParts = right.key.split(':').map(Number);
+                return leftParts[1] - rightParts[1] || leftParts[0] - rightParts[0];
+            });
+            const totalBytes = entries.reduce((sum, item) => sum + (Number(item.bytes) || 0), 0);
+            const formatDate = value => value ? new Date(value).toLocaleDateString() : 'Date unavailable';
+            const rows = entries.map(item => {
+                const parts = item.key.split(':').map(Number);
+                const reciter = RECITERS.find(candidate => candidate.id === parts[0]);
+                const surah = surahs[parts[1] - 1];
+                const title = surah ? 'Surah ' + surah.name : 'Surah ' + parts[1];
+                const reciterName = reciter ? reciter.name : 'Reciter ' + parts[0];
+                return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border-color);">' +
+                    '<div style="min-width:0;"><strong>' + title + '</strong><div style="font-size:13px;color:var(--text-secondary);">' + reciterName + ' · ' + formatAudioBytes(Number(item.bytes) || 0) + ' · ' + formatDate(item.savedAt) + '</div></div>' +
+                    '<div style="display:flex;gap:7px;flex-shrink:0;"><button class="action-btn" style="padding:7px 10px;" onclick="playOfflineAudioEntry(' + JSON.stringify(item.key) + ')">Play</button><button class="action-btn" style="padding:7px 10px;" onclick="deleteOfflineAudio(' + JSON.stringify(item.key) + ')">Delete</button></div></div>';
+            }).join('');
+            showModal('Offline audio library', '<p style="color:var(--text-secondary);margin-bottom:12px;">' + entries.length + ' saved recordings · ' + formatAudioBytes(totalBytes) + '<br>Stored in Internal storage/QuranHub/offline-audio. Files are encrypted and play inside QuranHub.</p>' +
+                (rows || '<p>No offline recordings found yet. Download a Surah to build your library.</p>') +
+                '<div style="margin-top:14px;text-align:right;"><button class="action-btn" onclick="closeModal()">Close</button></div>');
+        }
+
+        function playOfflineAudioEntry(key) {
+            const parts = String(key).split(':').map(Number);
+            if (parts.length !== 2 || !parts.every(Number.isFinite)) return;
+            currentReciterId = parts[0];
+            currentReciterName = (RECITERS.find(candidate => candidate.id === currentReciterId) || RECITERS[0]).name;
+            storageSet('quranhub_reciter', String(currentReciterId));
+            const selector = document.getElementById('reciterSelect');
+            if (selector) selector.value = String(currentReciterId);
+            const surah = surahs[parts[1] - 1];
+            closeModal();
+            if (surah) playSurah(surah.number, surah.name, 0);
+        }
+
+        function deleteOfflineAudio(key) {
+            const bridge = window.QuranHubNative;
+            if (!bridge || typeof bridge.deleteAudio !== 'function') {
+                showToast('Audio deletion is only available in the Android app.');
+                return;
+            }
+            if (!window.confirm('Delete this downloaded recording from this device?')) return;
+            const deleted = bridge.deleteAudio(key);
+            if (deleted) {
+                showToast('Downloaded recording deleted.');
+                openOfflineAudioLibrary();
+            } else {
+                showToast('Could not delete this recording. Check storage access and try again.');
+            }
         }
 
         function setCardDownloadState(number, state) {
