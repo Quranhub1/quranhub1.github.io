@@ -53,6 +53,7 @@
         let pendingStartTime = 0;
         let lastSave = 0;
         const audioPlayer = document.getElementById('audioPlayer');
+        if (audioPlayer) audioPlayer.addEventListener('error', audioError);
 
             let audioTriedFallback = false;
             let currentObjectUrl = null;
@@ -114,11 +115,19 @@
 
                 // Always use the selected reciter's complete chapter recording.
                 if (!blob) {
-                    const response = await fetch(`${AUDIO_API}/${reciterId}/${number}?language=en`);
-                    if (!response.ok) throw new Error('Reciter audio lookup failed: ' + response.status);
-                    const data = await response.json();
-                    streamUrl = data && data.audio_file && data.audio_file.audio_url;
-                    if (!streamUrl) throw new Error('No complete Surah recording is available for this reciter');
+                    try {
+                        const response = await fetch(`${AUDIO_API}/${reciterId}/${number}?language=en`);
+                        if (!response.ok) throw new Error('Reciter audio lookup failed: HTTP ' + response.status);
+                        const data = await response.json();
+                        streamUrl = data && data.audio_file && data.audio_file.audio_url;
+                        if (!streamUrl) throw new Error('The recitation API returned no audio URL');
+                    } catch (lookupError) {
+                        // The Al-Sudais chapter archive is a stable direct MP3 source.
+                        // Keep this fallback limited to the matching default reciter.
+                        if (Number(reciterId) !== 3) throw lookupError;
+                        streamUrl = `${AUDIO_BASE}/${String(number).padStart(3, '0')}.mp3`;
+                        console.warn('Quran API lookup failed; using the verified Al-Sudais chapter archive:', lookupError);
+                    }
                     document.getElementById('audioPlayerSubtitle').textContent = 'Downloading complete Surah by ' + name + '…';
 
                     try {
@@ -498,14 +507,25 @@
         }
 
         function audioError() {
-            console.log('Audio loading error');
+            const mediaError = audioPlayer && audioPlayer.error;
+            const reasons = {
+                1: 'Playback was interrupted.',
+                2: 'A network error interrupted the audio download.',
+                3: 'The audio file could not be decoded.',
+                4: 'The audio source is unavailable or uses an unsupported format.'
+            };
+            const detail = mediaError ? (reasons[mediaError.code] || 'Unknown media error (code ' + mediaError.code + ').') : 'The audio source could not be loaded.';
+            console.warn('QuranHub audio element error:', mediaError);
             isPlaying = false;
-            document.getElementById('playPauseIcon').classList.remove('fa-pause');
-            document.getElementById('playPauseIcon').classList.add('fa-play');
+            audioReady = false;
+            setPlayIcon(false);
             document.getElementById('totalTime').textContent = 'Error';
             document.getElementById('audioEqualizer').classList.add('paused');
-            document.getElementById('audioPlayerSubtitle').textContent = 'Unable to play audio. Check internet connection.';
-            document.getElementById('audioPlayerSubtitle').style.color = '#ff6b6b';
+            const subtitle = document.getElementById('audioPlayerSubtitle');
+            if (subtitle) {
+                subtitle.textContent = 'Audio playback failed: ' + detail;
+                subtitle.style.color = '#ff6b6b';
+            }
         }
 
         let previousVolume = 100;
