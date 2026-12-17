@@ -962,7 +962,7 @@
                     '<div style="min-width:0;"><strong>' + title + '</strong><div style="font-size:13px;color:var(--text-secondary);">' + reciterName + ' · ' + formatAudioBytes(Number(item.bytes) || 0) + ' · ' + formatDate(item.savedAt) + '</div></div>' +
                     '<div style="display:flex;gap:7px;flex-shrink:0;"><button class="action-btn" style="padding:7px 10px;" onclick="playOfflineAudioEntry(' + JSON.stringify(item.key) + ')">Play</button><button class="action-btn" style="padding:7px 10px;" onclick="deleteOfflineAudio(' + JSON.stringify(item.key) + ')">Delete</button></div></div>';
             }).join('');
-            showModal('Offline audio library', '<p style="color:var(--text-secondary);margin-bottom:12px;">' + entries.length + ' saved recordings · ' + formatAudioBytes(totalBytes) + '<br>Stored in Internal storage/QuranHub/offline-audio. Files are encrypted and play inside QuranHub.</p>' +
+            showModal('Offline audio library', '<p style="color:var(--text-secondary);margin-bottom:12px;">' + entries.length + ' saved recordings · ' + formatAudioBytes(totalBytes) + '<br>Stored in Internal storage/QuranHub/offline-audio. MP3 files play directly inside QuranHub.</p>' +
                 (rows || '<p>No offline recordings found yet. Download a Surah to build your library.</p>') +
                 '<div style="margin-top:14px;text-align:right;"><button class="action-btn" onclick="closeModal()">Close</button></div>');
         }
