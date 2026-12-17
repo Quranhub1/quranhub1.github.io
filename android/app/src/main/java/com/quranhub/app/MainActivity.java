@@ -468,14 +468,27 @@ public class MainActivity extends Activity {
     private boolean isValidMp3(File file) {
         if (file == null || !file.isFile() || file.length() < 1024) return false;
         try (InputStream input = new java.io.FileInputStream(file)) {
-            byte[] header = new byte[4096];
-            int count = input.read(header);
-            if (count < 3) return false;
-            if (header[0] == 'I' && header[1] == 'D' && header[2] == '3') return true;
-            for (int i = 0; i < count - 1; i++) {
-                int first = header[i] & 0xff;
-                int second = header[i + 1] & 0xff;
-                if (first == 0xff && (second & 0xe0) == 0xe0) return true;
+            byte[] header = new byte[262144];
+            int count = 0, read;
+            while (count < header.length && (read = input.read(header, count, header.length - count)) != -1) count += read;
+            if (count < 4) return false;
+            int start = 0;
+            if (count >= 10 && header[0] == 'I' && header[1] == 'D' && header[2] == '3') {
+                int tagSize = ((header[6] & 0x7f) << 21) | ((header[7] & 0x7f) << 14) |
+                    ((header[8] & 0x7f) << 7) | (header[9] & 0x7f);
+                start = 10 + tagSize;
+                if (start >= count) return file.length() > start;
+            }
+            for (int i = start; i <= count - 4; i++) {
+                int b1 = header[i] & 0xff;
+                int b2 = header[i + 1] & 0xff;
+                int b3 = header[i + 2] & 0xff;
+                if (b1 != 0xff || (b2 & 0xe0) != 0xe0) continue;
+                int version = (b2 >> 3) & 0x03;
+                int layer = (b2 >> 1) & 0x03;
+                int bitrate = (b3 >> 4) & 0x0f;
+                int sampleRate = (b3 >> 2) & 0x03;
+                if (version != 1 && layer != 0 && bitrate != 0 && bitrate != 15 && sampleRate != 3) return true;
             }
         } catch (Exception ignored) { }
         return false;
