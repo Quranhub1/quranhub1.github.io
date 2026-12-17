@@ -54,6 +54,7 @@
         }
 
         function ensureOfflineAudioDiagnostics() {
+            if (!window.QuranHubNative || typeof window.QuranHubNative.getAudioDiagnosticsJson !== 'function') return;
             if (document.getElementById('qh-audio-diagnostics-trigger')) return;
             const trigger = document.createElement('button');
             trigger.id = 'qh-audio-diagnostics-trigger';
