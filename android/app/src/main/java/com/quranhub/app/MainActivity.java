@@ -919,7 +919,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String testSavedAudio(String key) {
-            return testSavedAudio(key).toString();
+            return MainActivity.this.testSavedAudio(key).toString();
         }
 
         @JavascriptInterface
