@@ -1,0 +1,79 @@
+name: Build and publish QuranHub APK release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/quranhub-storage-library
+    paths:
+      - '.github/workflows/release-apk.yml'
+      - 'android/**'
+      - 'scripts/**'
+      - 'index.html'
+      - 'index.template.html'
+      - 'components/**'
+      - 'css/**'
+      - 'js/**'
+      - 'sw.js'
+      - 'manifest.json'
+      - 'icon.svg'
+      - 'icon-192.png'
+      - 'icon-512.png'
+      - 'surah/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: quranhub-release-v1-3-5
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Generate Surah landing pages and sitemap
+        run: python scripts/generate_surah_pages.py
+
+      - name: Assemble page sections
+        run: python scripts/build_pages.py
+
+      - name: Verify generated page is current
+        run: python scripts/build_pages.py --check
+
+      - name: Validate inline JavaScript
+        run: python scripts/validate_inline_js.py
+
+      - name: Build Android APK
+        working-directory: android
+        run: gradle assembleDebug
+
+      - name: Publish APK as a GitHub Release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.3.5
+          name: QuranHub 1.3.5
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          make_latest: true
+          files: android/app/build/outputs/apk/debug/app-debug.apk
