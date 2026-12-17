@@ -53,6 +53,7 @@
         let pendingStartTime = 0;
         let lastSave = 0;
         const audioPlayer = document.getElementById('audioPlayer');
+        if (audioPlayer) audioPlayer.addEventListener('error', audioError);
 
             let audioTriedFallback = false;
             let currentObjectUrl = null;
@@ -92,6 +93,29 @@
             loadReciterAudio(currentReciterId, number, name, false);
         }
 
+        async function getChapterAudioUrl(reciterId, number) {
+            try {
+                const response = await fetch(AUDIO_API + '/' + reciterId + '/' + number + '?language=en');
+                if (!response.ok) throw new Error('Reciter audio lookup failed: HTTP ' + response.status);
+                const data = await response.json();
+                const url = data && data.audio_file && data.audio_file.audio_url;
+                if (!url) throw new Error('The recitation API returned no complete-Surah audio URL');
+                return url;
+            } catch (lookupError) {
+                if (Number(reciterId) === 3) return AUDIO_BASE + '/' + String(number).padStart(3, '0') + '.mp3';
+                throw lookupError;
+            }
+        }
+
+        async function isReciterAudioSaved(reciterId, number) {
+            const key = reciterId + ':' + number;
+            try {
+                if (window.QuranHubNative && typeof window.QuranHubNative.getAudioUrl === 'function') return !!window.QuranHubNative.getAudioUrl(key);
+                const blob = await getAudioBlob(key);
+                return !!(blob && blob.size >= 1024);
+            } catch (error) { console.warn('Could not verify saved reciter audio:', error); return false; }
+        }
+
         async function loadReciterAudio(reciterId, number, name, autoStart) {
             const token = audioLoadToken;
             const key = reciterId + ':' + number;
@@ -114,11 +138,7 @@
 
                 // Always use the selected reciter's complete chapter recording.
                 if (!blob) {
-                    const response = await fetch(`${AUDIO_API}/${reciterId}/${number}?language=en`);
-                    if (!response.ok) throw new Error('Reciter audio lookup failed: ' + response.status);
-                    const data = await response.json();
-                    streamUrl = data && data.audio_file && data.audio_file.audio_url;
-                    if (!streamUrl) throw new Error('No complete Surah recording is available for this reciter');
+                    streamUrl = await getChapterAudioUrl(reciterId, number);
                     document.getElementById('audioPlayerSubtitle').textContent = 'Downloading complete Surah by ' + name + '…';
 
                     try {
@@ -498,14 +518,25 @@
         }
 
         function audioError() {
-            console.log('Audio loading error');
+            const mediaError = audioPlayer && audioPlayer.error;
+            const reasons = {
+                1: 'Playback was interrupted.',
+                2: 'A network error interrupted the audio download.',
+                3: 'The audio file could not be decoded.',
+                4: 'The audio source is unavailable or uses an unsupported format.'
+            };
+            const detail = mediaError ? (reasons[mediaError.code] || 'Unknown media error (code ' + mediaError.code + ').') : 'The audio source could not be loaded.';
+            console.warn('QuranHub audio element error:', mediaError);
             isPlaying = false;
-            document.getElementById('playPauseIcon').classList.remove('fa-pause');
-            document.getElementById('playPauseIcon').classList.add('fa-play');
+            audioReady = false;
+            setPlayIcon(false);
             document.getElementById('totalTime').textContent = 'Error';
             document.getElementById('audioEqualizer').classList.add('paused');
-            document.getElementById('audioPlayerSubtitle').textContent = 'Unable to play audio. Check internet connection.';
-            document.getElementById('audioPlayerSubtitle').style.color = '#ff6b6b';
+            const subtitle = document.getElementById('audioPlayerSubtitle');
+            if (subtitle) {
+                subtitle.textContent = 'Audio playback failed: ' + detail;
+                subtitle.style.color = '#ff6b6b';
+            }
         }
 
         let previousVolume = 100;
@@ -620,11 +651,7 @@
                 if (!row) return;
                 const status = row.querySelector('span');
                 try {
-                    const response = await fetch(AUDIO_API + '/' + reciter.id + '/' + chapter + '?language=en');
-                    if (!response.ok) throw new Error('API ' + response.status);
-                    const data = await response.json();
-                    const url = data && data.audio_file && data.audio_file.audio_url;
-                    if (!url) throw new Error('No chapter recording');
+                    const url = await getChapterAudioUrl(reciter.id, chapter);
                     const playable = await new Promise(resolve => {
                         const probe = new Audio();
                         let settled = false;
@@ -646,11 +673,11 @@
                         probe.load();
                     });
                     if (!playable) throw new Error('Audio metadata could not be loaded');
-                    status.textContent = 'Available';
+                    status.textContent = 'Compatible · audio verified';
                     status.style.color = '#4caf50';
                 } catch (error) {
                     console.warn('Reciter check failed for ' + reciter.name, error);
-                    status.textContent = 'Not verified';
+                    status.textContent = 'Unavailable · not verified';
                     status.style.color = '#ff8a65';
                 }
             }));
@@ -695,13 +722,10 @@
             }
         }
 
-        function onSurahCardTap(number, name) {
-            const saved = safeLocalJSON('quranhub_bookmarks', []).includes(number);
-            if (saved) {
-                playSurah(number, name);
-            } else {
-                downloadSurahInBackground(number, name);
-            }
+        async function onSurahCardTap(number, name) {
+            const saved = await isReciterAudioSaved(currentReciterId, number);
+            if (saved) playSurah(number, name);
+            else downloadSurahInBackground(number, name);
         }
 
         async function downloadSurahInBackground(number, name) {
@@ -733,11 +757,7 @@
                     }
 
                     updateProgress('Getting the Surah recording for ' + reciter.name + '…');
-                    const lookup = await fetch(`${AUDIO_API}/${reciter.id}/${number}?language=en`);
-                    if (!lookup.ok) throw new Error('Recording lookup returned HTTP ' + lookup.status);
-                    const data = await lookup.json();
-                    const audioUrl = data && data.audio_file && data.audio_file.audio_url;
-                    if (!audioUrl) throw new Error('No complete Surah recording is available');
+                    const audioUrl = await getChapterAudioUrl(reciter.id, number);
 
                     if (window.QuranHubNative && typeof window.QuranHubNative.downloadAudio === 'function') {
                         updateProgress('Downloading ' + reciter.name + ' to device storage…');
@@ -765,11 +785,13 @@
             const allSaved = failures.length === 0;
             setCardDownloadState(number, allSaved ? 'saved' : (done > 0 ? 'partial' : 'error'));
             const summary = 'Surah ' + name + ': ' + completed + ' newly downloaded, ' + skipped +
-                ' already saved, ' + failures.length + ' failed.';
-            if (status) status.textContent = allSaved ? 'All reciter recordings are ready offline.' : 'Download finished with some unavailable recordings.';
-            if (detail) detail.textContent = summary + (failures.length ? ' Failed: ' + failures.join('; ') : '');
+                ' already saved, ' + failures.length + ' unavailable.';
+            if (status) status.textContent = allSaved ? 'All reciter recordings are ready offline.' : 'Download finished; unavailable reciters are listed below.';
+            if (detail) detail.textContent = summary + (failures.length ? ' Unavailable: ' + failures.join('; ') : '');
             if (progress) progress.style.width = '100%';
             showToast(summary);
+            if (await isReciterAudioSaved(currentReciterId, number)) playSurah(number, name);
+            else showToast('The selected reciter could not be saved. Choose a compatible reciter and retry.');
         }
 
         function setCardDownloadState(number, state) {
