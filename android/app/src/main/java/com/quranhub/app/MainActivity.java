@@ -477,7 +477,7 @@ public class MainActivity extends Activity {
                 int tagSize = ((header[6] & 0x7f) << 21) | ((header[7] & 0x7f) << 14) |
                     ((header[8] & 0x7f) << 7) | (header[9] & 0x7f);
                 start = 10 + tagSize;
-                if (start >= count) return file.length() > start;
+                if (start >= count) return false;
             }
             for (int i = start; i <= count - 4; i++) {
                 int b1 = header[i] & 0xff;
