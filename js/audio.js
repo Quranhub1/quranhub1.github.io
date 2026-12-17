@@ -93,6 +93,54 @@
             let currentObjectUrl = null;
         let audioLoadToken = 0;
 
+
+        let lastNativePlaybackSync = 0;
+        function syncNativePlayback(force) {
+            const bridge = window.QuranHubNative;
+            if (!bridge || typeof bridge.setPlaybackInfo !== 'function' || !audioPlayer || !currentSurahNumber) return;
+            const now = Date.now();
+            if (!force && now - lastNativePlaybackSync < 2500) return;
+            lastNativePlaybackSync = now;
+            const titleNode = document.getElementById('audioPlayerTitle');
+            const title = titleNode ? titleNode.textContent : 'Surah ' + currentSurahNumber;
+            const state = audioPlayer.error ? 'paused' :
+                (audioPlayer.paused ? (audioReady ? 'paused' : 'buffering') : 'playing');
+            try {
+                bridge.setPlaybackInfo(title, currentReciterName || 'Quran recitation',
+                    Number.isFinite(audioPlayer.duration) ? Math.round(audioPlayer.duration * 1000) : 0,
+                    Number.isFinite(audioPlayer.currentTime) ? Math.round(audioPlayer.currentTime * 1000) : 0,
+                    state);
+            } catch (error) { console.warn('Could not update Android media controls:', error); }
+        }
+
+        window.qhMediaCommand = function(command) {
+            if (command === 'play') {
+                if (audioReady && audioPlayer.src) audioPlayer.play().catch(error => console.warn('Media notification play failed:', error));
+                else if (audioPlayer.src) togglePlayPause();
+                return;
+            }
+            if (command === 'pause') { audioPlayer.pause(); return; }
+            if (command === 'toggle') { togglePlayPause(); return; }
+            if (command === 'previous') { if (currentSurahNumber > 0) playPreviousSurah(); return; }
+            if (command === 'next') { if (currentSurahNumber > 0) playNextSurah(); return; }
+            if (command.indexOf('seek:') === 0) {
+                const position = Number(command.slice(5)) / 1000;
+                if (Number.isFinite(position) && audioPlayer.duration) audioPlayer.currentTime = Math.max(0, Math.min(position, audioPlayer.duration));
+            }
+        };
+
+        if (audioPlayer) {
+            audioPlayer.addEventListener('play', () => syncNativePlayback(true));
+            audioPlayer.addEventListener('pause', () => syncNativePlayback(true));
+            audioPlayer.addEventListener('loadedmetadata', () => syncNativePlayback(true));
+            audioPlayer.addEventListener('durationchange', () => syncNativePlayback(true));
+            audioPlayer.addEventListener('timeupdate', () => syncNativePlayback(false));
+            audioPlayer.addEventListener('waiting', () => syncNativePlayback(true));
+            audioPlayer.addEventListener('playing', () => syncNativePlayback(true));
+            audioPlayer.addEventListener('ended', () => syncNativePlayback(true));
+            audioPlayer.addEventListener('error', () => syncNativePlayback(true));
+        }
+
         function setPlayIcon(playing) {
             const icon = document.getElementById('playPauseIcon');
             if (playing) { icon.classList.remove('fa-play'); icon.classList.add('fa-pause'); }
@@ -499,6 +547,9 @@
             document.getElementById('audioPlayerBar').classList.remove('active');
             document.body.classList.remove('audio-player-active');
             document.getElementById('audioPlayerSubtitle').style.color = '';
+            if (window.QuranHubNative && typeof window.QuranHubNative.clearPlaybackNotification === 'function') {
+                window.QuranHubNative.clearPlaybackNotification();
+            }
         }
 
         function onAudioEnded() {
@@ -506,6 +557,7 @@
             document.getElementById('playPauseIcon').classList.remove('fa-pause');
             document.getElementById('playPauseIcon').classList.add('fa-play');
             updateEqualizer();
+            syncNativePlayback(true);
             if (verseMode) { advanceVerseQueue(); return; }
             if (playbackMode === 'repeat-all') {
                 playNextSurah(true);

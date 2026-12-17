@@ -2,6 +2,16 @@ package com.quranhub.app;
 
 import android.app.Activity;
 import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Intent;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.media.app.NotificationCompat.MediaStyle;
+import android.support.v4.media.MediaMetadataCompat;
+import android.support.v4.media.session.MediaSessionCompat;
+import android.support.v4.media.session.PlaybackStateCompat;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Environment;
@@ -53,6 +63,155 @@ public class MainActivity extends Activity {
     private File webUpdateDirectory;
     private static final int AUDIO_STORAGE_PERMISSION_REQUEST = 4107;
     private final ExecutorService audioExecutor = Executors.newSingleThreadExecutor();
+    private static final String MEDIA_CHANNEL_ID = "quranhub_media_playback";
+    private static final int MEDIA_NOTIFICATION_ID = 7301;
+    private static final String ACTION_MEDIA_PLAY = "com.quranhub.app.MEDIA_PLAY";
+    private static final String ACTION_MEDIA_PAUSE = "com.quranhub.app.MEDIA_PAUSE";
+    private static final String ACTION_MEDIA_TOGGLE = "com.quranhub.app.MEDIA_TOGGLE";
+    private static final String ACTION_MEDIA_PREVIOUS = "com.quranhub.app.MEDIA_PREVIOUS";
+    private static final String ACTION_MEDIA_NEXT = "com.quranhub.app.MEDIA_NEXT";
+    private static final String ACTION_MEDIA_STOP = "com.quranhub.app.MEDIA_STOP";
+    private MediaSessionCompat mediaSession;
+    private String mediaTitle = "QuranHub";
+    private String mediaArtist = "Quran recitation";
+    private long mediaDuration = 0;
+    private long mediaPosition = 0;
+    private int mediaPlaybackState = PlaybackStateCompat.STATE_NONE;
+    private boolean webViewReady = false;
+    private String pendingMediaAction = null;
+
+
+    private void createMediaNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(MEDIA_CHANNEL_ID,
+                "QuranHub playback", NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription("Playback controls for Quran recitations");
+            channel.setShowBadge(false);
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.createNotificationChannel(channel);
+        }
+    }
+
+    private PendingIntent mediaActionPendingIntent(String action, int requestCode) {
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.setAction(action);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getActivity(this, requestCode, intent, flags);
+    }
+
+    private void initializeMediaSession() {
+        createMediaNotificationChannel();
+        mediaSession = new MediaSessionCompat(this, "QuranHubPlayback");
+        mediaSession.setFlags(MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS |
+            MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS);
+        Intent openIntent = new Intent(this, MainActivity.class);
+        openIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        mediaSession.setSessionActivity(PendingIntent.getActivity(this, 7300, openIntent, flags));
+        mediaSession.setCallback(new MediaSessionCompat.Callback() {
+            @Override public void onPlay() { dispatchMediaCommand("play"); }
+            @Override public void onPause() { dispatchMediaCommand("pause"); }
+            @Override public void onSkipToPrevious() { dispatchMediaCommand("previous"); }
+            @Override public void onSkipToNext() { dispatchMediaCommand("next"); }
+            @Override public void onSeekTo(long position) { dispatchMediaCommand("seek:" + Math.max(0, position)); }
+            @Override public void onStop() { dispatchMediaCommand("pause"); }
+        });
+    }
+
+    private void dispatchMediaCommand(String command) {
+        if (command == null || command.isEmpty()) return;
+        if (!webViewReady || webView == null) {
+            pendingMediaAction = command;
+            return;
+        }
+        String script = "window.qhMediaCommand && window.qhMediaCommand(" + JSONObject.quote(command) + ")";
+        runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(script, null); });
+    }
+
+    private void updateMediaPlayback(String title, String artist, long duration, long position, String state) {
+        if (mediaSession == null) initializeMediaSession();
+        mediaTitle = (title == null || title.trim().isEmpty()) ? "QuranHub" : title.trim();
+        mediaArtist = (artist == null || artist.trim().isEmpty()) ? "Quran recitation" : artist.trim();
+        mediaDuration = Math.max(0, duration);
+        mediaPosition = Math.max(0, Math.min(position, mediaDuration > 0 ? mediaDuration : position));
+        if ("playing".equals(state)) mediaPlaybackState = PlaybackStateCompat.STATE_PLAYING;
+        else if ("buffering".equals(state)) mediaPlaybackState = PlaybackStateCompat.STATE_BUFFERING;
+        else if ("stopped".equals(state)) mediaPlaybackState = PlaybackStateCompat.STATE_NONE;
+        else mediaPlaybackState = PlaybackStateCompat.STATE_PAUSED;
+        if (mediaPlaybackState == PlaybackStateCompat.STATE_NONE) {
+            clearMediaPlaybackNotification();
+            return;
+        }
+        MediaMetadataCompat metadata = new MediaMetadataCompat.Builder()
+            .putString(MediaMetadataCompat.METADATA_KEY_TITLE, mediaTitle)
+            .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, mediaArtist)
+            .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, "QuranHub")
+            .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, mediaTitle)
+            .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, mediaArtist)
+            .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, mediaDuration)
+            .build();
+        mediaSession.setMetadata(metadata);
+        long actions = PlaybackStateCompat.ACTION_PLAY | PlaybackStateCompat.ACTION_PAUSE |
+            PlaybackStateCompat.ACTION_PLAY_PAUSE | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS |
+            PlaybackStateCompat.ACTION_SKIP_TO_NEXT | PlaybackStateCompat.ACTION_SEEK_TO |
+            PlaybackStateCompat.ACTION_STOP;
+        float speed = mediaPlaybackState == PlaybackStateCompat.STATE_PLAYING ? 1f : 0f;
+        mediaSession.setPlaybackState(new PlaybackStateCompat.Builder()
+            .setActions(actions).setState(mediaPlaybackState, mediaPosition, speed).build());
+        mediaSession.setActive(true);
+        showMediaPlaybackNotification();
+    }
+
+    private void showMediaPlaybackNotification() {
+        if (mediaSession == null) return;
+        boolean playing = mediaPlaybackState == PlaybackStateCompat.STATE_PLAYING;
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, MEDIA_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher)
+            .setContentTitle(mediaTitle)
+            .setContentText(mediaArtist)
+            .setSubText("QuranHub")
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOnlyAlertOnce(true).setSilent(true).setOngoing(true)
+            .setContentIntent(mediaSession.getController().getSessionActivity())
+            .addAction(new NotificationCompat.Action(android.R.drawable.ic_media_previous,
+                "Previous Surah", mediaActionPendingIntent(ACTION_MEDIA_PREVIOUS, 7302)))
+            .addAction(new NotificationCompat.Action(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
+                playing ? "Pause" : "Play", mediaActionPendingIntent(ACTION_MEDIA_TOGGLE, 7303)))
+            .addAction(new NotificationCompat.Action(android.R.drawable.ic_media_next,
+                "Next Surah", mediaActionPendingIntent(ACTION_MEDIA_NEXT, 7304)))
+            .setStyle(new MediaStyle().setMediaSession(mediaSession.getSessionToken())
+                .setShowActionsInCompactView(0, 1, 2));
+        try {
+            NotificationManagerCompat.from(this).notify(MEDIA_NOTIFICATION_ID, builder.build());
+        } catch (SecurityException error) {
+            android.util.Log.w("QuranHub", "Playback notification permission is unavailable", error);
+        }
+    }
+
+    private void clearMediaPlaybackNotification() {
+        if (mediaSession != null) {
+            mediaSession.setPlaybackState(new PlaybackStateCompat.Builder()
+                .setActions(PlaybackStateCompat.ACTION_PLAY)
+                .setState(PlaybackStateCompat.STATE_NONE, 0, 0).build());
+            mediaSession.setActive(false);
+        }
+        NotificationManagerCompat.from(this).cancel(MEDIA_NOTIFICATION_ID);
+    }
+
+    private void handleMediaIntent(Intent intent) {
+        if (intent == null) return;
+        String action = intent.getAction();
+        if (ACTION_MEDIA_PLAY.equals(action)) dispatchMediaCommand("play");
+        else if (ACTION_MEDIA_PAUSE.equals(action)) dispatchMediaCommand("pause");
+        else if (ACTION_MEDIA_TOGGLE.equals(action)) dispatchMediaCommand("toggle");
+        else if (ACTION_MEDIA_PREVIOUS.equals(action)) dispatchMediaCommand("previous");
+        else if (ACTION_MEDIA_NEXT.equals(action)) dispatchMediaCommand("next");
+        else if (ACTION_MEDIA_STOP.equals(action)) dispatchMediaCommand("pause");
+        if (action != null && action.startsWith("com.quranhub.app.MEDIA_")) intent.setAction(null);
+    }
 
     private boolean isAllowedAudioHost(String host) {
         if (host == null) return false;
@@ -361,6 +520,14 @@ public class MainActivity extends Activity {
 
     private final class QuranHubBridge {
         @JavascriptInterface
+        public void setPlaybackInfo(String title, String artist, long durationMs, long positionMs, String state) {
+            runOnUiThread(() -> updateMediaPlayback(title, artist, durationMs, positionMs, state));
+        }
+        @JavascriptInterface
+        public void clearPlaybackNotification() {
+            runOnUiThread(() -> clearMediaPlaybackNotification());
+        }
+        @JavascriptInterface
         public String getAudioUrl(String key) {
             if (key == null || !key.matches("[0-9]{1,3}:[0-9]{1,3}") || audioDirectory == null) return null;
             String fileName = indexedAudioFileName(key);
@@ -601,6 +768,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        initializeMediaSession();
+        handleMediaIntent(getIntent());
         getWindow().getDecorView().setSystemUiVisibility(
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
         );
@@ -653,6 +822,16 @@ public class MainActivity extends Activity {
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                webViewReady = true;
+                if (pendingMediaAction != null) {
+                    String action = pendingMediaAction;
+                    pendingMediaAction = null;
+                    dispatchMediaCommand(action);
+                }
+            }
+            @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return interceptAppAsset(request.getUrl());
             }
@@ -690,6 +869,13 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleMediaIntent(intent);
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle outState) {
         if (webView != null) webView.saveState(outState);
         super.onSaveInstanceState(outState);
@@ -703,7 +889,13 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        webViewReady = false;
         audioExecutor.shutdown();
+        if (mediaSession != null) {
+            mediaSession.setActive(false);
+            mediaSession.release();
+            mediaSession = null;
+        }
         if (webView != null) {
             webView.stopLoading();
             webView.loadUrl("about:blank");
