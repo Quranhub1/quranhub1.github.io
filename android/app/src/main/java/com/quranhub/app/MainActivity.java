@@ -180,6 +180,17 @@ public class MainActivity extends Activity {
         return new JSONObject(new String(downloadHttpsBytes("https://raw.githubusercontent.com/Quranhub1/quranhub1.github.io/main/app-update.json"), java.nio.charset.StandardCharsets.UTF_8));
     }
 
+    private int compareVersions(String left, String right) {
+        String[] a = left.split("\\.");
+        String[] b = right.split("\\.");
+        for (int i = 0; i < Math.max(a.length, b.length); i++) {
+            int av = i < a.length ? Integer.parseInt(a[i]) : 0;
+            int bv = i < b.length ? Integer.parseInt(b[i]) : 0;
+            if (av != bv) return av < bv ? -1 : 1;
+        }
+        return 0;
+    }
+
     private void notifyUpdateCheck(boolean available, String version, String notes) {
         runOnUiThread(() -> {
             if (webView == null) return;
@@ -446,15 +457,15 @@ public class MainActivity extends Activity {
                 try {
                     JSONObject manifest = fetchUpdateManifest();
                     String remoteVersion = manifest.getString("version");
-                    String installed = getSharedPreferences("quranhub_updates", MODE_PRIVATE).getString("web_version", "1.3.2");
-                    String[] a = remoteVersion.split("\\."); String[] b = installed.split("\\.");
-                    int comparison = 0;
-                    for (int i = 0; i < Math.max(a.length, b.length); i++) {
-                        int av = i < a.length ? Integer.parseInt(a[i]) : 0;
-                        int bv = i < b.length ? Integer.parseInt(b[i]) : 0;
-                        if (av != bv) { comparison = av < bv ? -1 : 1; break; }
+                    final String bundledVersion = "1.3.23";
+                    SharedPreferences preferences = getSharedPreferences("quranhub_updates", MODE_PRIVATE);
+                    String installed = preferences.getString("web_version", bundledVersion);
+                    if (compareVersions(installed, bundledVersion) < 0) {
+                        installed = bundledVersion;
+                        preferences.edit().putString("web_version", bundledVersion).apply();
                     }
-                    notifyUpdateCheck(comparison > 0, remoteVersion, manifest.optString("notes", ""));
+                    boolean updateAvailable = compareVersions(remoteVersion, installed) > 0;
+                    notifyUpdateCheck(updateAvailable, remoteVersion, manifest.optString("notes", ""));
                 } catch (Exception ignored) { }
             });
         }
