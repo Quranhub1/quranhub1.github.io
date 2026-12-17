@@ -26,6 +26,18 @@ import org.json.JSONArray;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileInputStream;
+import java.io.IOException;
+import javax.crypto.Cipher;
+import javax.crypto.CipherInputStream;
+import javax.crypto.CipherOutputStream;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import java.security.KeyStore;
+import java.security.SecureRandom;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 import java.security.MessageDigest;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -36,6 +48,8 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
     private static final String APP_HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + APP_HOST + "/index.html";
+    private static final String AUDIO_KEY_ALIAS = "quranhub_offline_audio_v1";
+    private static final byte[] ENCRYPTED_AUDIO_MAGIC = new byte[] { 81, 72, 65, 49 };
     private WebView webView;
     private WebViewAssetLoader assetLoader;
     private File audioDirectory;
@@ -225,6 +239,62 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "Storage permission is required for the visible QuranHub offline library.", Toast.LENGTH_LONG).show();
                 if (webView != null) webView.evaluateJavascript("window.onQuranHubStorageReady && window.onQuranHubStorageReady(false)", null);
             }
+        }
+    }
+
+    private SecretKey getAudioEncryptionKey() throws Exception {
+        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(null);
+        if (keyStore.containsAlias(AUDIO_KEY_ALIAS)) return (SecretKey) keyStore.getKey(AUDIO_KEY_ALIAS, null);
+        KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        generator.init(new KeyGenParameterSpec.Builder(AUDIO_KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true).build());
+        return generator.generateKey();
+    }
+
+    private void encryptAudioFile(File source, File destination) throws Exception {
+        byte[] iv = new byte[12];
+        new SecureRandom().nextBytes(iv);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, getAudioEncryptionKey(), new GCMParameterSpec(128, iv));
+        try (FileOutputStream output = new FileOutputStream(destination)) {
+            output.write(ENCRYPTED_AUDIO_MAGIC);
+            output.write(iv);
+            try (CipherOutputStream encrypted = new CipherOutputStream(output, cipher);
+                 InputStream input = new FileInputStream(source)) {
+                byte[] buffer = new byte[65536];
+                int count;
+                while ((count = input.read(buffer)) != -1) encrypted.write(buffer, 0, count);
+            }
+        }
+    }
+
+    private boolean isEncryptedAudioFile(File file) {
+        if (file == null || !file.isFile() || file.length() < 32) return false;
+        try (InputStream input = new FileInputStream(file)) {
+            for (byte expected : ENCRYPTED_AUDIO_MAGIC) if (input.read() != (expected & 0xff)) return false;
+            return true;
+        } catch (Exception ignored) { return false; }
+    }
+
+    private InputStream openDecryptedAudio(File file) throws Exception {
+        FileInputStream input = new FileInputStream(file);
+        try {
+            byte[] magic = new byte[4];
+            byte[] iv = new byte[12];
+            if (input.read(magic) != 4 || input.read(iv) != 12 ||
+                !java.util.Arrays.equals(magic, ENCRYPTED_AUDIO_MAGIC)) {
+                throw new IOException("Invalid QuranHub encrypted audio");
+            }
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, getAudioEncryptionKey(), new GCMParameterSpec(128, iv));
+            return new CipherInputStream(input, cipher);
+        } catch (Exception error) {
+            input.close();
+            throw error;
         }
     }
 
