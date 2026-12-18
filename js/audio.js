@@ -343,7 +343,15 @@
                             loadAndPlay(localUrl, () => recoverNativeAudioPlayback(key, name, autoStart), autoStart);
                             return;
                         } else {
-                            blob = await fetchAudioBlobWithProgress(streamUrl);
+                            updateAudioDownloadProgress('Downloading Surah ' + name + ' · ' + currentReciterName, 0, 'Starting download');
+                            blob = await fetchAudioBlobWithProgress(streamUrl, (loaded, total) => {
+                                const percent = total > 0 ? loaded / total * 100 : null;
+                                const detail = total > 0 ? formatAudioBytes(loaded) + ' of ' + formatAudioBytes(total) : formatAudioBytes(loaded) + ' downloaded';
+                                updateAudioDownloadProgress('Downloading Surah ' + name + ' · ' + currentReciterName, percent, detail);
+                                document.getElementById('audioPlayerSubtitle').textContent =
+                                    'Downloading ' + currentReciterName + ' · ' + (percent === null ? formatAudioBytes(loaded) : Math.round(percent) + '%');
+                            });
+                            finishAudioDownloadProgress('Surah ' + name + ' downloaded', true);
                         }
                         if (!blob || !blob.size) throw new Error('Audio file is empty');
                     } catch (downloadError) {
@@ -394,6 +402,51 @@
                 console.warn('Selected reciter audio load failed:', error);
                 showAudioError('Unable to load the complete Surah for ' + name + '. Choose another reciter or try again later.');
             }
+        }
+
+        // Fetch a complete reciter chapter as a Blob for browser/IndexedDB storage.
+        // Android uses the native download bridge above to avoid large in-memory copies.
+        async function fetchAudioBlobWithProgress(url, onProgress) {
+            const response = await fetch(url, { method: 'GET', cache: 'no-store' });
+            if (!response.ok) {
+                throw new Error('Audio server returned HTTP ' + response.status);
+            }
+
+            const contentType = response.headers.get('content-type') || 'audio/mpeg';
+            if (/text\\/html|application\\/json/i.test(contentType)) {
+                throw new Error('The audio server returned a webpage instead of an audio file');
+            }
+
+            const contentLength = Number(response.headers.get('content-length'));
+            const total = Number.isFinite(contentLength) && contentLength > 0 ? contentLength : 0;
+
+            // Older WebViews may not expose a readable response stream.
+            if (!response.body || typeof response.body.getReader !== 'function') {
+                const blob = await response.blob();
+                if (!blob || !blob.size) throw new Error('Audio file is empty');
+                if (typeof onProgress === 'function') onProgress(blob.size, total || blob.size);
+                return blob;
+            }
+
+            const reader = response.body.getReader();
+            const chunks = [];
+            let loaded = 0;
+            try {
+                while (true) {
+                    const part = await reader.read();
+                    if (part.done) break;
+                    if (!part.value) continue;
+                    chunks.push(part.value);
+                    loaded += part.value.byteLength;
+                    if (typeof onProgress === 'function') onProgress(loaded, total);
+                }
+            } catch (error) {
+                try { await reader.cancel(); } catch (cancelError) {}
+                throw error;
+            }
+
+            if (!loaded) throw new Error('Audio file is empty');
+            return new Blob(chunks, { type: contentType });
         }
 
         function formatAudioBytes(bytes) {
