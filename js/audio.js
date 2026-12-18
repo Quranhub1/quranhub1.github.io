@@ -413,7 +413,7 @@
             }
 
             const contentType = response.headers.get('content-type') || 'audio/mpeg';
-            if (/text\\/html|application\\/json/i.test(contentType)) {
+            if (/text\/html|application\/json/i.test(contentType)) {
                 throw new Error('The audio server returned a webpage instead of an audio file');
             }
 
