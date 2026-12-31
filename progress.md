@@ -241,3 +241,16 @@
 - Web updater #59 (run `53034141003`) failed at `Commit update manifest`. Manifest generation itself succeeded locally and generated version 1.3.54 with 12 files, but `git push` was rejected because another workflow pushed to `main` concurrently (non-fast-forward). Web updater #58 failed for the same race. This means the generated 1.3.54 manifest was not committed by these runs.
 - GitHub Pages deployment #430 (run `53034185409`) succeeded after the QBI report commit. Earlier Pages runs #427–429 were cancelled as newer deployments superseded them; not treated as source failures.
 - Root cause to address: concurrent workflow commits to `main` are racing. The web-update workflow needs a pull/rebase/retry push strategy like the QBI report workflow, ideally with workflow concurrency serialization. Verify the currently committed `app-update.json` before claiming the offline-queue script is available to installed apps.
+
+
+## 2026-12-31 — Repair CI manifest publishing race and truthful QBI AI status
+
+- Fixed the web-update publisher to serialize its repository writes with QBI reporting using the shared `quranhub-main-writers` concurrency group.
+- Replaced the fragile one-shot manifest push with a bounded five-attempt fetch/rebase/push loop. If generated output conflicts with a concurrent repository commit, the workflow resets to the latest `main`, regenerates Surah pages, homepage and manifest, then retries.
+- Added the web-update workflow file itself to its path triggers so changes to the publisher are automatically exercised by CI.
+- Changed the QBI review workflow to use the same main-writer concurrency group. QBI report commits successfully rebased over a concurrent web-manifest commit in run #11.
+- Corrected QBI CI semantics: the review script exports an explicit completed/unavailable status, and the workflow now fails its check after saving the report if the AI provider did not complete the review. This prevents a green workflow from being mistaken for a successful AI review.
+- Verification: web updater run #60 (`53034825656`) passed. Its log shows the publisher detected unstaged generated files, reset to the latest main, regenerated version 1.3.54, and pushed successfully. The committed `app-update.json` is version `1.3.54` and includes `js/background-intelligence.js` with SHA-256 `25fdc1594190b2b3ba462dc45bbaeaa2da8e12ca6b69d3f84d365ba8f422b8f9`.
+- QBI Review run #11 (`53034821142`) saved its report and successfully rebased/pushed it, then correctly ended as failed because Groq still returned an unavailable result. The previous provider error was HTTP 403 / edge code 1010 from GitHub-hosted runners. The CI truthfulness issue is fixed; the external Groq access rejection is NOT fixed by workflow changes.
+- Android build #356 (`53034821076`) was still running at the time of this entry; check its final result before treating it as passed. Pages deployment for the latest manifest commit was still running.
+- Remaining external dependency for a successful AI review: a permitted Groq network path (for example, a deployed server-side relay) or an alternative provider endpoint. Keep provider credentials server-side; do not embed them in app assets.
