@@ -169,3 +169,13 @@
 - Loaded QBI before the audio module in the source HTML template. The generated homepage and checksummed in-app update manifest must be rebuilt/published by the existing web-update workflow; no native APK change is required for this stage.
 - This is the diagnostic foundation, not yet an AI service. Remote analysis, authenticated developer-only access, retention controls, and any automated remediation remain unimplemented and must be designed before enabling external data transfer. No user-facing AI is planned.
 - Pending validation: generated-page build, JavaScript syntax checks, updater workflow, and verification that QBI records events locally without disrupting audio playback or offline use.
+
+
+## 2026-12-31 — Groq-backed QBI repository review workflow
+
+- Added `scripts/qbi_review.py`, which calls Groq's OpenAI-compatible Chat Completions endpoint using the server-side `GROQ_API_KEY` GitHub Actions secret and the currently documented `openai/gpt-oss-120b` model.
+- Added `.github/workflows/qbi-review.yml` with a manual trigger and weekly schedule. It reviews a bounded recent source diff and commits a dated Markdown report under `qbi-reports/`.
+- Privacy filters restrict the reviewed paths, exclude Quran/religious-content and data directories, remove lines containing Arabic script, and redact common credential patterns. No device telemetry, user-entered content, Quran text, or runtime logs are sent to Groq.
+- The first stage is read-only code review: it records findings in the repository but does not let the model modify application code, merge changes, or publish releases. Any automated code remediation remains gated behind separate validation and approval design.
+- Secret value cannot be inspected through this connection. The workflow expects the repository Actions secret to be named exactly `GROQ_API_KEY`; a manual workflow run will confirm whether it exists and is valid.
+- Pending: run the workflow, verify Groq authentication/model access, inspect the generated report, and check the commit/report path. No successful AI run is claimed yet.
