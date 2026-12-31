@@ -150,3 +150,12 @@
 - Added Android's standard audio app category and Quran recitation genre/queue metadata to the media session. Android has no universal Quran-specific application category; this identifies QuranHub as an audio app and exposes Quran recitation as its media genre/title metadata to compatible system surfaces.
 - Bumped native Android package version to 1.3.6 / versionCode 9 for this native change. Package ID and app data location remain unchanged; existing installation/signature compatibility must still be verified before install-over-existing.
 - Pending: Android CI build, physical-device tests for all notification actions with screen locked and app backgrounded, media-session metadata visibility in system UI/other compatible apps, and signing-certificate compatibility check. Build success alone will not prove the behavior on the Vivo device.
+
+
+## 2026-12-31 — Switch Surah study sections without closing the reader
+
+- Added a persistent section switcher to the study dialog while a Surah reader is open: Surah, Seerah, Hadith, Translation, Meaning and Tafsir.
+- Selecting a section replaces the current study content directly; it no longer requires closing the current section or exiting the Surah first.
+- The Surah tab returns to the same open Surah, and the selected section is visibly highlighted. The switcher is hidden outside the Surah-reading context so unrelated dialogs remain unchanged.
+- Updated the shared overlay component and responsive horizontal navigation styling. These are web assets and are distributed through the existing checksummed in-app updater; saved audio and app data are not touched.
+- Pending: generated page/manifest workflow validation and on-device navigation test across Seerah, Hadith, Translation, Meaning and Tafsir.
