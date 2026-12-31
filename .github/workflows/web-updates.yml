@@ -23,7 +23,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: quranhub-web-update-manifest
+  group: quranhub-main-writers
   cancel-in-progress: false
 
 jobs:
@@ -49,14 +49,40 @@ jobs:
       - name: Generate versioned, checksummed update manifest
         run: python scripts/build_update_manifest.py
 
-      - name: Commit update manifest
+      - name: Commit and publish update manifest (race-safe)
         run: |
+          set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html app-update.json sitemap.xml surah/ components/surah-seo-index.html
-          if git diff --cached --quiet; then
-            echo "No generated web update changes."
-          else
-            git commit -m "Publish QuranHub web update manifest"
-            git push
-          fi
+
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              echo "Generated files conflicted with a concurrent main update; rebuilding from latest main."
+              git rebase --abort || true
+              git reset --hard origin/main
+              python scripts/generate_surah_pages.py
+              python scripts/build_pages.py
+              python scripts/build_update_manifest.py
+            fi
+
+            git add index.html app-update.json sitemap.xml surah/ components/surah-seo-index.html
+            if git diff --cached --quiet; then
+              echo "No generated web update changes are required."
+              exit 0
+            fi
+
+            if ! git diff --cached --quiet; then
+              git commit -m "Publish QuranHub web update manifest"
+            fi
+
+            if git push origin HEAD:main; then
+              echo "Update manifest published successfully."
+              exit 0
+            fi
+            echo "Push attempt $attempt failed because main advanced; retrying against latest main."
+            sleep 2
+          done
+
+          echo "Unable to publish update manifest after five attempts."
+          exit 1
