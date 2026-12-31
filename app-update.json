@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "version": "1.3.43",
-  "notes": "Audio repair: QuranHub now detects damaged saved MP3s, removes the bad copy and downloads a clean copy automatically. Other saved reciter audio is preserved.",
+  "version": "1.3.44",
+  "notes": "QuranHub has a new interface or content update. Your saved reciter audio is preserved.",
   "files": [
     {
       "path": "index.html",
-      "sha256": "4c0c58a5d66cc449e416a3f06c5d7bdd9f57a453368513f28582c98d9d0d2554"
+      "sha256": "8281d3b71d53935a33bc60f25d5fffaaea862236155602eaa4a05da8a1cf4e9a"
     },
     {
       "path": "css/styles.css",
-      "sha256": "9f6b0408bb1ef9aefd843afc35d89121d43a24bf6030461aac276c89a506cd38"
+      "sha256": "8e42d35350afbc0c9e373007900ed9b49a1ab59f00b37449bd3cb78230259d30"
     },
     {
       "path": "js/core.js",
@@ -25,7 +25,7 @@
     },
     {
       "path": "js/audio.js",
-      "sha256": "8bde886ce720f0a1cf3177311a73723ca9a64fcff2f5baa0fbada106269210f4"
+      "sha256": "975689aff30ff55f3211982b0f2e9a88b4f800ce52a6e18ef0fb0b473b576a11"
     },
     {
       "path": "js/app.js",
