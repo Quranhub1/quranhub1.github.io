@@ -409,3 +409,7 @@
 
 - Follow-up hardening: the Adhan and 15-minute reminder notification channels are now created while QuranHub is foregrounded, allowing Android to surface its system notification-permission flow before the first prayer alarm. The receiver tolerates up to 60 minutes of idle-mode delay rather than silently discarding an alarm after only 10 minutes.
 - Final native source for this pass includes stable alarm slots, startup channel initialization, and late-alarm handling. Android build #414 was triggered for commit `a874d3c21dae8c7f88044b1d547fd0621b25b1dd`; result pending.
+
+- Android build #414 completed successfully for final prayer-reminder source commit `a874d3c21dae8c7f88044b1d547fd0621b25b1dd`: generated page checks, inline JavaScript validation, Android APK assembly, and artifact upload all passed. Artifact `QuranHub-Android-7-plus` (ID `18365730246`, 36,147,755 bytes; SHA-256 `c07720ff4244915805c3978ffc7b23a34b020238e85c55ee419fab7781314251`) is available from the workflow run for 30 days.
+- Build run: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53050692115
+- Release gate: this workflow produces a debug APK (`assembleDebug`); whether it can update the already-installed app without uninstalling depends on matching signing certificates and has not been verified. No physical-device test has yet confirmed Adhan playback, notification delivery, or the 15-minute follow-up.
