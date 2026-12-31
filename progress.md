@@ -363,3 +363,10 @@
 - CI verification: web updater #82 passed (run 53045529959) and published manifest **1.3.64** with 12 SHA-256 verified assets. The generated `index.html` was checked to contain exactly one top-level search input, the suggestion list and direct-open handler; the duplicate lower search input is absent.
 - Android build #378 completed generated-page verification, inline JavaScript validation, APK assembly and artifact upload successfully (artifact `QuranHub-Android-7-plus`, ID `18362308311`, 34,981,693 bytes; run 53045529879). GitHub Pages deployment #499 completed its Jekyll build and artifact upload successfully; deployment job was still processing at the time of this note.
 - Physical-device interaction testing remains pending. Existing app users should receive the feature through the in-app web updater; no APK replacement is required for this web-only search enhancement.
+
+
+## 2027-01-01 — Prayer reminder native foundation (incomplete)
+
+- Added the Adhan Java calculation dependency and Android manifest declarations for coarse/fine location, boot rescheduling, and exact alarms.
+- Added native scheduling classes for Muslim World League calculations with Shafi Asr, five daily prayer alarms, and a separate reminder 15 minutes after each prayer. Added a boot/time/time-zone rescheduler receiver.
+- IMPORTANT: this is only a partial foundation. The MainActivity location-permission bridge could not be committed because the file changed concurrently during repeated GitHub contents API writes. The user-facing enable control, bundled Arabic Adhan sound, notification-channel verification, and CI/device tests are not complete. Do not claim prayer reminders are enabled or published.
