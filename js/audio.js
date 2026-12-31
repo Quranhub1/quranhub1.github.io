@@ -822,7 +822,7 @@
                 4: 'The audio source is unavailable or uses an unsupported format.'
             };
             const detail = mediaError ? (reasons[mediaError.code] || 'Unknown media error (code ' + mediaError.code + ').') : 'The audio source could not be loaded.';
-            console.warn('QuranHub audio element error:', mediaError);
+            console.warn('QuranHub audio element error: code=' + (mediaError ? mediaError.code : 'none') + ' message=' + (mediaError && mediaError.message ? mediaError.message : 'unavailable') + ' networkState=' + (audioPlayer ? audioPlayer.networkState : 'none') + ' readyState=' + (audioPlayer ? audioPlayer.readyState : 'none') + ' currentSrc=' + (audioPlayer ? (audioPlayer.currentSrc || audioPlayer.src) : 'none'));
             isPlaying = false;
             audioReady = false;
             setPlayIcon(false);
