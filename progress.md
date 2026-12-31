@@ -179,3 +179,6 @@
 - The first stage is read-only code review: it records findings in the repository but does not let the model modify application code, merge changes, or publish releases. Any automated code remediation remains gated behind separate validation and approval design.
 - Secret value cannot be inspected through this connection. The workflow expects the repository Actions secret to be named exactly `GROQ_API_KEY`; a manual workflow run will confirm whether it exists and is valid.
 - Pending: run the workflow, verify Groq authentication/model access, inspect the generated report, and check the commit/report path. No successful AI run is claimed yet.
+
+- Added automatic QBI review triggers for pushes that change application source under `js/`, `android/`, `scripts/`, `components/`, or `css/`; the report-only commit under `qbi-reports/` does not match these paths, preventing a review loop.
+- The workflow definition and repository progress entry are committed. The current Actions listing shows Pages deployment runs for the latest commits, but no QBI review run is yet confirmed; this GitHub connection cannot dispatch a workflow manually. The first matching source push or the manual **Run workflow** action will execute the Groq call.
