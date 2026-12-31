@@ -70,6 +70,10 @@ def write_report(status, body, model=MODEL):
         "- Status: " + status + "\n\n"
     )
     path.write_text(header + body.strip() + "\n", encoding="utf-8")
+    output = os.getenv("GITHUB_OUTPUT")
+    if output:
+        with open(output, "a", encoding="utf-8") as stream:
+            stream.write("status=" + ("completed" if status == "AI review completed" else "unavailable") + "\\n")
     print("QBI report written to " + str(path))
 
 
