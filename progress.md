@@ -97,3 +97,12 @@
 - The slider now responds while dragging; icon, slider, percentage and accessible button label stay synchronized. Saved volume persists across restarts; a missing preference defaults to 100%, while an intentional saved mute setting remains respected.
 - Packaged HTML, CSS and JavaScript changes as a small OTA update; no APK or reciter MP3 files are included.
 - Pending Vivo Y93 verification: visible control, live volume adjustment, mute/unmute, and audible playback.
+
+
+## 2026-12-31 — Harden Android offline MP3 download and validation
+
+- Updated the native downloader to explicitly request identity-encoded audio, disable URLConnection caching, and reject non-audio content types or unexpected content encodings before saving a response.
+- Replaced the weak “find one MPEG sync word in the first 256 KB” check with a frame-by-frame MP3 stream validator. It checks MPEG version/layer consistency, bitrate/sample-rate fields, frame boundaries, truncation, and the optional ID3v1 footer. Previously saved files that only passed the weak header check will now be rejected and downloaded again.
+- Downloads still use a temporary part file, verify the received byte count when Content-Length is supplied, sync to disk, and only then rename into the offline library.
+- Android source commits: aa4c8464acf0d49852ce183e0ac40d992924e6ee and c9b73a7dae5d426c7e2003799030147ef3d118ed.
+- Pending: confirm Android CI build success, install the resulting APK, download a fresh Surah, and verify audible playback and seeking on the Vivo Y93. Do not mark the corruption issue fixed until device playback is confirmed.
