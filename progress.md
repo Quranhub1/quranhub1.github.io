@@ -359,3 +359,7 @@
 - Removed the duplicate lower-page search field.
 - Static source checks passed: one search input, no duplicate lower field, direct suggestion navigation, existing filtering retained, and responsive styles present.
 - Pending: generated-page validation, web updater publication, CI build checks, and physical-device verification.
+
+- CI verification: web updater #82 passed (run 53045529959) and published manifest **1.3.64** with 12 SHA-256 verified assets. The generated `index.html` was checked to contain exactly one top-level search input, the suggestion list and direct-open handler; the duplicate lower search input is absent.
+- Android build #378 completed generated-page verification, inline JavaScript validation, APK assembly and artifact upload successfully (artifact `QuranHub-Android-7-plus`, ID `18362308311`, 34,981,693 bytes; run 53045529879). GitHub Pages deployment #499 completed its Jekyll build and artifact upload successfully; deployment job was still processing at the time of this note.
+- Physical-device interaction testing remains pending. Existing app users should receive the feature through the in-app web updater; no APK replacement is required for this web-only search enhancement.
