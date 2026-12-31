@@ -121,13 +121,13 @@ public final class PrayerReminderScheduler {
     }
 
     private static void scheduleOne(Context context, AlarmManager alarms, long at,
-                                    String prayer, int index, boolean followUp) {
+                                    String prayer, int dayOffset, int index, boolean followUp) {
         Intent intent = new Intent(context, PrayerAlarmReceiver.class);
         intent.setAction("com.quranhub.app.PRAYER_ALARM");
         intent.putExtra("prayer", prayer);
         intent.putExtra("followUp", followUp);
         intent.putExtra("alarmAt", at);
-        int request = (int) ((at / 60000L) % 1000000L) * 10 + index * 2 + (followUp ? 1 : 0);
+        int request = REQUEST_BASE + dayOffset * 10 + index * 2 + (followUp ? 1 : 0);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
         PendingIntent pending = PendingIntent.getBroadcast(context, request, intent, flags);
