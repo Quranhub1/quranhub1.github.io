@@ -309,3 +309,9 @@
 - Accessibility pass: added visible keyboard-focus outlines to Hifz dashboard fields, buttons, range selectors and recall ratings.
 
 - CI caught an unescaped apostrophe in the Hifz dashboard label. Replaced it with an HTML entity; Android inline-JavaScript syntax validation is being rerun before release confirmation.
+
+- Final verification: Android build #367 passed all steps, including generated-page validation, inline JavaScript syntax validation, APK assembly and artifact upload (artifact ID `18361422080`; 34,979,523 bytes): https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53042527690.
+- Web updater #71 passed and published manifest version **1.3.59** with SHA-256 entries for `js/quran.js`, `js/audio.js` and `css/styles.css`: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53042527655.
+- GitHub Pages deployment #474 passed: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53042570436.
+- CI first caught an apostrophe syntax error in a dashboard label; it was corrected to an HTML entity. The final Android build's inline JavaScript validation then passed.
+- Device-side interaction testing remains outstanding. CI success confirms syntax, packaging and publishing, not physical-device behaviour. Hifz progress remains device-local and is not synchronised across devices.
