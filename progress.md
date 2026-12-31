@@ -182,3 +182,11 @@
 
 - Added automatic QBI review triggers for pushes that change application source under `js/`, `android/`, `scripts/`, `components/`, or `css/`; the report-only commit under `qbi-reports/` does not match these paths, preventing a review loop.
 - The workflow definition and repository progress entry are committed. The current Actions listing shows Pages deployment runs for the latest commits, but no QBI review run is yet confirmed; this GitHub connection cannot dispatch a workflow manually. The first matching source push or the manual **Run workflow** action will execute the Groq call.
+
+## 2026-12-31 — Correct QBI delivery through the in-app updater
+
+- Audited the generated production homepage and current in-app update manifest after the user reported that the background-intelligence changes were not visible.
+- Confirmed the generated homepage referenced `/js/background-intelligence.js`, but `scripts/build_update_manifest.py` omitted that file from the checksummed OTA asset list. Existing installed Android apps could therefore receive the updated HTML without receiving the required QBI JavaScript module.
+- Added `js/background-intelligence.js` to the OTA manifest asset generator so the next published update delivers the script and its SHA-256 integrity hash together with the homepage.
+- The current QBI implementation remains local-only diagnostics plus a separate Groq repository code-review workflow. It is not yet a live telemetry-to-AI remediation service; no device telemetry is currently sent to Groq and no AI-generated fixes are automatically deployed.
+- Pending: verify the web-update workflow publishes the corrected manifest, verify the manifest contains the QBI script and correct hash, and verify the QBI review workflow executes successfully on this source change. Device-side update installation and diagnostics behaviour still require on-device verification.
