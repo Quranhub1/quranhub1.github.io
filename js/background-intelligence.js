@@ -70,7 +70,7 @@
   async function flush() {
     if (!INGEST_ENDPOINT || !navigator.onLine || sending) return;
     const now = Date.now();
-    const events = readEvents().filter((event) => event && Number(event.time) > now - MAX_AGE_MS);
+    const events = readEvents().filter((event) => event && Number(event.time) > now - MAX_AGE_MS).map((event) => Object.assign({}, event, { id: cleanCode(event.id || makeId()) }));
     writeEvents(events);
     if (!events.length) return;
     sending = true;
