@@ -1,5 +1,5 @@
 /* QuranHub Background Intelligence (QBI)
- * Local-first diagnostics only. No telemetry is transmitted.
+ * Offline-first diagnostics with automatic store-and-forward delivery.
  * Never collect Quran text, user-entered text, URLs, or personal identifiers.
  */
 (function () {
@@ -8,8 +8,22 @@
   const STORAGE_KEY = 'quranhub_qbi_events_v1';
   const MAX_EVENTS = 40;
   const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+  const BATCH_SIZE = 10;
+  const RETRY_INTERVAL_MS = 60000;
+  // Set this to the deployed HTTPS ingestion Worker URL when the secure relay is ready.
+  // Never place GitHub or Groq credentials in this file.
+  const INGEST_ENDPOINT = window.QBI_INGEST_ENDPOINT || '';
   let memoryQueue = [];
   let storageAvailable = true;
+  let sending = false;
+  let retryTimer = null;
+
+  function makeId() {
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+    } catch (_) {}
+    return String(Date.now()) + '-' + Math.random().toString(36).slice(2, 12);
+  }
 
   function readEvents() {
     if (!storageAvailable) return memoryQueue.slice();
@@ -48,12 +62,45 @@
       });
     }
     const events = readEvents().filter((event) => event && Number(event.time) > now - MAX_AGE_MS);
-    events.push({
-      time: now,
-      type: cleanCode(type || 'unknown'),
-      details: safeDetails
-    });
+    events.push({ id: makeId(), time: now, type: cleanCode(type || 'unknown'), details: safeDetails });
     writeEvents(events);
+    if (INGEST_ENDPOINT && navigator.onLine) flush();
+  }
+
+  async function flush() {
+    if (!INGEST_ENDPOINT || !navigator.onLine || sending) return;
+    const now = Date.now();
+    const events = readEvents().filter((event) => event && Number(event.time) > now - MAX_AGE_MS);
+    writeEvents(events);
+    if (!events.length) return;
+    sending = true;
+    try {
+      const batch = events.slice(0, BATCH_SIZE).map((event) => ({
+        id: cleanCode(event.id || makeId()),
+        time: Number(event.time) || now,
+        type: cleanCode(event.type || 'unknown'),
+        details: event.details && typeof event.details === 'object' ? event.details : {}
+      }));
+      const response = await fetch(INGEST_ENDPOINT, {
+        method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ schemaVersion: 1, events: batch }),
+        keepalive: true
+      });
+      if (!response.ok) throw new Error('QBI relay HTTP ' + response.status);
+      const result = await response.json();
+      if (!result || result.accepted !== true) throw new Error('QBI relay did not confirm acceptance');
+      const sentIds = new Set(batch.map((event) => event.id));
+      writeEvents(readEvents().filter((event) => !sentIds.has(cleanCode(event.id || ''))));
+      if (readEvents().length) Promise.resolve().then(flush);
+    } catch (_) {
+      // Keep every unsent event locally. The next online/periodic retry will try again.
+    } finally {
+      sending = false;
+    }
   }
 
   function getDiagnostics() {
@@ -63,7 +110,8 @@
     return {
       schemaVersion: 1,
       collectedLocally: true,
-      transmissionEnabled: false,
+      transmissionEnabled: Boolean(INGEST_ENDPOINT),
+      pendingEventCount: events.length,
       eventCount: events.length,
       counts: counts,
       recentEvents: events.slice(-20)
@@ -77,24 +125,21 @@
 
   window.QuranHubIntelligence = Object.freeze({
     record: record,
+    flush: flush,
     getDiagnostics: getDiagnostics,
     clearDiagnostics: clearDiagnostics
   });
 
-  window.addEventListener('error', function () {
-    record('runtime_error');
-  });
-
-  window.addEventListener('unhandledrejection', function () {
-    record('unhandled_rejection');
-  });
-
-  window.addEventListener('offline', function () {
-    record('network_offline');
-  });
-
+  window.addEventListener('error', function () { record('runtime_error'); });
+  window.addEventListener('unhandledrejection', function () { record('unhandled_rejection'); });
+  window.addEventListener('offline', function () { record('network_offline'); });
   window.addEventListener('online', function () {
     record('network_online');
+    flush();
+  });
+  window.addEventListener('pageshow', flush);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') flush();
   });
 
   if (typeof PerformanceObserver !== 'undefined') {
@@ -104,9 +149,7 @@
         if (entries.length) record('main_thread_long_task', { count: entries.length });
       });
       observer.observe({ entryTypes: ['longtask'] });
-    } catch (_) {
-      // Long-task timing is not supported in every WebView.
-    }
+    } catch (_) {}
   }
 
   window.addEventListener('DOMContentLoaded', function () {
@@ -116,5 +159,7 @@
         record('page_ready', { durationMs: Math.round(nav.domContentLoadedEventEnd) });
       }
     } catch (_) {}
+    flush();
+    if (retryTimer === null) retryTimer = window.setInterval(flush, RETRY_INTERVAL_MS);
   }, { once: true });
 })();
