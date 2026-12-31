@@ -2,6 +2,7 @@ import groovy.json.JsonSlurper
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 
+// Prayer reminders are initialized automatically from device location.
 plugins {
     id 'com.android.application'
 }
