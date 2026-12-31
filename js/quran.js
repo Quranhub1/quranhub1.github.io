@@ -75,10 +75,47 @@ function surahSeoSlug(surah) {
             applyFilters();
         }
 
+        let activeReaderSurahNumber = null;
+        let activeReaderSurahName = '';
+        let activeReaderSection = 'surah';
+
+        function updateSurahSectionNavigation() {
+            const nav = document.getElementById('surahSectionNav');
+            const reader = document.getElementById('visualQuranPage');
+            const visible = !!(nav && reader && reader.classList.contains('active') && activeReaderSurahNumber);
+            if (nav) nav.hidden = !visible;
+            if (nav) nav.querySelectorAll('[data-reader-section]').forEach(button => {
+                const active = button.dataset.readerSection === activeReaderSection;
+                button.classList.toggle('is-active', active);
+                if (active) button.setAttribute('aria-current', 'page');
+                else button.removeAttribute('aria-current');
+            });
+        }
+
+        function navigateReaderSection(section) {
+            if (!activeReaderSurahNumber) return;
+            const number = activeReaderSurahNumber;
+            const name = activeReaderSurahName || surahs[number - 1].name;
+            if (section === 'surah') {
+                activeReaderSection = 'surah';
+                closeModal();
+                updateSurahSectionNavigation();
+                const page = document.getElementById('visualQuranPage');
+                if (page) page.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+            if (section === 'seerah') return viewSeerah(number, name);
+            if (section === 'hadith') return viewHadith(number, name);
+            if (section === 'translation') return viewTranslation(number, name);
+            if (section === 'meaning') return viewMeaning(number, name);
+            if (section === 'tafsir') return viewTafsir(number, name);
+        }
+
         function showModal(title, content) { 
             document.getElementById('modalTitle').textContent = title; 
             document.getElementById('modalBody').innerHTML = content; 
-            document.getElementById('modalOverlay').classList.add('active'); 
+            document.getElementById('modalOverlay').classList.add('active');
+            updateSurahSectionNavigation();
         }
         function closeModal() { document.getElementById('modalOverlay').classList.remove('active'); }
         document.getElementById('modalOverlay').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
@@ -602,6 +639,8 @@ function surahSeoSlug(surah) {
         }
 
         async function viewTafsir(number, name) {
+            if (number && surahs[number - 1]) { activeReaderSurahNumber = number; activeReaderSurahName = name || surahs[number - 1].name; }
+            activeReaderSection = 'tafsir';
             const surah = surahs[number - 1];
             if (!surah) return;
             const content = '<div class="arabic-text" style="text-align:center;margin-bottom:20px;">' + surah.nameArabic + '</div>' +
@@ -697,8 +736,14 @@ function surahSeoSlug(surah) {
             }
         }
 
-        function viewTranslation(number, name) { showVersesModal(number, name, 'Translation'); }
+        function viewTranslation(number, name) {
+            if (number && surahs[number - 1]) { activeReaderSurahNumber = number; activeReaderSurahName = name || surahs[number - 1].name; }
+            activeReaderSection = 'translation';
+            showVersesModal(number, name, 'Translation');
+        }
         function viewMeaning(number, name) {
+            if (number && surahs[number - 1]) { activeReaderSurahNumber = number; activeReaderSurahName = name || surahs[number - 1].name; }
+            activeReaderSection = 'meaning';
             const surah = surahs[number - 1];
             if (!surah) return;
             showModal('Meaning - Surah ' + name,
@@ -823,6 +868,9 @@ function surahSeoSlug(surah) {
         }
 
         function viewVisualQuran(number) {
+            activeReaderSurahNumber = number;
+            activeReaderSurahName = surahs[number - 1] ? surahs[number - 1].name : '';
+            activeReaderSection = 'surah';
             const surah = surahs[number - 1];
             if (!surah) return;
             quranhubHifzMode = false;
@@ -885,6 +933,10 @@ function surahSeoSlug(surah) {
         function closeVisualQuran() {
             const page = document.getElementById('visualQuranPage');
             if (page) page.classList.remove('active');
+            activeReaderSurahNumber = null;
+            activeReaderSurahName = '';
+            activeReaderSection = 'surah';
+            updateSurahSectionNavigation();
         }
 
         document.addEventListener('DOMContentLoaded', renderReadingProgressCard);
