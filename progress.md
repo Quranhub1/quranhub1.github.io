@@ -117,3 +117,11 @@
 
 - Published the checksummed in-app web update manifest as version 1.3.43; it includes the updated `js/audio.js` SHA-256 and an update notice describing automatic damaged-MP3 replacement. The manifest publisher workflow succeeded.
 - GitHub Actions' inline JavaScript validation passed for the repair commit. Android APK build #323 also passed for the native hardening source; the later build for the web repair is still running. No on-device playback test has been performed in this session.
+
+
+## 2026-12-31 — Compact mobile Quran audio player
+- Reworked the mobile playback bar into a slim, 66px mini-player with only previous, play/pause, next, progress and an expand control visible by default.
+- Moved reciter selection, volume, playback modes, speed, diagnostics and close controls into the expanded panel, preserving touch-friendly volume controls.
+- The mini-player remains fixed at the bottom while scrolling; mobile reading-area bottom padding is reduced in compact mode and increases when the full controls are expanded so text can still be scrolled clear of the player.
+- Expanding/collapsing is accessible through an explicit button with updated labels and aria-expanded state. Desktop layout remains unchanged.
+- Delivered as web assets for the existing in-app updater; no APK replacement, uninstall, or manual reinstall required. Pending CI validation and Vivo Y93 visual/readability verification.
