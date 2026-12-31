@@ -1035,19 +1035,18 @@
             }
         }
 
-        // Optional Web Audio preamp for quiet recitations. The compressor keeps peaks controlled
-        // before the user-adjustable gain stage; browsers without Web Audio keep normal playback.
+        // Fixed background amplification: the existing audio element volume and mute
+        // controls remain the only user-facing controls. The compressor follows gain
+        // so peaks are controlled after amplification.
         let audioBoostContext = null;
         let audioBoostSource = null;
         let audioBoostCompressor = null;
         let audioBoostGain = null;
-        let audioBoostPercent = 100;
-        let audioBoostInitialised = false;
+        const FIXED_AUDIO_BOOST = 2.5;
 
         function applyAudioBoost() {
             if (!audioBoostGain || !audioBoostContext) return;
-            const gain = Math.max(1, Math.min(250, Number(audioBoostPercent) || 100)) / 100;
-            audioBoostGain.gain.setTargetAtTime(gain, audioBoostContext.currentTime, 0.04);
+            audioBoostGain.gain.setTargetAtTime(FIXED_AUDIO_BOOST, audioBoostContext.currentTime, 0.04);
         }
 
         function initialiseAudioBoost() {
@@ -1060,17 +1059,16 @@
             try {
                 audioBoostContext = new AudioContextClass();
                 audioBoostSource = audioBoostContext.createMediaElementSource(audioPlayer);
-                audioBoostCompressor = audioBoostContext.createDynamicsCompressor();
                 audioBoostGain = audioBoostContext.createGain();
-                audioBoostCompressor.threshold.value = -9;
+                audioBoostCompressor = audioBoostContext.createDynamicsCompressor();
+                audioBoostCompressor.threshold.value = -3;
                 audioBoostCompressor.knee.value = 0;
                 audioBoostCompressor.ratio.value = 20;
                 audioBoostCompressor.attack.value = 0.003;
                 audioBoostCompressor.release.value = 0.25;
-                audioBoostSource.connect(audioBoostCompressor);
-                audioBoostCompressor.connect(audioBoostGain);
-                audioBoostGain.connect(audioBoostContext.destination);
-                audioBoostInitialised = true;
+                audioBoostSource.connect(audioBoostGain);
+                audioBoostGain.connect(audioBoostCompressor);
+                audioBoostCompressor.connect(audioBoostContext.destination);
                 applyAudioBoost();
                 if (audioBoostContext.state === 'suspended') audioBoostContext.resume().catch(() => {});
                 return true;
@@ -1080,31 +1078,9 @@
                 audioBoostSource = null;
                 audioBoostCompressor = null;
                 audioBoostGain = null;
-                audioBoostInitialised = false;
                 return false;
             }
         }
-
-        function setVolumeBoost(value) {
-            audioBoostPercent = Math.max(100, Math.min(250, Math.round(Number(value) / 10) * 10 || 100));
-            storageSet('quranhub_volume_boost', String(audioBoostPercent));
-            const slider = document.getElementById('volumeBoostSlider');
-            const output = document.getElementById('volumeBoostValue');
-            if (slider) slider.value = String(audioBoostPercent);
-            if (output) output.textContent = audioBoostPercent + '%';
-            if (!initialiseAudioBoost()) {
-                if (output) output.textContent = 'Not supported';
-                return;
-            }
-            applyAudioBoost();
-        }
-
-        const savedBoost = Number(storageGet('quranhub_volume_boost'));
-        audioBoostPercent = Number.isFinite(savedBoost) && savedBoost >= 100 && savedBoost <= 250 ? savedBoost : 100;
-        const boostSlider = document.getElementById('volumeBoostSlider');
-        const boostOutput = document.getElementById('volumeBoostValue');
-        if (boostSlider) boostSlider.value = String(audioBoostPercent);
-        if (boostOutput) boostOutput.textContent = audioBoostPercent + '%';
 
         let previousVolume = 100;
         function syncVolumeControls(value) {
