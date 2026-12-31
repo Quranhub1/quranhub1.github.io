@@ -20,6 +20,7 @@
         <button class="audio-speed" id="speedBtn" onclick="toggleSpeed()" title="Playback Speed">1x</button>
         <div class="audio-volume"><button class="volume-btn" onclick="toggleMute()"><i class="fas fa-volume-up" id="volumeIcon"></i></button><input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="100" onchange="setVolume(this.value)"></div>
         <button class="reciter-test-btn" onclick="testAllReciters()" title="Check all reciters">Check reciters</button>
+        <button class="audio-player-toggle" id="audioPlayerToggle" onclick="toggleAudioPlayerExpanded()" aria-expanded="false" aria-label="Expand audio controls" title="Expand audio controls"><i class="fas fa-chevron-up"></i></button>
         <button class="audio-close-btn" onclick="closeAudioPlayer()" title="Close Player" aria-label="Close player"><i class="fas fa-times"></i></button>
     </div>
 </div>
