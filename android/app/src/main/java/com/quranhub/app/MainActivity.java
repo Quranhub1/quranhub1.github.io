@@ -473,33 +473,65 @@ public class MainActivity extends Activity {
         }
     }
 
+    // Validate the MP3 frame stream, not merely one sync word near the file
+    // beginning. This rejects HTML/error bodies, truncated downloads and old
+    // files whose first frame looked valid but whose remaining bytes were damaged.
     private boolean isValidMp3(File file) {
         if (file == null || !file.isFile() || file.length() < 1024) return false;
-        try (InputStream input = new java.io.FileInputStream(file)) {
-            byte[] header = new byte[262144];
-            int count = 0, read;
-            while (count < header.length && (read = input.read(header, count, header.length - count)) != -1) count += read;
-            if (count < 4) return false;
-            int start = 0;
-            if (count >= 10 && header[0] == 'I' && header[1] == 'D' && header[2] == '3') {
-                int tagSize = ((header[6] & 0x7f) << 21) | ((header[7] & 0x7f) << 14) |
-                    ((header[8] & 0x7f) << 7) | (header[9] & 0x7f);
-                start = 10 + tagSize;
-                if (start >= count) return false;
+        final int[][] bitrates = {
+            {0,32,40,48,56,64,80,96,112,128,160,192,224,256,320,0},
+            {0,32,48,56,64,80,96,112,128,160,192,224,256,320,384,0},
+            {0,32,64,96,128,160,192,224,256,288,320,352,384,416,448,0},
+            {0,8,16,24,32,40,48,56,64,80,96,112,128,144,160,0},
+            {0,8,16,24,32,40,48,56,64,80,96,112,128,144,160,0},
+            {0,32,40,48,56,64,80,96,112,128,160,192,224,256,320,0}
+        };
+        try (java.io.RandomAccessFile input = new java.io.RandomAccessFile(file, "r")) {
+            long size = input.length();
+            long offset = 0;
+            if (size >= 10) {
+                byte[] id3 = new byte[10];
+                input.readFully(id3);
+                if (id3[0] == 'I' && id3[1] == 'D' && id3[2] == '3') {
+                    long tagSize = ((id3[6] & 0x7fL) << 21) | ((id3[7] & 0x7fL) << 14) |
+                        ((id3[8] & 0x7fL) << 7) | (id3[9] & 0x7fL);
+                    offset = 10 + tagSize + ((id3[5] & 0x10) != 0 ? 10 : 0);
+                }
             }
-            for (int i = start; i <= count - 4; i++) {
-                int b1 = header[i] & 0xff;
-                int b2 = header[i + 1] & 0xff;
-                int b3 = header[i + 2] & 0xff;
-                if (b1 != 0xff || (b2 & 0xe0) != 0xe0) continue;
-                int version = (b2 >> 3) & 0x03;
-                int layer = (b2 >> 1) & 0x03;
-                int bitrate = (b3 >> 4) & 0x0f;
-                int sampleRate = (b3 >> 2) & 0x03;
-                if (version != 1 && layer != 0 && bitrate != 0 && bitrate != 15 && sampleRate != 3) return true;
+            int frames = 0;
+            int firstVersion = -1, firstLayer = -1, firstSampleRate = -1;
+            while (offset + 4 <= size) {
+                input.seek(offset);
+                int b1 = input.read(), b2 = input.read(), b3 = input.read(), b4 = input.read();
+                if (b1 < 0 || b2 < 0 || b3 < 0 || b4 < 0) break;
+                if (b1 != 0xff || (b2 & 0xe0) != 0xe0) return false;
+                int version = (b2 >> 3) & 3;
+                int layer = (b2 >> 1) & 3;
+                int bitrateIndex = (b3 >> 4) & 15;
+                int sampleIndex = (b3 >> 2) & 3;
+                int padding = (b3 >> 1) & 1;
+                if (version == 1 || layer == 0 || bitrateIndex == 0 || bitrateIndex == 15 || sampleIndex == 3) return false;
+                int table = version == 3 ? (layer == 3 ? 2 : layer == 2 ? 1 : 0) : (layer == 3 ? 5 : 3);
+                int bitrate = bitrates[table][bitrateIndex] * 1000;
+                int[] rates = {44100, 48000, 32000};
+                int sampleRate = rates[sampleIndex] / (version == 3 ? 1 : version == 2 ? 2 : 4);
+                int frameLength = (layer == 3 ? ((12 * bitrate / sampleRate) + padding) * 4 :
+                    ((version == 3 || layer == 2 ? 144 : 72) * bitrate / sampleRate) + padding);
+                if (frameLength < 24 || offset + frameLength > size) {
+                    // Permit a conventional 128-byte ID3v1 tag after the final frame.
+                    if (offset + frameLength <= size + 128 && size - offset <= 128) break;
+                    return false;
+                }
+                if (frames == 0) {
+                    firstVersion = version; firstLayer = layer; firstSampleRate = sampleRate;
+                } else if (version != firstVersion || layer != firstLayer || sampleRate != firstSampleRate) {
+                    return false;
+                }
+                frames++;
+                offset += frameLength;
             }
-        } catch (Exception ignored) { }
-        return false;
+            return frames >= 3 && (size - offset <= 128 || offset == size);
+        } catch (Exception ignored) { return false; }
     }
 
     // Convert previously encrypted QHA downloads to ordinary MP3 files, then
@@ -879,12 +911,25 @@ public class MainActivity extends Activity {
                     connection.setReadTimeout(60000);
                     connection.setInstanceFollowRedirects(true);
                     connection.setRequestProperty("User-Agent", "QuranHub Android");
+                    connection.setRequestProperty("Accept", "audio/mpeg,audio/*;q=0.9,application/octet-stream;q=0.8");
+                    connection.setRequestProperty("Accept-Encoding", "identity");
+                    connection.setUseCaches(false);
                     int status = connection.getResponseCode();
                     if (status != HttpURLConnection.HTTP_OK)
                         throw new IllegalStateException("Audio server returned HTTP " + status + " (expected 200)");
                     String finalAudioHost = connection.getURL().getHost();
                     if (!isAllowedAudioHost(finalAudioHost))
                         throw new IllegalStateException("Audio server redirected to unsupported host: " + finalAudioHost);
+                    String contentType = connection.getContentType();
+                    String contentEncoding = connection.getContentEncoding();
+                    if (contentType != null && !(contentType.toLowerCase(java.util.Locale.US).startsWith("audio/") ||
+                        contentType.toLowerCase(java.util.Locale.US).contains("octet-stream") ||
+                        contentType.toLowerCase(java.util.Locale.US).contains("application/mp3"))) {
+                        throw new IllegalStateException("Audio server returned non-audio content: " + contentType);
+                    }
+                    if (contentEncoding != null && !"identity".equalsIgnoreCase(contentEncoding)) {
+                        throw new IllegalStateException("Audio server returned unexpected encoding: " + contentEncoding);
+                    }
                     long total = connection.getContentLengthLong();
                     temporary = File.createTempFile("quranhub_audio_", ".part", audioDirectory);
                     long loaded = 0;
