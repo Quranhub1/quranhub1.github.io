@@ -154,6 +154,72 @@
             }
         }
 
+        // Validate the complete MP3 frame stream in JavaScript so existing installed
+        // apps can repair damaged saved files through the web updater without an APK reinstall.
+        async function isCompleteMp3Blob(blob) {
+            if (!blob || blob.size < 1024) return false;
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+            const size = bytes.length;
+            let end = size;
+            if (size >= 128 && bytes[size - 128] === 0x54 && bytes[size - 127] === 0x41 && bytes[size - 126] === 0x47) end -= 128;
+            let offset = 0;
+            if (size >= 10 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
+                const tagSize = ((bytes[6] & 0x7f) << 21) | ((bytes[7] & 0x7f) << 14) | ((bytes[8] & 0x7f) << 7) | (bytes[9] & 0x7f);
+                offset = 10 + tagSize + ((bytes[5] & 0x10) ? 10 : 0);
+            }
+            const bitrates = [
+                [0,32,40,48,56,64,80,96,112,128,160,192,224,256,320,0],
+                [0,32,48,56,64,80,96,112,128,160,192,224,256,320,384,0],
+                [0,32,64,96,128,160,192,224,256,288,320,352,384,416,448,0],
+                [0,8,16,24,32,40,48,56,64,80,96,112,128,144,160,0],
+                [0,8,16,24,32,40,48,56,64,80,96,112,128,144,160,0],
+                [0,32,40,48,56,64,80,96,112,128,160,192,224,256,320,0]
+            ];
+            const rates = [44100, 48000, 32000];
+            let frames = 0, firstVersion = -1, firstLayer = -1, firstRate = -1;
+            while (offset + 4 <= end) {
+                const b1 = bytes[offset], b2 = bytes[offset + 1], b3 = bytes[offset + 2];
+                if (b1 !== 0xff || (b2 & 0xe0) !== 0xe0) return false;
+                const version = (b2 >> 3) & 3;
+                const layer = (b2 >> 1) & 3;
+                const bitrateIndex = (b3 >> 4) & 15;
+                const sampleIndex = (b3 >> 2) & 3;
+                const padding = (b3 >> 1) & 1;
+                if (version === 1 || layer === 0 || bitrateIndex === 0 || bitrateIndex === 15 || sampleIndex === 3) return false;
+                const table = version === 3 ? (layer === 3 ? 2 : layer === 2 ? 1 : 0) : (layer === 3 ? 5 : 3);
+                const bitrate = bitrates[table][bitrateIndex] * 1000;
+                const sampleRate = rates[sampleIndex] / (version === 3 ? 1 : version === 2 ? 2 : 4);
+                const frameLength = layer === 3 ? (Math.floor(12 * bitrate / sampleRate) + padding) * 4 : Math.floor((version === 3 || layer === 2 ? 144 : 72) * bitrate / sampleRate) + padding;
+                if (frameLength < 24 || offset + frameLength > end) return false;
+                if (frames === 0) { firstVersion = version; firstLayer = layer; firstRate = sampleRate; }
+                else if (version !== firstVersion || layer !== firstLayer || sampleRate !== firstRate) return false;
+                frames++;
+                offset += frameLength;
+            }
+            return frames >= 3 && offset === end;
+        }
+
+        const nativeAudioRepairAttempts = new Set();
+        async function discardDamagedSavedAudio(key, name, autoStart, localUrl) {
+            if (nativeAudioRepairAttempts.has(key)) {
+                nativeAudioRepairAttempts.delete(key);
+                showAudioError('The downloaded audio is still damaged after one repair attempt. Check your connection and try again later.');
+                return;
+            }
+            nativeAudioRepairAttempts.add(key);
+            const bridge = window.QuranHubNative;
+            if (!bridge || typeof bridge.deleteAudio !== 'function' || !bridge.deleteAudio(key)) {
+                nativeAudioRepairAttempts.delete(key);
+                showAudioError('The saved audio is damaged, but QuranHub could not remove it. Open Audio diagnostics and retry.');
+                return;
+            }
+            try { await deleteAudioBlob(key); } catch (error) { console.warn('Could not remove stale browser audio cache:', error); }
+            const parts = String(key).split(':');
+            console.warn('QuranHub removed an invalid saved MP3 and is downloading a clean copy:', { key, localUrl });
+            document.getElementById('audioPlayerSubtitle').textContent = name + ' · damaged copy removed; downloading again…';
+            await loadReciterAudio(Number(parts[0]), Number(parts[1]), name, autoStart);
+        }
+
         // Read native offline MP3s into a Blob before assigning them to the media element.
         // This avoids Chromium's broken HTTP byte-range probing on the appassets URL.
         // The Blob URL remains seekable locally and requires no second audio download.
@@ -169,6 +235,11 @@
                 const blob = await response.blob();
                 if (!blob || blob.size < 1024) throw new Error('Local audio response was empty or incomplete');
                 if (token !== audioLoadToken) return;
+                if (!(await isCompleteMp3Blob(blob))) {
+                    await discardDamagedSavedAudio(key, name, autoStart, localUrl);
+                    return;
+                }
+                nativeAudioRepairAttempts.delete(key);
                 if (currentObjectUrl) { try { URL.revokeObjectURL(currentObjectUrl); } catch (e) {} }
                 currentObjectUrl = URL.createObjectURL(new Blob([blob], { type: 'audio/mpeg' }));
                 document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved offline';
@@ -625,6 +696,16 @@
                     r.onerror = () => reject(r.error);
                 });
             } catch (e) { return null; }
+        }
+        async function deleteAudioBlob(key) {
+            const db = await openAudioDB();
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+                tx.objectStore(AUDIO_STORE_NAME).delete(key);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error || new Error('Audio cache removal failed'));
+                tx.onabort = () => reject(tx.error || new Error('Audio cache removal was interrupted'));
+            });
         }
 
         const verseAudioCache = {};
