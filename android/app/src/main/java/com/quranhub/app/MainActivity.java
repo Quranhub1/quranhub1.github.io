@@ -891,7 +891,7 @@ public class MainActivity extends Activity {
             }
             if (best != null && System.currentTimeMillis() - best.getTime() <= 12L * 60L * 60L * 1000L) {
                 PrayerReminderScheduler.saveLocation(this, best.getLatitude(), best.getLongitude());
-                notifyPrayerReminderStatus(true, "Prayer times calculated for your current location.");
+                notifyPrayerReminderStatus(true, NotificationManagerCompat.from(this).areNotificationsEnabled() ? "Prayer times calculated for your current location." : "Prayer times are set, but notifications are blocked in Android settings.");
                 return;
             }
             if (prayerLocationListener != null) {
@@ -902,7 +902,7 @@ public class MainActivity extends Activity {
                     try { manager.removeUpdates(this); } catch (Exception ignored) {}
                     prayerLocationListener = null;
                     PrayerReminderScheduler.saveLocation(MainActivity.this, location.getLatitude(), location.getLongitude());
-                    notifyPrayerReminderStatus(true, "Prayer times calculated for your current location.");
+                    notifyPrayerReminderStatus(true, NotificationManagerCompat.from(MainActivity.this).areNotificationsEnabled() ? "Prayer times calculated for your current location." : "Prayer times are set, but notifications are blocked in Android settings.");
                 }
                 @Override public void onProviderDisabled(String provider) {}
                 @Override public void onProviderEnabled(String provider) {}
