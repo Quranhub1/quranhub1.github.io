@@ -106,3 +106,11 @@
 - Downloads still use a temporary part file, verify the received byte count when Content-Length is supplied, sync to disk, and only then rename into the offline library.
 - Android source commits: aa4c8464acf0d49852ce183e0ac40d992924e6ee and c9b73a7dae5d426c7e2003799030147ef3d118ed.
 - Pending: confirm Android CI build success, install the resulting APK, download a fresh Surah, and verify audible playback and seeking on the Vivo Y93. Do not mark the corruption issue fixed until device playback is confirmed.
+
+
+## 2026-12-31 — In-app MP3 integrity repair
+- Added full MP3 frame-stream validation to the web audio player, including ID3v2/ID3v1 handling, frame-boundary checks, and consistent MPEG format checks.
+- When an existing Android-saved MP3 fails validation, the app now removes that damaged local copy and its stale IndexedDB copy, then downloads the selected Surah again once.
+- This repair is delivered through the existing checksummed in-app web updater; it does not require uninstalling or manually reinstalling the Android application.
+- Android-native downloader hardening remains in the source/build pipeline, but the current in-app updater only replaces web assets. Do not claim native Java changes have reached installed devices until a compatible signed APK update channel exists.
+- Automated Android build #323 succeeded for commit c9b73a7dae5d426c7e2003799030147ef3d118ed. Web update manifest publication and on-device playback verification are pending.
