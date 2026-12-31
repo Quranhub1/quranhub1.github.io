@@ -803,44 +803,6 @@ function surahSeoSlug(surah) {
 
         let quranhubHifzMode = false;
 
-        function toggleHifzMode() {
-            const content = document.getElementById('visContent');
-            const button = document.getElementById('hifzModeBtn');
-            if (!content) return;
-            quranhubHifzMode = !quranhubHifzMode;
-            content.querySelectorAll('.ayah-text').forEach(text => {
-                text.classList.toggle('hifz-concealed', quranhubHifzMode);
-                text.classList.remove('hifz-revealed');
-            });
-            if (button) button.innerHTML = quranhubHifzMode
-                ? '<i class="fas fa-eye"></i> Exit Hifz Practice'
-                : '<i class="fas fa-brain"></i> Hifz Practice';
-            showToast(quranhubHifzMode ? 'Hifz practice started. Tap an ayah to reveal it.' : 'Hifz practice ended.');
-        }
-
-        function handleHifzAyah(element, surahNumber, verseNumber) {
-            recordReadingProgress(surahNumber, verseNumber);
-            if (quranhubHifzMode) {
-                const text = element.querySelector('.ayah-text');
-                if (text) text.classList.toggle('hifz-revealed');
-                return;
-            }
-            playVerse(surahNumber, verseNumber);
-        }
-
-        function markSurahMemorized(number) {
-            const completed = safeLocalJSON('quranhub_hifz_completed', []);
-            const index = completed.indexOf(number);
-            if (index >= 0) completed.splice(index, 1);
-            else completed.push(number);
-            storageSet('quranhub_hifz_completed', JSON.stringify(completed));
-            const button = document.getElementById('hifzCompleteBtn');
-            if (button) button.innerHTML = index >= 0
-                ? '<i class="fas fa-check"></i> Mark memorized'
-                : '<i class="fas fa-check-circle"></i> Memorized';
-            showToast(index >= 0 ? 'Removed from memorized Surahs.' : 'Surah marked as memorized on this device.');
-        }
-
         function bindReadingScrollTracking() {
             const page = document.getElementById('visualQuranPage');
             if (!page || page.dataset.readingTrackingBound === 'true') return;
@@ -923,16 +885,8 @@ function surahSeoSlug(surah) {
                     });
                     loader.innerHTML = '<div style="max-width:1000px;margin:0 auto;text-align:right;line-height:2.4;font-size:2rem;font-weight:normal;font-family:var(--arabic-font);">' + html + '</div>' +
                         '<p style="margin:18px auto;max-width:1000px;text-align:left;font-size:.82rem;color:var(--text-secondary);">Arabic Quran text: Tanzil Project, Uthmani 1.1 · verbatim copy · <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a> · <a href="https://tanzil.net/docs/Text_License" target="_blank" rel="noopener">Text licence</a></p>';
-                    if (quranhubHifzMode) {
-                        const savedHifz = getHifzProgress();
-                        loader.querySelectorAll('.vis-ayah[data-vkey]').forEach(ayah => {
-                            const entry = savedHifz[ayah.getAttribute('data-vkey')];
-                            if (entry && (entry.status === 'remembered' || entry.status === 'review')) ayah.dataset.hifzStatus = entry.status;
-                            ayah.classList.add('hifz-practice-ayah');
-                            const text = ayah.querySelector('.ayah-text');
-                            if (text) text.classList.add('hifz-concealed');
-                        });
-                    }
+                    if (pendingHifzSession && pendingHifzSession.surah === number) activatePendingHifzSession(number);
+                    else if (quranhubHifzMode) toggleHifzMode();
                 })
                 .catch(err => {
                     console.log('Visual Quran fetch error:', err);
@@ -951,34 +905,195 @@ function surahSeoSlug(surah) {
 
         document.addEventListener('DOMContentLoaded', renderReadingProgressCard);
 
-/* Hifz practice extension: per-ayah recall assessment stored locally. */
+
+/* QuranHub Hifz system: planning, memorisation, spaced revision and recitation. */
 const QURANHUB_HIFZ_PROGRESS_KEY = 'quranhub_hifz_progress_v1';
+const QURANHUB_HIFZ_SETTINGS_KEY = 'quranhub_hifz_settings_v1';
+const QURANHUB_HIFZ_ACTIVITY_KEY = 'quranhub_hifz_activity_v1';
+let hifzRange = null;
+let pendingHifzSession = null;
+
 function getHifzProgress() {
     const saved = safeLocalJSON(QURANHUB_HIFZ_PROGRESS_KEY, {});
     return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
 }
+function getHifzSettings() {
+    const saved = safeLocalJSON(QURANHUB_HIFZ_SETTINGS_KEY, {});
+    const target = Number(saved && saved.dailyTarget);
+    return { dailyTarget: Number.isInteger(target) ? Math.max(1, Math.min(100, target)) : 5 };
+}
+function getHifzActivity() {
+    const saved = safeLocalJSON(QURANHUB_HIFZ_ACTIVITY_KEY, []);
+    return Array.isArray(saved) ? saved.filter(value => /^\d{4}-\d{2}-\d{2}$/.test(value)) : [];
+}
+function hifzDateKey(date) {
+    const d = date || new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function hifzTodayStart() {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+}
+function getHifzDueItems() {
+    const progress = getHifzProgress();
+    const now = Date.now();
+    return Object.keys(progress).map(key => {
+        const parts = key.split(':').map(Number);
+        const entry = progress[key] || {};
+        return { key, surah: parts[0], ayah: parts[1], status: entry.status, dueAt: Number(entry.dueAt) || Number(entry.updatedAt) || now, lastReviewedAt: Number(entry.lastReviewedAt) || 0 };
+    }).filter(item => item.surah >= 1 && item.surah <= 114 && item.ayah >= 1 && item.dueAt <= now)
+      .sort((a, b) => a.dueAt - b.dueAt || a.surah - b.surah || a.ayah - b.ayah);
+}
 function getHifzSurahStats(surahNumber) {
     const progress = getHifzProgress();
     const surah = surahs[surahNumber - 1];
-    let remembered = 0, review = 0;
+    let remembered = 0, review = 0, due = 0;
     Object.keys(progress).forEach(key => {
         if (!key.startsWith(surahNumber + ':')) return;
-        if (progress[key] && progress[key].status === 'remembered') remembered++;
-        if (progress[key] && progress[key].status === 'review') review++;
+        const entry = progress[key] || {};
+        if (entry.status === 'remembered') remembered++;
+        if (entry.status === 'review') review++;
+        if ((Number(entry.dueAt) || Number(entry.updatedAt) || Infinity) <= Date.now()) due++;
     });
-    return { total: surah ? surah.verses : 0, remembered, review };
+    return { total: surah ? surah.verses : 0, remembered, review, due };
+}
+function getHifzOverallStats() {
+    const progress = getHifzProgress();
+    const todayStart = hifzTodayStart();
+    let remembered = 0, review = 0, reviewedToday = 0;
+    Object.keys(progress).forEach(key => {
+        const entry = progress[key] || {};
+        if (entry.status === 'remembered') remembered++;
+        if (entry.status === 'review') review++;
+        if (Number(entry.lastReviewedAt) >= todayStart) reviewedToday++;
+    });
+    const dates = new Set(getHifzActivity());
+    const today = hifzDateKey();
+    let cursor = new Date();
+    if (!dates.has(today)) cursor.setDate(cursor.getDate() - 1);
+    let streak = 0;
+    while (dates.has(hifzDateKey(cursor)) && streak < 365) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+    }
+    const settings = getHifzSettings();
+    return { remembered, review, reviewedToday, due: getHifzDueItems().length, streak, dailyTarget: settings.dailyTarget };
+}
+function saveHifzGoal() {
+    const input = document.getElementById('hifzDailyTarget');
+    const target = Math.max(1, Math.min(100, Math.round(Number(input && input.value) || 5)));
+    storageSet(QURANHUB_HIFZ_SETTINGS_KEY, JSON.stringify({ dailyTarget: target }));
+    renderHifzDashboard();
+    showToast('Daily memorisation target saved.');
+}
+function markHifzActivity() {
+    const dates = new Set(getHifzActivity());
+    dates.add(hifzDateKey());
+    const keep = Array.from(dates).sort().slice(-180);
+    storageSet(QURANHUB_HIFZ_ACTIVITY_KEY, JSON.stringify(keep));
+}
+function getHifzDueMarkup() {
+    const due = getHifzDueItems().slice(0, 8);
+    if (!due.length) return '<p class="hifz-muted">No verses are due for revision. Keep building your memorisation.</p>';
+    return '<div class="hifz-due-list">' + due.map(item => {
+        const surah = surahs[item.surah - 1];
+        return '<div class="hifz-due-row"><span><strong>' + escapeHtml(surah ? surah.name : 'Surah ' + item.surah) + '</strong><small>Ayah ' + item.ayah + (item.status === 'review' ? ' · Needs reinforcement' : '') + '</small></span><button type="button" class="action-btn" onclick="startHifzVerseReview(' + item.surah + ',' + item.ayah + ')">Review</button></div>';
+    }).join('') + '</div>';
+}
+function renderHifzDashboard() {
+    const grid = document.getElementById('surahGrid');
+    if (!grid) return;
+    let dashboard = document.getElementById('hifzDashboard');
+    if (!dashboard) {
+        dashboard = document.createElement('section');
+        dashboard.id = 'hifzDashboard';
+        dashboard.className = 'hifz-dashboard';
+        dashboard.setAttribute('aria-label', 'Hifz memorisation dashboard');
+        grid.parentNode.insertBefore(dashboard, grid);
+    }
+    const stats = getHifzOverallStats();
+    const settings = getHifzSettings();
+    const targetPercent = Math.min(100, Math.round(stats.reviewedToday / settings.dailyTarget * 100));
+    const surahOptions = surahs.map(item => '<option value="' + item.number + '">' + item.number + '. ' + escapeHtml(item.name) + '</option>').join('');
+    dashboard.innerHTML =
+        '<div class="hifz-dashboard-header"><div><span class="hifz-kicker">QURANHUB HIFZ</span><h2>Memorisation workspace</h2><p>Plan new ayahs, practise recall and keep revision on schedule.</p></div><button type="button" class="action-btn" onclick="renderHifzDashboard()"><i class="fas fa-sync-alt"></i> Refresh</button></div>' +
+        '<div class="hifz-overview-grid">' +
+          '<div class="hifz-stat"><strong>' + stats.remembered + '</strong><span>Ayahs memorised</span></div>' +
+          '<div class="hifz-stat"><strong>' + stats.due + '</strong><span>Due for revision</span></div>' +
+          '<div class="hifz-stat"><strong>' + stats.streak + '</strong><span>Day streak</span></div>' +
+          '<div class="hifz-stat"><strong>' + stats.reviewedToday + '/' + settings.dailyTarget + '</strong><span>Today's target</span></div>' +
+        '</div>' +
+        '<div class="hifz-goal-progress"><div class="hifz-goal-copy"><strong>Daily revision target</strong><span>' + targetPercent + '%</span></div><div class="hifz-progress-track"><span style="width:' + targetPercent + '%"></span></div></div>' +
+        '<div class="hifz-dashboard-columns">' +
+          '<div class="hifz-dashboard-panel"><h3>Start memorising</h3><p class="hifz-muted">Choose a Surah and an ayah range for a focused session.</p>' +
+            '<label class="hifz-field">Surah<select id="hifzPlanSurah">' + surahOptions + '</select></label>' +
+            '<div class="hifz-field-row"><label class="hifz-field">From ayah<input id="hifzPlanFrom" type="number" min="1" value="1" inputmode="numeric"></label><label class="hifz-field">To ayah<input id="hifzPlanTo" type="number" min="1" value="5" inputmode="numeric"></label></div>' +
+            '<div class="hifz-field-row hifz-goal-row"><label class="hifz-field">Ayahs per day<input id="hifzDailyTarget" type="number" min="1" max="100" value="' + settings.dailyTarget + '" inputmode="numeric"></label><button type="button" class="action-btn" onclick="saveHifzGoal()">Save target</button></div>' +
+            '<button type="button" class="action-btn hifz-primary-action" onclick="startHifzFromDashboard()"><i class="fas fa-brain"></i> Start Hifz session</button>' +
+          '</div>' +
+          '<div class="hifz-dashboard-panel"><div class="hifz-panel-heading"><h3>Revision queue</h3><span>' + stats.due + ' due</span></div><p class="hifz-muted">Verses are scheduled using your recall ratings.</p>' + getHifzDueMarkup() + '</div>' +
+        '</div>';
+}
+function startHifzFromDashboard() {
+    const surahInput = document.getElementById('hifzPlanSurah');
+    const startInput = document.getElementById('hifzPlanFrom');
+    const endInput = document.getElementById('hifzPlanTo');
+    const number = Number(surahInput && surahInput.value);
+    const surah = surahs[number - 1];
+    const start = Math.max(1, Math.floor(Number(startInput && startInput.value) || 1));
+    const end = Math.max(start, Math.floor(Number(endInput && endInput.value) || start));
+    if (!surah || end > surah.verses) { showToast('Choose a valid ayah range for this Surah.'); return; }
+    pendingHifzSession = { surah: number, start, end };
+    viewVisualQuran(number);
+}
+function startHifzVerseReview(surahNumber, verseNumber) {
+    pendingHifzSession = { surah: surahNumber, start: verseNumber, end: verseNumber };
+    viewVisualQuran(surahNumber);
+}
+function activatePendingHifzSession(surahNumber) {
+    if (!pendingHifzSession || pendingHifzSession.surah !== surahNumber) return;
+    hifzRange = { surah: surahNumber, start: pendingHifzSession.start, end: pendingHifzSession.end };
+    pendingHifzSession = null;
+    quranhubHifzMode = false;
+    toggleHifzMode();
+    const start = document.getElementById('hifzRangeStart');
+    const end = document.getElementById('hifzRangeEnd');
+    if (start) start.value = hifzRange.start;
+    if (end) end.value = hifzRange.end;
+    applyHifzRange();
 }
 function renderHifzSessionSummary(surahNumber) {
     const panel = document.getElementById('hifzSessionPanel');
-    if (!panel) return;
+    const surah = surahs[surahNumber - 1];
+    if (!panel || !surah) return;
+    if (!hifzRange || hifzRange.surah !== surahNumber) hifzRange = { surah: surahNumber, start: 1, end: Math.min(5, surah.verses) };
     const stats = getHifzSurahStats(surahNumber);
     const percent = stats.total ? Math.min(100, Math.round(stats.remembered / stats.total * 100)) : 0;
     panel.innerHTML =
-        '<div class="hifz-session-heading"><strong>Memorisation progress</strong><span>' + percent + '%</span></div>' +
+        '<div class="hifz-session-heading"><div><strong>Hifz practice session</strong><small>Surah ' + escapeHtml(surah.name) + ' · ' + stats.total + ' ayahs</small></div><span>' + percent + '% memorised</span></div>' +
         '<div class="hifz-progress-track" role="progressbar" aria-label="Verses marked memorised" aria-valuemin="0" aria-valuemax="' + stats.total + '" aria-valuenow="' + stats.remembered + '"><span style="width:' + percent + '%"></span></div>' +
-        '<div class="hifz-session-stats"><span><strong>' + stats.remembered + '</strong> remembered</span><span><strong>' + stats.review + '</strong> to review</span><span><strong>' + Math.max(0, stats.total - stats.remembered - stats.review) + '</strong> not assessed</span></div>' +
-        '<p class="hifz-session-help">Tap an ayah to reveal it, then record whether you remembered it.</p>' +
-        '<button type="button" class="hifz-reset-btn" onclick="resetHifzSurah(' + surahNumber + ')">Reset this Surah practice progress</button>';
+        '<div class="hifz-session-stats"><span><strong>' + stats.remembered + '</strong> memorised</span><span><strong>' + stats.review + '</strong> learning/review</span><span><strong>' + stats.due + '</strong> due now</span></div>' +
+        '<div class="hifz-session-controls"><label class="hifz-field">From ayah<input id="hifzRangeStart" type="number" min="1" max="' + stats.total + '" value="' + hifzRange.start + '" inputmode="numeric"></label>' +
+        '<label class="hifz-field">To ayah<input id="hifzRangeEnd" type="number" min="1" max="' + stats.total + '" value="' + hifzRange.end + '" inputmode="numeric"></label>' +
+        '<label class="hifz-field">Repeat audio<select id="hifzRepeatCount"><option value="1">Once</option><option value="3" selected>3 times</option><option value="5">5 times</option><option value="10">10 times</option></select></label>' +
+        '<button type="button" class="action-btn" onclick="applyHifzRange()">Apply range</button><button type="button" class="action-btn" onclick="playHifzSelectedRange()"><i class="fas fa-headphones"></i> Listen to range</button></div>' +
+        '<p class="hifz-session-help">Try reciting from memory, tap an ayah to reveal it, then rate your recall. Ratings schedule the next revision.</p>' +
+        '<button type="button" class="hifz-reset-btn" onclick="resetHifzSurah(' + surahNumber + ')">Reset this Surah Hifz progress</button>';
+}
+function applyHifzRange() {
+    if (!activeReaderSurahNumber) return;
+    const surah = surahs[activeReaderSurahNumber - 1];
+    const start = Math.max(1, Math.floor(Number(document.getElementById('hifzRangeStart') && document.getElementById('hifzRangeStart').value) || 1));
+    const end = Math.max(start, Math.floor(Number(document.getElementById('hifzRangeEnd') && document.getElementById('hifzRangeEnd').value) || start));
+    if (!surah || end > surah.verses) { showToast('The selected range is outside this Surah.'); return; }
+    hifzRange = { surah: activeReaderSurahNumber, start, end };
+    const content = document.getElementById('visContent');
+    if (content) content.querySelectorAll('.vis-ayah[data-vkey]').forEach(ayah => {
+        const verse = Number((ayah.getAttribute('data-vkey') || '').split(':')[1]);
+        ayah.classList.toggle('hifz-in-range', verse >= start && verse <= end);
+    });
+    showToast('Hifz range set to ayahs ' + start + '–' + end + '.');
 }
 function toggleHifzMode() {
     const content = document.getElementById('visContent');
@@ -986,88 +1101,144 @@ function toggleHifzMode() {
     const panel = document.getElementById('hifzSessionPanel');
     if (!content) return;
     quranhubHifzMode = !quranhubHifzMode;
-    const savedAssessments = getHifzProgress();
-    content.querySelectorAll('.vis-ayah[data-vkey]').forEach(ayah => {
-        const entry = savedAssessments[ayah.getAttribute('data-vkey')];
-        if (entry && (entry.status === 'remembered' || entry.status === 'review')) ayah.dataset.hifzStatus = entry.status;
-        else delete ayah.dataset.hifzStatus;
-    });
+    if (quranhubHifzMode) {
+        if (!hifzRange || hifzRange.surah !== activeReaderSurahNumber) {
+            const surah = surahs[activeReaderSurahNumber - 1];
+            hifzRange = { surah: activeReaderSurahNumber, start: 1, end: Math.min(5, surah ? surah.verses : 5) };
+        }
+        const saved = getHifzProgress();
+        content.querySelectorAll('.vis-ayah[data-vkey]').forEach(ayah => {
+            const entry = saved[ayah.getAttribute('data-vkey')];
+            if (entry && (entry.status === 'remembered' || entry.status === 'review')) ayah.dataset.hifzStatus = entry.status;
+            else delete ayah.dataset.hifzStatus;
+        });
+    }
     content.querySelectorAll('.ayah-text').forEach(text => {
         text.classList.toggle('hifz-concealed', quranhubHifzMode);
         text.classList.remove('hifz-revealed');
     });
     content.querySelectorAll('.hifz-ayah-actions').forEach(actions => actions.remove());
-    content.querySelectorAll('.vis-ayah').forEach(ayah => ayah.classList.toggle('hifz-practice-ayah', quranhubHifzMode));
+    content.querySelectorAll('.vis-ayah').forEach(ayah => {
+        ayah.classList.toggle('hifz-practice-ayah', quranhubHifzMode);
+        const verse = Number((ayah.getAttribute('data-vkey') || '').split(':')[1]);
+        ayah.classList.toggle('hifz-in-range', quranhubHifzMode && hifzRange && verse >= hifzRange.start && verse <= hifzRange.end);
+    });
     if (panel) panel.hidden = !quranhubHifzMode;
     if (button) {
         button.setAttribute('aria-pressed', String(quranhubHifzMode));
         button.innerHTML = quranhubHifzMode ? '<i class="fas fa-eye"></i> Exit Hifz Practice' : '<i class="fas fa-brain"></i> Hifz Practice';
     }
     if (quranhubHifzMode) renderHifzSessionSummary(activeReaderSurahNumber);
-    showToast(quranhubHifzMode ? 'Hifz practice started. Reveal each ayah and assess your recall.' : 'Hifz practice ended.');
+    showToast(quranhubHifzMode ? 'Hifz practice started. Selected ayahs are concealed.' : 'Hifz practice ended.');
 }
 function handleHifzAyah(element, surahNumber, verseNumber) {
     recordReadingProgress(surahNumber, verseNumber);
     if (!quranhubHifzMode) { playVerse(surahNumber, verseNumber); return; }
+    if (!hifzRange || hifzRange.surah !== surahNumber || verseNumber < hifzRange.start || verseNumber > hifzRange.end) {
+        showToast('That ayah is outside the selected Hifz range.');
+        return;
+    }
     const text = element.querySelector('.ayah-text');
     if (!text) return;
     if (text.classList.contains('hifz-revealed')) {
         text.classList.remove('hifz-revealed');
-        const oldActions = element.querySelector('.hifz-ayah-actions');
-        if (oldActions) oldActions.remove();
+        const existing = element.querySelector('.hifz-rating-actions');
+        if (existing) existing.remove();
         return;
     }
     text.classList.add('hifz-revealed');
-    if (element.querySelector('.hifz-ayah-actions')) return;
+    if (element.querySelector('.hifz-rating-actions')) return;
     const actions = document.createElement('span');
-    actions.className = 'hifz-ayah-actions';
+    actions.className = 'hifz-rating-actions';
     actions.setAttribute('role', 'group');
-    actions.setAttribute('aria-label', 'Assess ayah memorisation');
-    const remembered = document.createElement('button');
-    remembered.type = 'button';
-    remembered.className = 'hifz-assess-btn hifz-remembered-btn';
-    remembered.textContent = 'Remembered';
-    remembered.addEventListener('click', event => {
-        event.preventDefault(); event.stopPropagation();
-        markHifzAyah(element, surahNumber, verseNumber, 'remembered');
+    actions.setAttribute('aria-label', 'Rate memorisation recall');
+    [['again','Again'],['hard','Hard'],['good','Good'],['easy','Easy']].forEach(option => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'hifz-rating-btn hifz-rating-' + option[0];
+        button.textContent = option[1];
+        button.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            markHifzAyah(element, surahNumber, verseNumber, option[0]);
+        });
+        actions.appendChild(button);
     });
-    const review = document.createElement('button');
-    review.type = 'button';
-    review.className = 'hifz-assess-btn hifz-review-btn';
-    review.textContent = 'Needs review';
-    review.addEventListener('click', event => {
-        event.preventDefault(); event.stopPropagation();
-        markHifzAyah(element, surahNumber, verseNumber, 'review');
-    });
-    actions.append(remembered, review);
     element.appendChild(actions);
 }
-function markHifzAyah(element, surahNumber, verseNumber, status) {
-    if (status !== 'remembered' && status !== 'review') return;
+function markHifzAyah(element, surahNumber, verseNumber, rating) {
+    if (!['again','hard','good','easy'].includes(rating)) return;
     const progress = getHifzProgress();
-    progress[surahNumber + ':' + verseNumber] = { status, updatedAt: Date.now() };
-    if (element) element.dataset.hifzStatus = status;
+    const key = surahNumber + ':' + verseNumber;
+    const previous = progress[key] || {};
+    const oldInterval = Math.max(0, Number(previous.intervalDays) || 0);
+    let intervalDays;
+    if (rating === 'again') intervalDays = 10 / 1440;
+    else if (rating === 'hard') intervalDays = Math.max(1, oldInterval * 1.2);
+    else if (rating === 'good') intervalDays = oldInterval > 0 ? Math.max(2, oldInterval * 2) : 1;
+    else intervalDays = oldInterval > 0 ? Math.max(4, oldInterval * 3) : 4;
+    const now = Date.now();
+    progress[key] = {
+        status: (rating === 'again' || rating === 'hard') ? 'review' : 'remembered',
+        rating,
+        intervalDays,
+        dueAt: now + intervalDays * 86400000,
+        repetitions: (Number(previous.repetitions) || 0) + (rating === 'again' ? 0 : 1),
+        lastReviewedAt: now,
+        updatedAt: now
+    };
     storageSet(QURANHUB_HIFZ_PROGRESS_KEY, JSON.stringify(progress));
+    markHifzActivity();
     if (element) {
         const text = element.querySelector('.ayah-text');
         if (text) text.classList.remove('hifz-revealed');
-        const actions = element.querySelector('.hifz-ayah-actions');
+        const actions = element.querySelector('.hifz-rating-actions');
         if (actions) actions.remove();
+        element.dataset.hifzStatus = progress[key].status;
     }
     renderHifzSessionSummary(surahNumber);
-    showToast(status === 'remembered' ? 'Ayah marked as remembered.' : 'Ayah added to your revision list.');
+    renderHifzDashboard();
+    const dueText = rating === 'again' ? 'about 10 minutes' : Math.round(intervalDays) + ' day(s)';
+    showToast('Recall saved. Next revision in ' + dueText + '.');
+}
+function playHifzSelectedRange() {
+    if (!hifzRange || hifzRange.surah !== activeReaderSurahNumber) { showToast('Choose a valid Hifz range first.'); return; }
+    const repeat = Number(document.getElementById('hifzRepeatCount') && document.getElementById('hifzRepeatCount').value) || 1;
+    if (typeof playHifzRange !== 'function') { showToast('Hifz audio controls are not ready.'); return; }
+    playHifzRange(hifzRange.surah, hifzRange.start, hifzRange.end, repeat);
 }
 function resetHifzSurah(surahNumber) {
     const progress = getHifzProgress();
-    Object.keys(progress).forEach(key => {
-        if (key.startsWith(surahNumber + ':')) delete progress[key];
-    });
+    Object.keys(progress).forEach(key => { if (key.startsWith(surahNumber + ':')) delete progress[key]; });
     storageSet(QURANHUB_HIFZ_PROGRESS_KEY, JSON.stringify(progress));
+    const completed = safeLocalJSON('quranhub_hifz_completed', []).filter(number => number !== surahNumber);
+    storageSet('quranhub_hifz_completed', JSON.stringify(completed));
     const content = document.getElementById('visContent');
     if (content) content.querySelectorAll('.vis-ayah[data-hifz-status]').forEach(ayah => { delete ayah.dataset.hifzStatus; });
     renderHifzSessionSummary(surahNumber);
-    showToast('Memorisation assessments for this Surah were reset.');
+    renderHifzDashboard();
+    showToast('Hifz progress for this Surah was reset.');
 }
+function markSurahMemorized(number) {
+    const surah = surahs[number - 1];
+    if (!surah) return;
+    const progress = getHifzProgress();
+    const now = Date.now();
+    for (let verse = 1; verse <= surah.verses; verse++) {
+        const key = number + ':' + verse;
+        const old = progress[key] || {};
+        progress[key] = { status: 'remembered', rating: 'easy', intervalDays: 30, dueAt: now + 30 * 86400000, repetitions: (Number(old.repetitions) || 0) + 1, lastReviewedAt: now, updatedAt: now };
+    }
+    storageSet(QURANHUB_HIFZ_PROGRESS_KEY, JSON.stringify(progress));
+    const completed = safeLocalJSON('quranhub_hifz_completed', []);
+    if (!completed.includes(number)) completed.push(number);
+    storageSet('quranhub_hifz_completed', JSON.stringify(completed));
+    markHifzActivity();
+    const button = document.getElementById('hifzCompleteBtn');
+    if (button) button.innerHTML = '<i class="fas fa-check-circle"></i> Memorized';
+    renderHifzSessionSummary(number);
+    renderHifzDashboard();
+    showToast('All ayahs in this Surah were marked memorised. Keep revising them.');
+}
+document.addEventListener('DOMContentLoaded', renderHifzDashboard);
 
-
-        
