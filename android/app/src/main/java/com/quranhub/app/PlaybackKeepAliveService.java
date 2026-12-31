@@ -10,6 +10,8 @@ import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
 import androidx.core.app.NotificationCompat;
+import androidx.media.app.NotificationCompat.MediaStyle;
+import android.support.v4.media.session.MediaSessionCompat;
 
 public final class PlaybackKeepAliveService extends Service {
     static final String ACTION_START = "com.quranhub.app.PLAYBACK_KEEPALIVE_START";
@@ -17,6 +19,7 @@ public final class PlaybackKeepAliveService extends Service {
     static final String ACTION_STOP = "com.quranhub.app.PLAYBACK_KEEPALIVE_STOP";
     static final String EXTRA_TITLE = "title";
     static final String EXTRA_ARTIST = "artist";
+    static final String EXTRA_SESSION_TOKEN = "mediaSessionToken";
     static final String CHANNEL_ID = "quranhub_media_playback";
     static final int NOTIFICATION_ID = 7301;
     private PowerManager.WakeLock playbackWakeLock;
@@ -47,7 +50,7 @@ public final class PlaybackKeepAliveService extends Service {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
         PendingIntent contentIntent = PendingIntent.getActivity(this, 7300, open, flags);
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher)
             .setContentTitle(title == null || title.trim().isEmpty() ? "QuranHub" : title)
             .setContentText(artist == null || artist.trim().isEmpty() ? "Quran recitation" : artist)
@@ -57,8 +60,8 @@ public final class PlaybackKeepAliveService extends Service {
             .setOnlyAlertOnce(true).setSilent(true).setOngoing(true)
             .addAction(new NotificationCompat.Action(android.R.drawable.ic_media_previous, "Previous", activityAction("com.quranhub.app.MEDIA_PREVIOUS", 7302)))
             .addAction(new NotificationCompat.Action(android.R.drawable.ic_media_pause, "Pause", activityAction("com.quranhub.app.MEDIA_PAUSE", 7303)))
-            .addAction(new NotificationCompat.Action(android.R.drawable.ic_media_next, "Next", activityAction("com.quranhub.app.MEDIA_NEXT", 7304)))
-            .build();
+            .addAction(new NotificationCompat.Action(android.R.drawable.ic_media_next, "Next", activityAction("com.quranhub.app.MEDIA_NEXT", 7304)));
+        return builder.build();
     }
 
     private void acquirePlaybackWakeLock() {
