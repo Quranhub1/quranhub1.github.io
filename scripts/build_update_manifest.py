@@ -14,6 +14,7 @@ ASSETS = [
     "js/quran.js",
     "js/libraries.js",
     "js/background-intelligence.js",
+    "js/prayer-reminders.js",
     "js/audio.js",
     "js/app.js",
     "js/pwa.js",
