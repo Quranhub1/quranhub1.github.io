@@ -7,5 +7,10 @@
         <br>— Surah Al-Isra (17:9)
     </p>
     <p class="hero-description">Explore all 114 surahs, read Quran translations and tafsir, study Hadith, and listen to recitations. QuranHub also lets you save reciter audio for offline listening.</p>
+    <div class="search-container hero-surah-search" id="surahSearchBox">
+        <i class="fas fa-search search-icon" aria-hidden="true"></i>
+        <input type="search" class="search-input" id="searchInput" placeholder="Find a Surah by name, number or meaning…" aria-label="Find a Quran Surah by name, number, Arabic name or meaning" aria-controls="surahSearchResults" aria-autocomplete="list" oninput="searchSurahs(this.value)" onkeydown="handleSurahSearchKeydown(event)" autocomplete="off">
+        <div class="surah-search-results" id="surahSearchResults" role="listbox" aria-label="Matching Surahs" hidden></div>
+    </div>
     <button class="resume-btn" id="resumeBtn" onclick="resumePlayback()"></button>
 </section>
