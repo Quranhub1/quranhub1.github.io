@@ -1022,7 +1022,7 @@ function renderHifzDashboard() {
           '<div class="hifz-stat"><strong>' + stats.remembered + '</strong><span>Ayahs memorised</span></div>' +
           '<div class="hifz-stat"><strong>' + stats.due + '</strong><span>Due for revision</span></div>' +
           '<div class="hifz-stat"><strong>' + stats.streak + '</strong><span>Day streak</span></div>' +
-          '<div class="hifz-stat"><strong>' + stats.reviewedToday + '/' + settings.dailyTarget + '</strong><span>Today's target</span></div>' +
+          '<div class="hifz-stat"><strong>' + stats.reviewedToday + '/' + settings.dailyTarget + '</strong><span>Today&#39;s target</span></div>' +
         '</div>' +
         '<div class="hifz-goal-progress"><div class="hifz-goal-copy"><strong>Daily revision target</strong><span>' + targetPercent + '%</span></div><div class="hifz-progress-track"><span style="width:' + targetPercent + '%"></span></div></div>' +
         '<div class="hifz-dashboard-columns">' +
