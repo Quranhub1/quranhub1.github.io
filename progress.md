@@ -254,3 +254,10 @@
 - QBI Review run #11 (`53034821142`) saved its report and successfully rebased/pushed it, then correctly ended as failed because Groq still returned an unavailable result. The previous provider error was HTTP 403 / edge code 1010 from GitHub-hosted runners. The CI truthfulness issue is fixed; the external Groq access rejection is NOT fixed by workflow changes.
 - Android build #356 (`53034821076`) was still running at the time of this entry; check its final result before treating it as passed. Pages deployment for the latest manifest commit was still running.
 - Remaining external dependency for a successful AI review: a permitted Groq network path (for example, a deployed server-side relay) or an alternative provider endpoint. Keep provider credentials server-side; do not embed them in app assets.
+
+
+## 2026-12-31 — Suppress repeated update ribbon on app launch
+- Fixed `js/pwa.js` so the native OTA update notice is shown only once for a given available update version, rather than recreating the same ribbon on every fresh app opening.
+- The announced version is stored locally; a different, newer version can still trigger a notice. The marker is cleared after a successful install or an installation error so recovery remains possible.
+- No new UI or user data collection was added. The change is a web asset and must be delivered through the checksummed OTA manifest.
+- Pending: updater CI publication, manifest verification for `js/pwa.js`, and device-side confirmation that repeated launches remain quiet while a genuinely new version still prompts.
