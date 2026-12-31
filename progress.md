@@ -406,3 +406,6 @@
 - Preserved the automatic, no-in-app-controls design, seven-day rolling schedule, reboot/time/timezone rescheduling, Muslim World League calculation, and Shafi Asr method.
 - Android build workflow #411 was triggered for commit `9432286f2affda2f2692405002c1951bc3947b34`; result pending at the time of this note.
 - Device verification remains required for actual Adhan sound, notification permission, exact-alarm access, background/Doze delivery, reboot recovery, and 15-minute follow-up timing. Android may use inexact idle-tolerant alarms if exact-alarm access is unavailable; force-stop and manufacturer battery restrictions remain OS-controlled.
+
+- Follow-up hardening: the Adhan and 15-minute reminder notification channels are now created while QuranHub is foregrounded, allowing Android to surface its system notification-permission flow before the first prayer alarm. The receiver tolerates up to 60 minutes of idle-mode delay rather than silently discarding an alarm after only 10 minutes.
+- Final native source for this pass includes stable alarm slots, startup channel initialization, and late-alarm handling. Android build #414 was triggered for commit `a874d3c21dae8c7f88044b1d547fd0621b25b1dd`; result pending.
