@@ -26,6 +26,29 @@ dependencies {
     implementation 'com.batoulapps.adhan:adhan:1.2.1'
 }
 
+
+def adhanAsset = layout.projectDirectory.file('src/main/res/raw/adhan.ogg')
+tasks.register('downloadVerifiedAdhanAsset') {
+    outputs.file(adhanAsset)
+    doLast {
+        def target = adhanAsset.asFile
+        target.parentFile.mkdirs()
+        def connection = new URL('https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg').openConnection()
+        connection.connectTimeout = 30000
+        connection.readTimeout = 120000
+        connection.setRequestProperty('User-Agent', 'QuranHub-Android-Build/1.0')
+        byte[] bytes = connection.getInputStream().withCloseable { it.bytes }
+        def digest = MessageDigest.getInstance('SHA-1').digest(bytes).collect { String.format('%02x', it) }.join()
+        if (bytes.length != 1229032 || digest != 'a1fa4fd942401922c5c3301816384aae86956522') {
+            throw new GradleException('Adhan audio source failed the pinned size/SHA-1 check')
+        }
+        target.bytes = bytes
+    }
+}
+tasks.named('preBuild').configure {
+    dependsOn tasks.named('downloadVerifiedAdhanAsset')
+}
+
 def websiteRoot = rootProject.projectDir.parentFile
 def bundledWebAssets = layout.projectDirectory.dir('src/main/assets')
 def offlineContentDir = layout.projectDirectory.dir('src/main/assets/offline-content')
