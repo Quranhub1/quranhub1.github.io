@@ -270,3 +270,12 @@
 - Verified production `app-update.json` is version `1.3.55` and includes `js/pwa.js` with SHA-256 `4cf50521df7f1a7d0668a312fbb22952c1d7cdb966c4383030d4f36bd9dea566`. Production `index.html` loads `js/pwa.js`; published source contains the per-version announcement guard.
 - QBI Review #12 failed; this does not block the web updater. Provider access issue remains tracked separately.
 - Device-level repeated-launch and newer-version prompt tests remain pending.
+
+
+## 2027-01-01 — Hifz practice upgrade
+
+- Inspected the existing Quran reader before editing. A basic Hifz conceal/reveal toggle and whole-Surah completion marker already existed; no verse-level recall assessment or revision tracking was present.
+- Extended the existing reader instead of adding a duplicate feature. Hifz Practice now conceals ayah text, reveals one ayah at a time, and lets the learner record **Remembered** or **Needs review** after checking recall.
+- Added per-Surah memorisation summary (remembered, needs review, not assessed, percentage) and a reset action. Assessments are stored locally on the device under a versioned key and restored when the same Surah is reopened.
+- Preserved the Quran text source/rendering, verse bookmarks, normal tap-to-play behaviour outside Hifz mode, audio controls, reading progress, study navigation and existing whole-Surah completion marker. No Quran text or religious content was modified; no new network calls or external telemetry were added.
+- Pending CI: generated homepage build, JavaScript syntax validation, web update manifest generation and Android build. Pending device verification: enter/exit Hifz mode, reveal and assess verses, reopen the Surah to confirm saved counts, reset progress, and verify normal verse playback/bookmarks remain functional.
