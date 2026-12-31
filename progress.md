@@ -23,3 +23,10 @@
 - Playback remains silent and Chromium reports an HTML media element error. The logs show repeated requests for the same near-end byte offsets, so successful file opening alone does not establish that the MP3 response is being consumed or decoded correctly.
 - The previous logcat filter selected only informational Chromium messages and omitted warning/error output. Next diagnostic must capture Chromium verbose output to expose `MediaError.code`, the detailed `loadAndPlay` failure record, and any response/decode errors before changing the range-serving implementation.
 - Status: unresolved; do not mark reciter playback fixed until the device produces audible audio.
+
+
+## 2026-12-31 — Detailed WebView media error instrumentation
+
+- Reviewed the full native offline-audio response implementation and confirmed that it already parses Range requests, returns HTTP 206 with Content-Range and Content-Length, and streams only the requested byte interval. The earlier hypothesis that it always returned 200 was incorrect.
+- Updated the JavaScript media-element error logger to print the numeric MediaError code, message, networkState, readyState, and current source URL as plain text so Android logcat can expose the actual failure rather than `[object MediaError]`.
+- Pending: build the diagnostic APK and capture the expanded media error from the Vivo Y93 before changing MP3 decoding or storage behavior.
