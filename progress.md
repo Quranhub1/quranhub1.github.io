@@ -88,3 +88,12 @@
 
 
 - Final OTA packaging: manifest version `1.3.39` contains only `js/audio.js` (SHA-256 `67ec6c2b7ed38b37784beb94eba4c90ca667152a4b182578f64bc465c19ea5e7`). The installed app's updater will replace its web-update overlay with this single patch file; the APK and downloaded reciter MP3s are untouched.
+
+
+## 2026-12-31 — Make audio volume controls visible and usable on mobile
+
+- Root cause confirmed: the mobile media query in `css/styles.css` explicitly hid the entire volume control with `.audio-volume { display: none; }`.
+- Removed the mobile hide behavior and added a full-width, touch-friendly volume row with a large mute/unmute button, clearly labelled slider, and live percentage readout.
+- The slider now responds while dragging; icon, slider, percentage and accessible button label stay synchronized. Saved volume persists across restarts; a missing preference defaults to 100%, while an intentional saved mute setting remains respected.
+- Packaged HTML, CSS and JavaScript changes as a small OTA update; no APK or reciter MP3 files are included.
+- Pending Vivo Y93 verification: visible control, live volume adjustment, mute/unmute, and audible playback.
