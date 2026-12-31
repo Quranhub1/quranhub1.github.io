@@ -139,3 +139,5 @@
 - Prepared the native release as Android version 1.3.5 / versionCode 8 so it can be distinguished from the currently installed 1.3.4 / versionCode 7 package. The repository workflow currently produces a debug APK; an in-place Android update additionally requires the same signing certificate as the installed app, which is not yet established.
 
 - Follow-up: passed the existing Android MediaSession token into the foreground service notification so the service-owned foreground notification retains the system media-session controls while the service is active.
+
+- Android CI build #53021444901 completed successfully for the foreground-service implementation (source commit 18e23741109d3df9ec57c15d46d1351ced00c4fa). Artifact QuranHub-Android-7-plus (artifact ID 18353161568; 34,966,296 bytes) was uploaded. This confirms compilation and APK packaging only; no physical-device background-duration test or signing-certificate compatibility test has been performed.
