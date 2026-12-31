@@ -256,7 +256,11 @@ public class MainActivity extends Activity {
         return assetLoader.shouldInterceptRequest(uri);
     }
 
-    // Serve ordinary MP3 files directly. The range-aware response supports WebView seeking.
+    // Serve saved MP3s as complete 200 responses. Android WebView's media
+    // demuxer repeatedly failed while consuming custom 206 streams from the
+    // ServiceWorkerClientCompat path (PIPELINE_ERROR_READ). Ignore Range and
+    // let the decoder read the complete local file; seeking can be re-enabled
+    // after device-level verification of a range-capable transport.
     private WebResourceResponse serveOfflineAudio(String fileName, java.util.Map<String, String> requestHeaders) {
         if (fileName == null || !fileName.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.mp3")) {
             return new WebResourceResponse("text/plain", "UTF-8",
@@ -266,47 +270,21 @@ public class MainActivity extends Activity {
             File playable = new File(audioDirectory, fileName);
             if (!isValidMp3(playable)) throw new IllegalStateException("Saved MP3 is missing or invalid: " + playable.getAbsolutePath());
             long size = playable.length();
-            android.util.Log.i("QuranHubAudio", "Serving saved MP3 " + fileName +
-                " bytes=" + size + " range=" + (requestHeaders == null ? null : requestHeaders.get("Range")));
-            String range = null;
+            String requestedRange = null;
             if (requestHeaders != null) {
                 for (java.util.Map.Entry<String, String> entry : requestHeaders.entrySet()) {
-                    if ("Range".equalsIgnoreCase(entry.getKey())) { range = entry.getValue(); break; }
+                    if ("Range".equalsIgnoreCase(entry.getKey())) { requestedRange = entry.getValue(); break; }
                 }
             }
+            android.util.Log.i("QuranHubAudio", "Serving complete MP3 response " + fileName +
+                " bytes=" + size + " ignoredRange=" + requestedRange);
             java.util.Map<String, String> headers = new java.util.HashMap<>();
-            headers.put("Accept-Ranges", "bytes");
             headers.put("Cache-Control", "no-store");
             headers.put("Content-Type", "audio/mpeg");
-            if (range != null && !range.trim().isEmpty()) {
-                java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("bytes=(\\d*)-(\\d*)").matcher(range.trim());
-                if (!matcher.matches() || size <= 0) return rangeNotSatisfiable(size);
-                long first;
-                long last;
-                try {
-                    if (matcher.group(1).isEmpty()) {
-                        long suffix = Long.parseLong(matcher.group(2));
-                        if (suffix <= 0) return rangeNotSatisfiable(size);
-                        first = Math.max(0, size - suffix);
-                        last = size - 1;
-                    } else {
-                        first = Long.parseLong(matcher.group(1));
-                        last = matcher.group(2).isEmpty() ? size - 1 : Long.parseLong(matcher.group(2));
-                    }
-                } catch (NumberFormatException invalidRange) {
-                    return rangeNotSatisfiable(size);
-                }
-                if (first < 0 || first >= size || last < first) return rangeNotSatisfiable(size);
-                last = Math.min(last, size - 1);
-                long length = last - first + 1;
-                headers.put("Content-Length", String.valueOf(length));
-                headers.put("Content-Range", "bytes " + first + "-" + last + "/" + size);
-                return new WebResourceResponse("audio/mpeg", null, 206, "Partial Content",
-                    headers, openLimitedFileStream(playable, first, length));
-            }
             headers.put("Content-Length", String.valueOf(size));
-            return new WebResourceResponse("audio/mpeg", null, 200, "OK", headers,
-                new java.io.FileInputStream(playable));
+            headers.put("Accept-Ranges", "none");
+            return new WebResourceResponse("audio/mpeg", null, 200, "OK",
+                headers, new java.io.FileInputStream(playable));
         } catch (Exception error) {
             android.util.Log.e("QuranHubAudio", "Saved MP3 playback failed: " + fileName, error);
             return new WebResourceResponse("text/plain", "UTF-8",
