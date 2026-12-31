@@ -370,3 +370,15 @@
 - Added the Adhan Java calculation dependency and Android manifest declarations for coarse/fine location, boot rescheduling, and exact alarms.
 - Added native scheduling classes for Muslim World League calculations with Shafi Asr, five daily prayer alarms, and a separate reminder 15 minutes after each prayer. Added a boot/time/time-zone rescheduler receiver.
 - IMPORTANT: this is only a partial foundation. The MainActivity location-permission bridge could not be committed because the file changed concurrently during repeated GitHub contents API writes. The user-facing enable control, bundled Arabic Adhan sound, notification-channel verification, and CI/device tests are not complete. Do not claim prayer reminders are enabled or published.
+
+## 2027-01-01 — Prayer reminders integration continued (native bridge and controls)
+
+- Connected the Android JavaScript bridge to the native prayer scheduler. Enabling reminders requests foreground location permission, obtains the most recent phone location (or requests a fresh location fix), stores only coordinates locally, and schedules prayer alarms.
+- Added Android callbacks so the home screen can show whether reminders are active, location is being acquired, permission was denied, or notifications are blocked.
+- Added a compact home-screen control to enable or turn off Adhan and prayer reminders; the browser-only version clearly reports that native Android alarms require the Android app.
+- Added a dedicated JavaScript module and included it in the checksummed OTA manifest asset list.
+- Added cancellation of existing alarms before recalculation and when reminders are disabled, to prevent duplicate alerts after location changes.
+- Added cleanup of pending location listeners when the activity is destroyed.
+- Added a versioned Android Adhan notification channel so Android devices that created an earlier channel without a sound resource can receive the updated sound configuration.
+- The Adhan recording is sourced from Wikimedia Commons, author Adam-synagda, CC0 1.0. Android Gradle downloads it at build time and verifies the pinned 1,229,032-byte size and SHA-1 before bundling it into `res/raw/adhan.ogg`. Source/licence details are documented in `android/ADHAN_ASSET.md`.
+- IMPORTANT: this remains pending build validation. No APK has yet passed CI with the new location bridge and downloaded audio resource; no physical-device tests have been performed. The feature must not be called published or fully working until the Android build, notification sound, background alarm, reboot/time-change rescheduling, and 15-minute follow-up are tested.
