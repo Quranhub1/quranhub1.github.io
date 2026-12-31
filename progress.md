@@ -305,3 +305,5 @@
 - Connected whole-Surah memorised marking to per-ayah progress and the revision scheduler. Reset clears only the selected Surah's Hifz state.
 - All Hifz records remain local to the device; no Quran text, audio content, personal identifiers or new telemetry are transmitted. Existing reading, bookmarks, audio, study navigation and Quran text sources remain unchanged.
 - Pending CI and publication checks: JavaScript syntax, generated homepage build, updater manifest inclusion and Android build. Pending physical-device checks: daily target persistence, range session start, all four recall ratings and due-date queue, audio range/repeats, streak calculation, Surah reset, and normal playback/bookmark regression.
+
+- Accessibility pass: added visible keyboard-focus outlines to Hifz dashboard fields, buttons, range selectors and recall ratings.
