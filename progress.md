@@ -279,3 +279,5 @@
 - Added per-Surah memorisation summary (remembered, needs review, not assessed, percentage) and a reset action. Assessments are stored locally on the device under a versioned key and restored when the same Surah is reopened.
 - Preserved the Quran text source/rendering, verse bookmarks, normal tap-to-play behaviour outside Hifz mode, audio controls, reading progress, study navigation and existing whole-Surah completion marker. No Quran text or religious content was modified; no new network calls or external telemetry were added.
 - Pending CI: generated homepage build, JavaScript syntax validation, web update manifest generation and Android build. Pending device verification: enter/exit Hifz mode, reveal and assess verses, reopen the Surah to confirm saved counts, reset progress, and verify normal verse playback/bookmarks remain functional.
+
+- Follow-up hardening: if Hifz mode is enabled while verses are still loading, newly rendered ayahs are concealed as soon as the fetch completes. Saved per-ayah assessments are also restored as subtle status colours on the ayah markers when the Surah is reopened.
