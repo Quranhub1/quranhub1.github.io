@@ -7,3 +7,5 @@
 - Updated `MainActivity.java` so WebView permits programmatic media start after the user's explicit in-app playback action. This does not add page-load autoplay; playback still requires the app's Play action.
 - Existing native file validation, persistent audio index, offline URL routing, and range-aware file serving remain in place.
 - Pending verification: Android APK build, workflow result, and physical-device playback/offline tests. A successful CI build does not replace testing on the target Vivo Y93 / Android WebView version.
+
+- GitHub Actions Android build #308 completed successfully on commit `759d2ef5bee6a5acf4eaa109e05b3e7f6b623148`; APK artifact `QuranHub-Android-7-plus` uploaded (34,957,703 bytes). Physical-device ADB and playback verification is the next step; do not mark playback fixed on-device until tested.
