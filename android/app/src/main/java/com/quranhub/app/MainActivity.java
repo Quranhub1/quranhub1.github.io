@@ -69,6 +69,7 @@ public class MainActivity extends Activity {
     private static final int PRAYER_LOCATION_PERMISSION_REQUEST = 5101;
     private static final int PRAYER_NOTIFICATION_PERMISSION_REQUEST = 5102;
     private LocationListener prayerLocationListener;
+    private boolean prayerAutoInitStarted = false;
     private final ExecutorService audioExecutor = Executors.newSingleThreadExecutor();
     private static final String MEDIA_CHANNEL_ID = "quranhub_media_playback";
     private static final int MEDIA_NOTIFICATION_ID = 7301;
@@ -924,24 +925,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void disablePrayerReminders() {
-        PrayerReminderScheduler.disable(this);
-        notifyPrayerReminderStatus(false, "Prayer reminders are turned off.");
-    }
-
     private final class QuranHubBridge {
-        @JavascriptInterface
-        public boolean arePrayerRemindersEnabled() {
-            return PrayerReminderScheduler.isEnabled(MainActivity.this);
-        }
-        @JavascriptInterface
-        public void enablePrayerReminders() {
-            runOnUiThread(() -> requestPrayerLocation());
-        }
-        @JavascriptInterface
-        public void disablePrayerReminders() {
-            runOnUiThread(() -> MainActivity.this.disablePrayerReminders());
-        }
         @JavascriptInterface
         public void setPlaybackInfo(String title, String artist, long durationMs, long positionMs, String state) {
             runOnUiThread(() -> updateMediaPlayback(title, artist, durationMs, positionMs, state));
@@ -1272,6 +1256,11 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 webViewReady = true;
+                if (!prayerAutoInitStarted) {
+                    prayerAutoInitStarted = true;
+                    PrayerReminderScheduler.scheduleSaved(MainActivity.this);
+                    view.postDelayed(() -> requestPrayerLocation(), 1200L);
+                }
                 if (pendingMediaAction != null) {
                     String action = pendingMediaAction;
                     pendingMediaAction = null;
