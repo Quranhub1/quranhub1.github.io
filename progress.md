@@ -345,3 +345,6 @@
 - Preserved lazy Web Audio initialisation from playback gestures and the existing fallback to standard output where Web Audio is unavailable.
 - Static source checks passed: fixed gain present, normal volume handler retained, boost slider/setter absent, and boost-specific CSS removed.
 - Pending: generated-page build, updater manifest publication, Android CI validation, and physical-device listening tests. The 2.5× gain is software amplification, not a guarantee of output above the device's hardware ceiling; compressor behaviour and audible loudness must be verified on-device.
+
+- CI verification: web updater #77 passed (run 53044635817) and published manifest version **1.3.63** with 12 checksummed assets, including `js/audio.js`. Generated `index.html` was verified to contain no Volume Boost slider. Android build #373 passed JavaScript validation, APK assembly and artifact upload (artifact `QuranHub-Android-7-plus`, ID `18362322464`, 34,980,262 bytes; run 53044635836).
+- Device listening test remains outstanding. The update is available through the existing in-app updater; no APK replacement is required for this web-only playback change.
