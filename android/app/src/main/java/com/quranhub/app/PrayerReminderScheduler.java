@@ -43,6 +43,7 @@ public final class PrayerReminderScheduler {
             Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return;
         AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarms == null) return;
+        cancelScheduled(context);
         Calendar day = Calendar.getInstance();
         day.set(Calendar.HOUR_OF_DAY, 0); day.set(Calendar.MINUTE, 0);
         day.set(Calendar.SECOND, 0); day.set(Calendar.MILLISECOND, 0);
@@ -69,6 +70,41 @@ public final class PrayerReminderScheduler {
         Log.i(TAG, "Scheduled " + scheduled + " prayer and follow-up alarms");
     }
 
+    private static void cancelScheduled(Context context) {
+        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (alarms == null) return;
+        Calendar day = Calendar.getInstance();
+        day.set(Calendar.HOUR_OF_DAY, 0); day.set(Calendar.MINUTE, 0);
+        day.set(Calendar.SECOND, 0); day.set(Calendar.MILLISECOND, 0);
+        android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        Coordinates coordinates = new Coordinates(prefs.getFloat("latitude", 0), prefs.getFloat("longitude", 0));
+        CalculationParameters params = CalculationMethod.MUSLIM_WORLD_LEAGUE.getParameters();
+        params.madhab = Madhab.SHAFI;
+        for (int offset = -1; offset < 9; offset++) {
+            Calendar date = (Calendar) day.clone();
+            date.add(Calendar.DAY_OF_YEAR, offset);
+            PrayerTimes times = new PrayerTimes(coordinates,
+                new DateComponents(date.get(Calendar.YEAR), date.get(Calendar.MONTH) + 1, date.get(Calendar.DAY_OF_MONTH)), params);
+            Date[] values = {times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha};
+            for (int i = 0; i < values.length; i++) {
+                if (values[i] == null) continue;
+                long at = values[i].getTime();
+                cancelOne(context, alarms, at, i, false);
+                cancelOne(context, alarms, at + 15L * 60L * 1000L, i, true);
+            }
+        }
+    }
+
+    private static void cancelOne(Context context, AlarmManager alarms, long at, int index, boolean followUp) {
+        int request = (int) ((at / 60000L) % 1000000L) * 10 + index * 2 + (followUp ? 1 : 0);
+        Intent intent = new Intent(context, PrayerAlarmReceiver.class);
+        intent.setAction("com.quranhub.app.PRAYER_ALARM");
+        int flags = PendingIntent.FLAG_NO_CREATE;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent pending = PendingIntent.getBroadcast(context, request, intent, flags);
+        if (pending != null) { alarms.cancel(pending); pending.cancel(); }
+    }
+
     private static void scheduleOne(Context context, AlarmManager alarms, long at,
                                     String prayer, int index, boolean followUp) {
         Intent intent = new Intent(context, PrayerAlarmReceiver.class);
@@ -90,6 +126,7 @@ public final class PrayerReminderScheduler {
     }
 
     public static void disable(Context context) {
+        cancelScheduled(context);
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("enabled", false).apply();
     }
 }
