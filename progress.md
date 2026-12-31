@@ -283,3 +283,13 @@
 - Follow-up hardening: if Hifz mode is enabled while verses are still loading, newly rendered ayahs are concealed as soon as the fetch completes. Saved per-ayah assessments are also restored as subtle status colours on the ayah markers when the Surah is reopened.
 
 - Verified that Hifz assessment markers are restored when practice is re-entered and cleared visually when the Surah's assessment history is reset.
+
+
+## 2027-01-01 — Hifz practice CI and publication verification
+
+- Web updater run #65 succeeded: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53040748939. The publisher rebased onto the latest main commit, regenerated the homepage and manifest, and published update manifest version **1.3.57** with 12 SHA-256 verified assets, including the updated `js/quran.js` and `css/styles.css`.
+- Verified the generated manifest is version 1.3.57 and contains both Hifz asset paths. Existing installed apps receive this web-only feature through the in-app updater; no APK replacement is required for the Hifz interface.
+- Android build #362 succeeded, including generated-page verification, inline JavaScript syntax validation, APK build and artifact upload: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53040795466. Artifact `QuranHub-Android-7-plus` (ID `18360778471`) was uploaded. This is CI packaging evidence, not physical-device testing.
+- GitHub Pages deployment #459 succeeded: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53040894340.
+- QBI Review #17 saved its report under `qbi-reports/2026-12-31-53040795477.md`, but the AI review remained unavailable and the check correctly failed. This is unrelated to Hifz functionality.
+- Remaining verification: test Hifz interactions on an Android device/WebView, confirm local progress survives app restart, confirm reset behaviour, and verify ordinary playback/bookmark interactions. Do not mark device testing complete until physically verified.
