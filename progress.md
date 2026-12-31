@@ -30,3 +30,9 @@
 - Reviewed the full native offline-audio response implementation and confirmed that it already parses Range requests, returns HTTP 206 with Content-Range and Content-Length, and streams only the requested byte interval. The earlier hypothesis that it always returned 200 was incorrect.
 - Updated the JavaScript media-element error logger to print the numeric MediaError code, message, networkState, readyState, and current source URL as plain text so Android logcat can expose the actual failure rather than `[object MediaError]`.
 - Pending: build the diagnostic APK and capture the expanded media error from the Vivo Y93 before changing MP3 decoding or storage behavior.
+
+## 2026-12-31 — Diagnostic APK build requested
+
+- Confirmed the repository's current `js/audio.js` contains detailed WebView media diagnostics (`MediaError.code`, message, `networkState`, `readyState`, and `currentSrc`). The prior installed build still emitted the old generic `[object MediaError]` message, so it did not include this instrumentation.
+- Triggered a fresh repository push by recording this verification step; use the resulting Android CI artifact for the next Vivo Y93 test.
+- Playback remains unresolved until the detailed error is captured and audible output is verified.
