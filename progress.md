@@ -73,3 +73,12 @@
 - Added per-response diagnostics recording status, requested range, start/end offsets, file size, and exact response-body length. This will reveal whether the Vivo WebView receives the complete tail range it requests for MP3 metadata probing.
 - Kept the service-worker precache resilience repair.
 - Verification required: build the Android APK, test downloaded MP3 playback and seeking on Vivo Y93, and confirm the demuxer no longer raises `PIPELINE_ERROR_READ`. This remains unverified until audible device playback succeeds.
+
+
+## 2026-12-31 — Deliver Android audio repair as a small in-app patch
+
+- Changed the Android saved-audio playback path in `js/audio.js` to fetch the already-downloaded local MP3 through the existing WebView URL handler, convert it to an in-memory `audio/mpeg` Blob, and play a local object URL.
+- This bypasses Chromium's failing HTTP byte-range probing against the custom `appassets.androidplatform.net/offline-audio/` media URL. Seeking is handled against the local Blob, and no reciter MP3 is downloaded again.
+- Applied the same route both when opening an already-saved MP3 and immediately after a new native download completes.
+- Reduced the OTA update manifest to the single changed file, `js/audio.js`, with its SHA-256 integrity hash. Target patch version: `1.3.36`; this is intended for the existing installed APK's native web updater.
+- Verification required: confirm the installed APK checks for update 1.3.36, downloads only the small JavaScript patch, then test audible playback, seeking, app restart, and offline playback on Vivo Y93. Do not mark the repair resolved until those device tests pass.
