@@ -359,6 +359,7 @@
             document.getElementById('audioPlayerSubtitle').textContent = currentReciterName;
             document.getElementById('audioPlayerBar').classList.add('active');
             document.body.classList.add('audio-player-active');
+            toggleAudioPlayerExpanded(false);
             document.getElementById('progressFill').style.width = '0%';
             document.getElementById('currentTime').textContent = '0:00';
             document.getElementById('totalTime').textContent = '0:00';
@@ -801,6 +802,19 @@
             document.getElementById('audioPlayerSubtitle').style.color = '#ff6b6b';
         }
 
+        function toggleAudioPlayerExpanded(forceExpanded) {
+            const bar = document.getElementById('audioPlayerBar');
+            const toggle = document.getElementById('audioPlayerToggle');
+            if (!bar || !toggle) return;
+            const expanded = typeof forceExpanded === 'boolean' ? forceExpanded : !bar.classList.contains('expanded');
+            bar.classList.toggle('expanded', expanded);
+            document.body.classList.toggle('audio-player-expanded', expanded);
+            toggle.setAttribute('aria-expanded', String(expanded));
+            toggle.setAttribute('aria-label', expanded ? 'Collapse audio controls' : 'Expand audio controls');
+            toggle.title = expanded ? 'Collapse audio controls' : 'Expand audio controls';
+            toggle.innerHTML = expanded ? '<i class="fas fa-chevron-down"></i>' : '<i class="fas fa-chevron-up"></i>';
+        }
+
         function togglePlayPause() {
             if (isPlaying) {
                 audioPlayer.pause();
@@ -849,8 +863,9 @@
             audioPlayer.src = '';
             audioReady = false;
             isPlaying = false;
-            document.getElementById('audioPlayerBar').classList.remove('active');
-            document.body.classList.remove('audio-player-active');
+            document.getElementById('audioPlayerBar').classList.remove('active', 'expanded');
+            document.body.classList.remove('audio-player-active', 'audio-player-expanded');
+            toggleAudioPlayerExpanded(false);
             document.getElementById('audioPlayerSubtitle').style.color = '';
             if (window.QuranHubNative && typeof window.QuranHubNative.clearPlaybackNotification === 'function') {
                 window.QuranHubNative.clearPlaybackNotification();
