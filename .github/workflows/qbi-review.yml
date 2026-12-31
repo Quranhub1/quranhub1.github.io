@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: quranhub-qbi-review
+  group: quranhub-main-writers
   cancel-in-progress: false
 
 jobs:
@@ -33,6 +33,8 @@ jobs:
           fetch-depth: 10
 
       - name: Run privacy-filtered Groq review
+        id: qbi_review
+        continue-on-error: true
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
@@ -58,4 +60,12 @@ jobs:
               sleep 2
             done
             if [ "$pushed" != "true" ]; then echo "Could not publish QBI report after three push attempts."; exit 1; fi
+          fi
+
+      - name: Mark unavailable AI review as a failed check
+        if: always()
+        run: |
+          if [ "${{ steps.qbi_review.outputs.status }}" != "completed" ]; then
+            echo "QBI report was saved, but the AI review did not complete. See the report for the provider failure."
+            exit 1
           fi
