@@ -43,7 +43,7 @@ public final class PlaybackKeepAliveService extends Service {
         return PendingIntent.getActivity(this, requestCode, intent, flags);
     }
 
-    private Notification createNotification(String title, String artist) {
+    private Notification createNotification(String title, String artist, MediaSessionCompat.Token sessionToken) {
         ensureNotificationChannel();
         Intent open = new Intent(this, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -61,6 +61,7 @@ public final class PlaybackKeepAliveService extends Service {
             .addAction(new NotificationCompat.Action(android.R.drawable.ic_media_previous, "Previous", activityAction("com.quranhub.app.MEDIA_PREVIOUS", 7302)))
             .addAction(new NotificationCompat.Action(android.R.drawable.ic_media_pause, "Pause", activityAction("com.quranhub.app.MEDIA_PAUSE", 7303)))
             .addAction(new NotificationCompat.Action(android.R.drawable.ic_media_next, "Next", activityAction("com.quranhub.app.MEDIA_NEXT", 7304)));
+        if (sessionToken != null) builder.setStyle(new MediaStyle().setMediaSession(sessionToken).setShowActionsInCompactView(0, 1, 2));
         return builder.build();
     }
 
@@ -95,7 +96,8 @@ public final class PlaybackKeepAliveService extends Service {
         }
         String title = intent == null ? "QuranHub" : intent.getStringExtra(EXTRA_TITLE);
         String artist = intent == null ? "Quran recitation" : intent.getStringExtra(EXTRA_ARTIST);
-        startForeground(NOTIFICATION_ID, createNotification(title, artist));
+        MediaSessionCompat.Token sessionToken = intent == null ? null : (MediaSessionCompat.Token) intent.getParcelableExtra(EXTRA_SESSION_TOKEN);
+        startForeground(NOTIFICATION_ID, createNotification(title, artist, sessionToken));
         acquirePlaybackWakeLock();
         return START_NOT_STICKY;
     }
