@@ -293,3 +293,15 @@
 - GitHub Pages deployment #459 succeeded: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53040894340.
 - QBI Review #17 saved its report under `qbi-reports/2026-12-31-53040795477.md`, but the AI review remained unavailable and the check correctly failed. This is unrelated to Hifz functionality.
 - Remaining verification: test Hifz interactions on an Android device/WebView, confirm local progress survives app restart, confirm reset behaviour, and verify ordinary playback/bookmark interactions. Do not mark device testing complete until physically verified.
+
+
+## 2027-01-01 — Complete Hifz workspace integration
+
+- Replaced the earlier partial Hifz enhancement with a connected Hifz workspace on the QuranHub home screen and within the existing Surah reader.
+- Added a daily memorisation target, overall memorised/revision counts, today's reviewed ayahs, a consecutive-day practice streak, and a live revision queue with direct links to the due ayah.
+- Added focused practice planning by Surah and ayah range. Starting a session from the dashboard opens the existing reader, loads the selected Surah, activates Hifz concealment, and applies the requested range.
+- Added four recall ratings (Again, Hard, Good, Easy) and an interval-based revision scheduler. Each assessment records the next due time, interval, repetitions and last-review timestamp. Existing version-one local Hifz assessments remain readable and are progressively upgraded when rated.
+- Added selected-range recitation controls with 1, 3, 5 or 10 repeats per ayah, using QuranHub's existing verse-audio cache and queue rather than creating a separate audio player.
+- Connected whole-Surah memorised marking to per-ayah progress and the revision scheduler. Reset clears only the selected Surah's Hifz state.
+- All Hifz records remain local to the device; no Quran text, audio content, personal identifiers or new telemetry are transmitted. Existing reading, bookmarks, audio, study navigation and Quran text sources remain unchanged.
+- Pending CI and publication checks: JavaScript syntax, generated homepage build, updater manifest inclusion and Android build. Pending physical-device checks: daily target persistence, range session start, all four recall ratings and due-date queue, audio range/repeats, streak calculation, Surah reset, and normal playback/bookmark regression.
