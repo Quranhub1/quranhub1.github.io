@@ -82,3 +82,6 @@
 - Applied the same route both when opening an already-saved MP3 and immediately after a new native download completes.
 - Reduced the OTA update manifest to the single changed file, `js/audio.js`, with its SHA-256 integrity hash. Target patch version: `1.3.36`; this is intended for the existing installed APK's native web updater.
 - Verification required: confirm the installed APK checks for update 1.3.36, downloads only the small JavaScript patch, then test audible playback, seeking, app restart, and offline playback on Vivo Y93. Do not mark the repair resolved until those device tests pass.
+
+
+- Follow-up validation: corrected MIME-type regular-expression escaping in the OTA JavaScript patch and refreshed the manifest SHA-256 checksum. The update payload remains limited to `js/audio.js`.
