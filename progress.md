@@ -42,3 +42,9 @@
 - Committed the diagnostic-build tracking update as `cefb2a28ff5c2d2bbb9d4ac945319b40939f2511`.
 - Queried GitHub Actions for a `push` run associated with that exact commit; no workflow run was returned. Therefore no new diagnostic APK is confirmed available from this commit yet, and the previous build #310 must not be treated as containing the latest JavaScript diagnostics.
 - Playback remains unresolved. Next required step is to identify/enable the Android workflow trigger or build the current source, then capture the numeric WebView MediaError on the Vivo Y93.
+
+## 2026-12-31 — Android diagnostic build #311 located
+
+- Corrected the earlier CI lookup: the Android source commit `cd4d1e4f198c4a1e7208b7488e7913814b92f86a` has a successful Android workflow run #311 (`52982479577`). The previous empty result was for a documentation-only commit and did not establish that CI had failed.
+- Confirmed the `QuranHub-Android-7-plus` artifact exists, is not expired, and is approximately 34.96 MB (artifact ID `18337620580`). It contains the diagnostic source committed with the Android build.
+- Next: install build #311 over the existing app on the Vivo Y93, reproduce playback, and capture the numeric Chromium MediaError plus native `QuranHubAudio` response logs. Keep existing app data intact. Playback is still not verified as fixed.
