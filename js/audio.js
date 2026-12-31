@@ -581,6 +581,15 @@
                     readyState: audioPlayer.readyState,
                     currentSrc: audioPlayer.currentSrc || audioPlayer.src
                 });
+                if (window.QuranHubIntelligence) {
+                    window.QuranHubIntelligence.record('audio_playback_failed', {
+                        mediaErrorCode: audioPlayer.error ? audioPlayer.error.code : 0,
+                        networkState: audioPlayer.networkState,
+                        readyState: audioPlayer.readyState,
+                        surahNumber: currentSurahNumber || 0,
+                        reciterId: Number(currentReciterId) || 0
+                    });
+                }
                 if (onFail) onFail(reason);
             };
             const onCanPlay = () => {
