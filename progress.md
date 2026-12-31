@@ -36,3 +36,9 @@
 - Confirmed the repository's current `js/audio.js` contains detailed WebView media diagnostics (`MediaError.code`, message, `networkState`, `readyState`, and `currentSrc`). The prior installed build still emitted the old generic `[object MediaError]` message, so it did not include this instrumentation.
 - Triggered a fresh repository push by recording this verification step; use the resulting Android CI artifact for the next Vivo Y93 test.
 - Playback remains unresolved until the detailed error is captured and audible output is verified.
+
+## 2026-12-31 — CI trigger verification
+
+- Committed the diagnostic-build tracking update as `cefb2a28ff5c2d2bbb9d4ac945319b40939f2511`.
+- Queried GitHub Actions for a `push` run associated with that exact commit; no workflow run was returned. Therefore no new diagnostic APK is confirmed available from this commit yet, and the previous build #310 must not be treated as containing the latest JavaScript diagnostics.
+- Playback remains unresolved. Next required step is to identify/enable the Android workflow trigger or build the current source, then capture the numeric WebView MediaError on the Vivo Y93.
