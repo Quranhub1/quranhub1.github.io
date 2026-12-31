@@ -14,12 +14,13 @@ import com.batoulapps.adhan.Madhab;
 import com.batoulapps.adhan.PrayerTimes;
 import java.util.Calendar;
 import java.util.Date;
-import java.util.Locale;
 
 public final class PrayerReminderScheduler {
     private static final String PREFS = "quranhub_prayer_reminders";
     private static final String TAG = "QuranHubPrayer";
     private static final String[] NAMES = {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"};
+    // Stable slots ensure location/date changes always replace every pending alarm.
+    private static final int REQUEST_BASE = 48100;
     private PrayerReminderScheduler() {}
 
     public static void saveLocation(Context context, double latitude, double longitude) {
@@ -62,8 +63,8 @@ public final class PrayerReminderScheduler {
                 if (values[i] == null) continue;
                 long at = values[i].getTime();
                 if (at <= now + 5000) continue;
-                scheduleOne(context, alarms, at, NAMES[i], i, false);
-                scheduleOne(context, alarms, at + 15L * 60L * 1000L, NAMES[i], i, true);
+                scheduleOne(context, alarms, at, NAMES[i], offset, i, false);
+                scheduleOne(context, alarms, at + 15L * 60L * 1000L, NAMES[i], offset, i, true);
                 scheduled += 2;
             }
         }
@@ -73,13 +74,23 @@ public final class PrayerReminderScheduler {
     private static void cancelScheduled(Context context) {
         AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarms == null) return;
-        Calendar day = Calendar.getInstance();
-        day.set(Calendar.HOUR_OF_DAY, 0); day.set(Calendar.MINUTE, 0);
-        day.set(Calendar.SECOND, 0); day.set(Calendar.MILLISECOND, 0);
+
+        // Cancel all stable slots regardless of the previous location or calculated prayer times.
+        for (int dayOffset = 0; dayOffset < 7; dayOffset++) {
+            for (int prayerIndex = 0; prayerIndex < NAMES.length; prayerIndex++) {
+                cancelOne(context, alarms, REQUEST_BASE + dayOffset * 10 + prayerIndex * 2);
+                cancelOne(context, alarms, REQUEST_BASE + dayOffset * 10 + prayerIndex * 2 + 1);
+            }
+        }
+
+        // Remove alarms created by the earlier time-derived request-code scheme during upgrade.
         android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         Coordinates coordinates = new Coordinates(prefs.getFloat("latitude", 0), prefs.getFloat("longitude", 0));
         CalculationParameters params = CalculationMethod.MUSLIM_WORLD_LEAGUE.getParameters();
         params.madhab = Madhab.SHAFI;
+        Calendar day = Calendar.getInstance();
+        day.set(Calendar.HOUR_OF_DAY, 0); day.set(Calendar.MINUTE, 0);
+        day.set(Calendar.SECOND, 0); day.set(Calendar.MILLISECOND, 0);
         for (int offset = -1; offset < 9; offset++) {
             Calendar date = (Calendar) day.clone();
             date.add(Calendar.DAY_OF_YEAR, offset);
@@ -89,20 +100,24 @@ public final class PrayerReminderScheduler {
             for (int i = 0; i < values.length; i++) {
                 if (values[i] == null) continue;
                 long at = values[i].getTime();
-                cancelOne(context, alarms, at, i, false);
-                cancelOne(context, alarms, at + 15L * 60L * 1000L, i, true);
+                cancelLegacyOne(context, alarms, at, i, false);
+                cancelLegacyOne(context, alarms, at + 15L * 60L * 1000L, i, true);
             }
         }
     }
 
-    private static void cancelOne(Context context, AlarmManager alarms, long at, int index, boolean followUp) {
-        int request = (int) ((at / 60000L) % 1000000L) * 10 + index * 2 + (followUp ? 1 : 0);
+    private static void cancelOne(Context context, AlarmManager alarms, int request) {
         Intent intent = new Intent(context, PrayerAlarmReceiver.class);
         intent.setAction("com.quranhub.app.PRAYER_ALARM");
         int flags = PendingIntent.FLAG_NO_CREATE;
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
         PendingIntent pending = PendingIntent.getBroadcast(context, request, intent, flags);
         if (pending != null) { alarms.cancel(pending); pending.cancel(); }
+    }
+
+    private static void cancelLegacyOne(Context context, AlarmManager alarms, long at, int index, boolean followUp) {
+        int request = (int) ((at / 60000L) % 1000000L) * 10 + index * 2 + (followUp ? 1 : 0);
+        cancelOne(context, alarms, request);
     }
 
     private static void scheduleOne(Context context, AlarmManager alarms, long at,
