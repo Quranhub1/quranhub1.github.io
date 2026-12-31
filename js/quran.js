@@ -73,6 +73,48 @@ function surahSeoSlug(surah) {
 
         function searchSurahs(query) {
             applyFilters();
+            const resultsBox = document.getElementById('surahSearchResults');
+            const term = String(query || '').trim().toLowerCase();
+            if (!resultsBox) return;
+            if (!term) {
+                resultsBox.hidden = true;
+                resultsBox.innerHTML = '';
+                return;
+            }
+            const matches = surahs.filter(surah =>
+                surah.name.toLowerCase().includes(term) ||
+                surah.nameArabic.includes(term) ||
+                surah.meaning.toLowerCase().includes(term) ||
+                String(surah.number) === term
+            ).slice(0, 7);
+            if (!matches.length) {
+                resultsBox.innerHTML = '<div class="surah-search-empty">No matching Surah found</div>';
+                resultsBox.hidden = false;
+                return;
+            }
+            resultsBox.innerHTML = matches.map(surah =>
+                '<button type="button" class="surah-search-result" role="option" onclick="openSurahFromSearch(' + surah.number + ')">' +
+                '<span class="surah-search-result-number">' + surah.number + '</span>' +
+                '<span class="surah-search-result-names"><strong>' + escapeHtml(surah.name) + '</strong><small>' + escapeHtml(surah.meaning) + '</small></span>' +
+                '<span class="surah-search-result-arabic" lang="ar" dir="rtl">' + escapeHtml(surah.nameArabic) + '</span>' +
+                '</button>'
+            ).join('');
+            resultsBox.hidden = false;
+        }
+
+        function openSurahFromSearch(number) {
+            const resultsBox = document.getElementById('surahSearchResults');
+            if (resultsBox) resultsBox.hidden = true;
+            viewVisualQuran(Number(number));
+        }
+
+        function handleSurahSearchKeydown(event) {
+            if (event.key !== 'Enter') return;
+            const first = document.querySelector('#surahSearchResults .surah-search-result');
+            if (first) {
+                event.preventDefault();
+                first.click();
+            }
         }
 
         let activeReaderSurahNumber = null;
