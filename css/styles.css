@@ -494,3 +494,6 @@ header { padding: .45rem 1rem; }
 .hifz-remembered-btn{border-color:#398653}
 .hifz-review-btn{border-color:#b77b2b}
 @media(max-width:520px){.hifz-session-panel{padding:11px}.hifz-session-stats{gap:6px 12px}.hifz-assess-btn{padding:8px 9px}}
+
+.vis-ayah[data-hifz-status="remembered"] .ayah-num{color:#55a66c!important}
+.vis-ayah[data-hifz-status="review"] .ayah-num{color:#d49a42!important}
