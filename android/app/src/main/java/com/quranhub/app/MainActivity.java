@@ -488,6 +488,11 @@ public class MainActivity extends Activity {
         };
         try (java.io.RandomAccessFile input = new java.io.RandomAccessFile(file, "r")) {
             long size = input.length();
+            long audioEnd = size;
+            if (size >= 128) {
+                input.seek(size - 128);
+                if (input.read() == 'T' && input.read() == 'A' && input.read() == 'G') audioEnd = size - 128;
+            }
             long offset = 0;
             if (size >= 10) {
                 byte[] id3 = new byte[10];
@@ -500,7 +505,7 @@ public class MainActivity extends Activity {
             }
             int frames = 0;
             int firstVersion = -1, firstLayer = -1, firstSampleRate = -1;
-            while (offset + 4 <= size) {
+            while (offset + 4 <= audioEnd) {
                 input.seek(offset);
                 int b1 = input.read(), b2 = input.read(), b3 = input.read(), b4 = input.read();
                 if (b1 < 0 || b2 < 0 || b3 < 0 || b4 < 0) break;
@@ -517,11 +522,7 @@ public class MainActivity extends Activity {
                 int sampleRate = rates[sampleIndex] / (version == 3 ? 1 : version == 2 ? 2 : 4);
                 int frameLength = (layer == 3 ? ((12 * bitrate / sampleRate) + padding) * 4 :
                     ((version == 3 || layer == 2 ? 144 : 72) * bitrate / sampleRate) + padding);
-                if (frameLength < 24 || offset + frameLength > size) {
-                    // Permit a conventional 128-byte ID3v1 tag after the final frame.
-                    if (offset + frameLength <= size + 128 && size - offset <= 128) break;
-                    return false;
-                }
+                if (frameLength < 24 || offset + frameLength > audioEnd) return false;
                 if (frames == 0) {
                     firstVersion = version; firstLayer = layer; firstSampleRate = sampleRate;
                 } else if (version != firstVersion || layer != firstLayer || sampleRate != firstSampleRate) {
@@ -530,7 +531,7 @@ public class MainActivity extends Activity {
                 frames++;
                 offset += frameLength;
             }
-            return frames >= 3 && (size - offset <= 128 || offset == size);
+            return frames >= 3 && offset == audioEnd;
         } catch (Exception ignored) { return false; }
     }
 
