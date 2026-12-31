@@ -307,3 +307,5 @@
 - Pending CI and publication checks: JavaScript syntax, generated homepage build, updater manifest inclusion and Android build. Pending physical-device checks: daily target persistence, range session start, all four recall ratings and due-date queue, audio range/repeats, streak calculation, Surah reset, and normal playback/bookmark regression.
 
 - Accessibility pass: added visible keyboard-focus outlines to Hifz dashboard fields, buttons, range selectors and recall ratings.
+
+- CI caught an unescaped apostrophe in the Hifz dashboard label. Replaced it with an HTML entity; Android inline-JavaScript syntax validation is being rerun before release confirmation.
