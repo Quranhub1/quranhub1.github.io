@@ -865,43 +865,48 @@
         }
 
         let previousVolume = 100;
-        const savedVolume = Number(storageGet('quranhub_volume'));
+        function syncVolumeControls(value) {
+            const volume = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+            const slider = document.getElementById('volumeSlider');
+            const output = document.getElementById('volumeValue');
+            const icon = document.getElementById('volumeIcon');
+            const muteButton = document.getElementById('volumeMuteBtn');
+            if (slider) slider.value = String(volume);
+            if (output) output.value = volume + '%';
+            if (icon) {
+                icon.classList.toggle('fa-volume-mute', volume === 0);
+                icon.classList.toggle('fa-volume-up', volume > 0);
+            }
+            if (muteButton) muteButton.setAttribute('aria-label', volume === 0 ? 'Unmute audio' : 'Mute audio');
+        }
+        const savedVolumeRaw = storageGet('quranhub_volume');
+        const savedVolume = savedVolumeRaw === null || savedVolumeRaw === '' ? 100 : Number(savedVolumeRaw);
         if (Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 100) {
             audioPlayer.volume = savedVolume / 100;
             if (savedVolume > 0) previousVolume = savedVolume;
-            const volumeSlider = document.getElementById('volumeSlider');
-            if (volumeSlider) volumeSlider.value = savedVolume;
+        } else {
+            audioPlayer.volume = 1;
         }
+        syncVolumeControls(audioPlayer.volume * 100);
+
         function setVolume(value) {
-            audioPlayer.volume = value / 100;
-            storageSet('quranhub_volume', String(value));
-            if (value > 0) previousVolume = value;
-            document.getElementById('volumeSlider').value = value;
-            if (value == 0) {
-                document.getElementById('volumeIcon').classList.remove('fa-volume-up');
-                document.getElementById('volumeIcon').classList.add('fa-volume-mute');
-            } else {
-                document.getElementById('volumeIcon').classList.remove('fa-volume-mute');
-                document.getElementById('volumeIcon').classList.add('fa-volume-up');
-            }
+            const volume = Math.max(0, Math.min(100, Number(value) || 0));
+            audioPlayer.volume = volume / 100;
+            storageSet('quranhub_volume', String(volume));
+            if (volume > 0) previousVolume = volume;
+            syncVolumeControls(volume);
         }
 
         function toggleMute() {
-            const volumeIcon = document.getElementById('volumeIcon');
             if (audioPlayer.volume > 0) {
-                previousVolume = audioPlayer.volume * 100;
+                previousVolume = Math.max(1, Math.round(audioPlayer.volume * 100));
                 audioPlayer.volume = 0;
                 storageSet('quranhub_volume', '0');
-                document.getElementById('volumeSlider').value = 0;
-                volumeIcon.classList.remove('fa-volume-up');
-                volumeIcon.classList.add('fa-volume-mute');
             } else {
-                audioPlayer.volume = previousVolume / 100;
+                audioPlayer.volume = Math.max(1, previousVolume) / 100;
                 storageSet('quranhub_volume', String(previousVolume));
-                document.getElementById('volumeSlider').value = previousVolume;
-                volumeIcon.classList.remove('fa-volume-mute');
-                volumeIcon.classList.add('fa-volume-up');
             }
+            syncVolumeControls(audioPlayer.volume * 100);
         }
 
         let playbackSpeed = 1;
