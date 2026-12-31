@@ -125,3 +125,13 @@
 - The mini-player remains fixed at the bottom while scrolling; mobile reading-area bottom padding is reduced in compact mode and increases when the full controls are expanded so text can still be scrolled clear of the player.
 - Expanding/collapsing is accessible through an explicit button with updated labels and aria-expanded state. Desktop layout remains unchanged.
 - Delivered as web assets for the existing in-app updater; no APK replacement, uninstall, or manual reinstall required. Pending CI validation and Vivo Y93 visual/readability verification.
+
+
+## 2026-12-31 — Android background playback reliability
+
+- Confirmed the existing Android integration had a MediaSession and playback notification, but no foreground media-playback service and no CPU partial wake lock. A notification alone does not protect WebView audio from Android/Vivo background process and CPU suspension.
+- Added a dedicated, non-exported PlaybackKeepAliveService declared as a mediaPlayback foreground service. It posts the ongoing media notification, holds a partial CPU wake lock while recitation is playing/buffering, releases the lock on pause, and stops cleanly when playback is stopped.
+- Connected the existing JavaScript playback-state bridge to start the service on active playback and pause/stop it when the HTML audio element changes state. The service is intentionally not stopped when the activity is dismissed from Recents.
+- Added the required foreground-service and wake-lock manifest permissions. Existing package ID, version signing configuration, saved MP3 storage, audio index, and web updater are unchanged.
+- DELIVERY LIMITATION: this is native Android code. The installed app's current in-app updater only replaces web assets and cannot add a Java service or manifest permissions. This requires a signed Android app update installed over the existing app (no uninstall; existing app data/audio are preserved when the signing key matches). Do not claim the current installed app has this protection until that native update is installed and tested.
+- Pending: Android CI build, install-over-existing verification, screen-off/background playback test beyond 20 minutes, notification control test, pause/resume wake-lock release test, and Vivo battery-management configuration test. No claim of device verification yet.
