@@ -1353,6 +1353,13 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (prayerLocationListener != null) {
+            try {
+                LocationManager locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
+                if (locationManager != null) locationManager.removeUpdates(prayerLocationListener);
+            } catch (Exception ignored) {}
+            prayerLocationListener = null;
+        }
         webViewReady = false;
         if (playbackCommandReceiver != null) {
             try { unregisterReceiver(playbackCommandReceiver); } catch (IllegalArgumentException ignored) {}
