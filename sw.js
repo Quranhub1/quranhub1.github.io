@@ -22,7 +22,13 @@ const PRECACHE_URLS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then((cache) => Promise.all(PRECACHE_URLS.map((url) =>
+        cache.add(url).catch((error) => {
+          // A single missing or unavailable shell asset must not abort the
+          // entire service-worker install. Keep the failed URL visible.
+          console.warn('QuranHub precache skipped:', url, error);
+        })
+      )))
       .then(() => self.skipWaiting())
   );
 });
