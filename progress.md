@@ -64,3 +64,12 @@
 - The device repeatedly requests byte ranges near the end of each saved MP3, then the demuxer fails. Replaced the custom HTTP 206/range stream with a standards-compatible full-file HTTP 200 response that ignores Range and advertises `Accept-Ranges: none`. This prioritizes reliable decoding; byte-range seeking is temporarily disabled pending a verified transport implementation.
 - Changed service-worker shell precaching from one all-or-nothing `cache.addAll()` to individually guarded cache additions. A missing asset is logged with its URL but no longer aborts installation of the entire worker.
 - Pending: Android CI build and Vivo Y93 verification. Confirm audible playback first; then separately test seeking and offline shell caching. Do not mark the issue resolved until those tests pass.
+
+
+## 2026-12-31 — Restore complete MP3 playback and seeking semantics
+
+- Rejected the temporary workaround that ignored Range requests and advertised `Accept-Ranges: none`; it would compromise seeking and is not an acceptable final fix.
+- Replaced it with explicit single-range parsing for normal, open-ended, and suffix byte ranges. Responses now return HTTP 206 with exact `Content-Range`, `Content-Length`, and a stream bounded to the requested byte interval; requests without Range receive HTTP 200 with the full file.
+- Added per-response diagnostics recording status, requested range, start/end offsets, file size, and exact response-body length. This will reveal whether the Vivo WebView receives the complete tail range it requests for MP3 metadata probing.
+- Kept the service-worker precache resilience repair.
+- Verification required: build the Android APK, test downloaded MP3 playback and seeking on Vivo Y93, and confirm the demuxer no longer raises `PIPELINE_ERROR_READ`. This remains unverified until audible device playback succeeds.
