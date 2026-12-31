@@ -154,6 +154,35 @@
             }
         }
 
+        // Read native offline MP3s into a Blob before assigning them to the media element.
+        // This avoids Chromium's broken HTTP byte-range probing on the appassets URL.
+        // The Blob URL remains seekable locally and requires no second audio download.
+        async function playNativeAudioThroughBlob(localUrl, key, name, autoStart) {
+            const token = audioLoadToken;
+            try {
+                const response = await fetch(localUrl, { method: 'GET', cache: 'no-store' });
+                if (!response.ok) throw new Error('Local audio read returned HTTP ' + response.status);
+                const type = response.headers.get('content-type') || 'audio/mpeg';
+                if (!/^audio\\/(mpeg|mp3)/i.test(type) && !/application\\/octet-stream/i.test(type)) {
+                    throw new Error('Local audio returned unexpected content type: ' + type);
+                }
+                const blob = await response.blob();
+                if (!blob || blob.size < 1024) throw new Error('Local audio response was empty or incomplete');
+                if (token !== audioLoadToken) return;
+                if (currentObjectUrl) { try { URL.revokeObjectURL(currentObjectUrl); } catch (e) {} }
+                currentObjectUrl = URL.createObjectURL(new Blob([blob], { type: 'audio/mpeg' }));
+                document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved offline';
+                loadAndPlay(currentObjectUrl, () => {
+                    console.error('QuranHub local MP3 Blob playback failed:', { key, bytes: blob.size, localUrl });
+                    showAudioError('The saved MP3 was read (' + formatAudioBytes(blob.size) + ') but the device could not decode it.');
+                }, autoStart);
+            } catch (error) {
+                if (token !== audioLoadToken) return;
+                console.error('QuranHub could not read saved MP3 into a local Blob:', { key, localUrl, error });
+                showAudioError('Could not read the saved audio: ' + error.message);
+            }
+        }
+
         function downloadAudioWithAndroid(audioUrl, key, onProgress) {
             return new Promise((resolve, reject) => {
                 const bridge = window.QuranHubNative;
@@ -310,7 +339,7 @@
                     const nativeUrl = window.QuranHubNative.getAudioUrl(key);
                     if (nativeUrl) {
                         document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved on this device';
-                        loadAndPlay(nativeUrl, () => recoverNativeAudioPlayback(key, name, autoStart), autoStart);
+                        playNativeAudioThroughBlob(nativeUrl, key, name, autoStart);
                         return;
                     }
                 }
@@ -340,7 +369,7 @@
                             document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved on this device';
                             // Play the native file directly. Copying a complete Surah into a
                             // second in-memory Blob wastes RAM on lower-memory Android phones.
-                            loadAndPlay(localUrl, () => recoverNativeAudioPlayback(key, name, autoStart), autoStart);
+                            playNativeAudioThroughBlob(localUrl, key, name, autoStart);
                             return;
                         } else {
                             updateAudioDownloadProgress('Downloading Surah ' + name + ' · ' + currentReciterName, 0, 'Starting download');
