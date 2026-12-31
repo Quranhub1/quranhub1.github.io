@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "version": "1.3.59",
+  "version": "1.3.60",
   "notes": "QuranHub has a new interface or content update. Your saved reciter audio is preserved.",
   "files": [
     {
       "path": "index.html",
-      "sha256": "5a529fcea049050188d940cd22e949452d16319bb319247e12bd8cf25e3981fa"
+      "sha256": "01f6cb83d8b36bf339cc315916f24cc9f6079ffa9aba78588769f86e3c13972c"
     },
     {
       "path": "css/styles.css",
-      "sha256": "b6dae94d3ca062c8ceb10d2322a2fed9d36916ce7ac866a183caf4e7e7ba1145"
+      "sha256": "164261318b6a7a901f124cfa7354a0ded0f9c9c9b9570707fecbdded23b90718"
     },
     {
       "path": "js/core.js",
@@ -29,7 +29,7 @@
     },
     {
       "path": "js/audio.js",
-      "sha256": "2692728b8c16d218c166651633d835bed98eb406253b408d48377f140527d019"
+      "sha256": "d0ec2ea73a4b813e565c94cf0fb5ccdc04b3b9932d6c4cbf2232f805de2c512c"
     },
     {
       "path": "js/app.js",
