@@ -472,9 +472,10 @@
                     } catch (downloadError) {
                         if (token !== audioLoadToken) return;
                         if (window.QuranHubIntelligence) window.QuranHubIntelligence.record('audio_download_failed', { count: recoveryAttempt + 1, reciterId: Number(reciterId) || 0, surahNumber: Number(number) || 0 });
-                        if (window.QuranHubNative && recoveryAttempt < 2) {
+                        const maxRetries = window.QuranHubNative ? 2 : 1;
+                        if (recoveryAttempt < maxRetries) {
                             const delay = recoveryAttempt === 0 ? 1200 : 3000;
-                            document.getElementById('audioPlayerSubtitle').textContent = name + ' · repairing audio download (' + (recoveryAttempt + 1) + '/2)…';
+                            document.getElementById('audioPlayerSubtitle').textContent = name + ' · repairing audio download (' + (recoveryAttempt + 1) + '/' + maxRetries + ')…';
                             await new Promise(resolve => setTimeout(resolve, delay));
                             if (token !== audioLoadToken) return;
                             if (window.QuranHubIntelligence) window.QuranHubIntelligence.record('audio_auto_redownload_retry', { count: recoveryAttempt + 1, reciterId: Number(reciterId) || 0, surahNumber: Number(number) || 0 });
