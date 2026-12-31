@@ -56,3 +56,11 @@
 - The supplied post-install log does not include the expected expanded `MediaError.code` / `loadAndPlay` diagnostic, so the exact WebView failure is still unknown. The next highest-value test is the in-app **Audio health** panel: run **Scan files** and **Test current Surah**, then capture its JSON output.
 - The same log shows service-worker installation failing at `cache.addAll(PRECACHE_URLS)`. This is a separate shell precache failure; identify the failing URL and make precaching resilient so one missing asset cannot abort service-worker installation.
 - Playback remains unresolved. Do not mark the audio fix complete until a saved MP3 plays audibly and seeking works on the Vivo Y93.
+
+
+## 2026-12-31 — WebView MP3 demuxer failure isolated; transport fallback implemented
+
+- The latest Vivo Y93 log from build #311 exposes the exact media error: `MediaError.code=2`, `PIPELINE_ERROR_READ: FFmpegDemuxer: data source error`, with `networkState=1` and `readyState=2`. This is a read/transport failure, not proof of an unsupported MP3 codec.
+- The device repeatedly requests byte ranges near the end of each saved MP3, then the demuxer fails. Replaced the custom HTTP 206/range stream with a standards-compatible full-file HTTP 200 response that ignores Range and advertises `Accept-Ranges: none`. This prioritizes reliable decoding; byte-range seeking is temporarily disabled pending a verified transport implementation.
+- Changed service-worker shell precaching from one all-or-nothing `cache.addAll()` to individually guarded cache additions. A missing asset is logged with its URL but no longer aborts installation of the entire worker.
+- Pending: Android CI build and Vivo Y93 verification. Confirm audible playback first; then separately test seeking and offline shell caching. Do not mark the issue resolved until those tests pass.
