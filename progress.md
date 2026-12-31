@@ -221,3 +221,13 @@
 - Verified QBI workflow run #6 (`53033201666`) completed successfully and committed `qbi-reports/2026-12-31-53033201666.md`. Groq returned HTTP 403 / provider edge code 1010 from the GitHub-hosted runner, so this run recorded an AI-review-unavailable report rather than inventing findings. The report is visible in the repository.
 - LIVE DEVICE REPORTING LIMITATION: installed apps still retain runtime diagnostics locally. Automatic device-to-repository reporting is not enabled yet; it requires a deployed server-side ingestion relay and a repository-scoped GitHub write credential stored only as a server secret. No GitHub token or Groq key is embedded in the app. Do not describe live device telemetry as active until that relay is deployed and verified.
 - Pending physical-device verification: corrupt/truncate one saved MP3, start its Surah, confirm automatic replacement download and audible playback; separately interrupt a download and verify retry/fallback behaviour. Do not mark recovery as device-verified until these tests pass.
+
+
+## 2026-12-31 — QBI offline queue and automatic delivery client
+
+- Reworked `js/background-intelligence.js` into a store-and-forward client: diagnostics remain in a bounded local queue while offline and are retained until the relay explicitly acknowledges receipt.
+- Added automatic upload triggers when connectivity returns, when the app/page becomes visible, on page restoration, after new events, and on a 60-second retry interval. Uploads are batched (maximum 10 events), use HTTPS-configured endpoint support, omit credentials/cookies, and never block Quran playback.
+- Added stable event IDs so acknowledged batches can be removed without deleting reports that were not accepted. Failed requests leave the queue intact for a later retry; events expire after seven days and the queue remains capped at 40.
+- The client only forwards the existing strict event-code/numeric allowlist. It does not collect Quran text, user-entered content, full URLs, personal identifiers, GitHub credentials, or Groq credentials.
+- IMPORTANT DELIVERY STATUS: the client-side queue/retry mechanism is committed, but automatic repository delivery is NOT active yet. The secure HTTPS ingestion Worker must still be deployed and configured with a server-side GitHub repository-write credential; the endpoint is deliberately unset until that relay exists. Do not claim device reports are reaching GitHub yet.
+- Pending: deploy and secure the ingestion Worker, configure GitHub write access and CORS/rate limits, set the app endpoint, publish the updated QBI script through the OTA manifest, and verify offline queueing followed by automatic GitHub report commit after reconnecting.
