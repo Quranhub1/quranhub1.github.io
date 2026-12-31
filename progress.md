@@ -114,3 +114,6 @@
 - This repair is delivered through the existing checksummed in-app web updater; it does not require uninstalling or manually reinstalling the Android application.
 - Android-native downloader hardening remains in the source/build pipeline, but the current in-app updater only replaces web assets. Do not claim native Java changes have reached installed devices until a compatible signed APK update channel exists.
 - Automated Android build #323 succeeded for commit c9b73a7dae5d426c7e2003799030147ef3d118ed. Web update manifest publication and on-device playback verification are pending.
+
+- Published the checksummed in-app web update manifest as version 1.3.43; it includes the updated `js/audio.js` SHA-256 and an update notice describing automatic damaged-MP3 replacement. The manifest publisher workflow succeeded.
+- GitHub Actions' inline JavaScript validation passed for the repair commit. Android APK build #323 also passed for the native hardening source; the later build for the web repair is still running. No on-device playback test has been performed in this session.
