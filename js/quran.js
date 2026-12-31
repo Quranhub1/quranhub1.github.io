@@ -923,6 +923,16 @@ function surahSeoSlug(surah) {
                     });
                     loader.innerHTML = '<div style="max-width:1000px;margin:0 auto;text-align:right;line-height:2.4;font-size:2rem;font-weight:normal;font-family:var(--arabic-font);">' + html + '</div>' +
                         '<p style="margin:18px auto;max-width:1000px;text-align:left;font-size:.82rem;color:var(--text-secondary);">Arabic Quran text: Tanzil Project, Uthmani 1.1 · verbatim copy · <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a> · <a href="https://tanzil.net/docs/Text_License" target="_blank" rel="noopener">Text licence</a></p>';
+                    if (quranhubHifzMode) {
+                        const savedHifz = getHifzProgress();
+                        loader.querySelectorAll('.vis-ayah[data-vkey]').forEach(ayah => {
+                            const entry = savedHifz[ayah.getAttribute('data-vkey')];
+                            if (entry && (entry.status === 'remembered' || entry.status === 'review')) ayah.dataset.hifzStatus = entry.status;
+                            ayah.classList.add('hifz-practice-ayah');
+                            const text = ayah.querySelector('.ayah-text');
+                            if (text) text.classList.add('hifz-concealed');
+                        });
+                    }
                 })
                 .catch(err => {
                     console.log('Visual Quran fetch error:', err);
@@ -1030,6 +1040,7 @@ function markHifzAyah(element, surahNumber, verseNumber, status) {
     if (status !== 'remembered' && status !== 'review') return;
     const progress = getHifzProgress();
     progress[surahNumber + ':' + verseNumber] = { status, updatedAt: Date.now() };
+    if (element) element.dataset.hifzStatus = status;
     storageSet(QURANHUB_HIFZ_PROGRESS_KEY, JSON.stringify(progress));
     if (element) {
         const text = element.querySelector('.ayah-text');
