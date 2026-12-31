@@ -1051,7 +1051,7 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setLoadsImagesAutomatically(true);
-        settings.setMediaPlaybackRequiresUserGesture(true);
+        // Recitation starts only after the user presses Play, but the native download and\n        // local-file lookup complete asynchronously. WebView otherwise treats the later\n        // play() call as autoplay and rejects it with NotAllowedError.\n        settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
