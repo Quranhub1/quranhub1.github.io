@@ -159,3 +159,13 @@
 - The Surah tab returns to the same open Surah, and the selected section is visibly highlighted. The switcher is hidden outside the Surah-reading context so unrelated dialogs remain unchanged.
 - Updated the shared overlay component and responsive horizontal navigation styling. These are web assets and are distributed through the existing checksummed in-app updater; saved audio and app data are not touched.
 - Pending: generated page/manifest workflow validation and on-device navigation test across Seerah, Hadith, Translation, Meaning and Tafsir.
+
+
+## 2026-12-31 — QuranHub Background Intelligence foundation (QBI)
+
+- Added an invisible, local-first diagnostics module at `js/background-intelligence.js`; it records only coarse runtime, network, page-readiness, main-thread long-task and playback-failure events.
+- Connected the audio player's definitive playback-failure path to QBI, retaining only numeric media state and Surah/reciter identifiers needed to group failures.
+- QBI stores a bounded rolling event history (maximum 40 events, seven-day retention) on-device. It does not transmit telemetry, collect Quran text, store user-entered text, retain full URLs, or display a chatbot/UI to users.
+- Loaded QBI before the audio module in the source HTML template. The generated homepage and checksummed in-app update manifest must be rebuilt/published by the existing web-update workflow; no native APK change is required for this stage.
+- This is the diagnostic foundation, not yet an AI service. Remote analysis, authenticated developer-only access, retention controls, and any automated remediation remain unimplemented and must be designed before enabling external data transfer. No user-facing AI is planned.
+- Pending validation: generated-page build, JavaScript syntax checks, updater workflow, and verification that QBI records events locally without disrupting audio playback or offline use.
