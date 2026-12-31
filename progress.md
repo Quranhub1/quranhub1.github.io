@@ -141,3 +141,12 @@
 - Follow-up: passed the existing Android MediaSession token into the foreground service notification so the service-owned foreground notification retains the system media-session controls while the service is active.
 
 - Android CI build #53021444901 completed successfully for the foreground-service implementation (source commit 18e23741109d3df9ec57c15d46d1351ced00c4fa). Artifact QuranHub-Android-7-plus (artifact ID 18353161568; 34,966,296 bytes) was uploaded. This confirms compilation and APK packaging only; no physical-device background-duration test or signing-certificate compatibility test has been performed.
+
+
+## 2026-12-31 — Direct notification transport controls and Quran media classification
+
+- Replaced notification action PendingIntents that launched MainActivity with explicit, non-exported broadcast actions. Play/Pause, Previous and Next now route through an in-process receiver to the existing WebView media-command bridge without bringing the QuranHub screen to the foreground. Tapping the notification body still opens the app as expected.
+- Applied the same non-launching command routing to the foreground service notification, so both notification surfaces behave consistently.
+- Added Android's standard audio app category and Quran recitation genre/queue metadata to the media session. Android has no universal Quran-specific application category; this identifies QuranHub as an audio app and exposes Quran recitation as its media genre/title metadata to compatible system surfaces.
+- Bumped native Android package version to 1.3.6 / versionCode 9 for this native change. Package ID and app data location remain unchanged; existing installation/signature compatibility must still be verified before install-over-existing.
+- Pending: Android CI build, physical-device tests for all notification actions with screen locked and app backgrounded, media-session metadata visibility in system UI/other compatible apps, and signing-certificate compatibility check. Build success alone will not prove the behavior on the Vivo device.
