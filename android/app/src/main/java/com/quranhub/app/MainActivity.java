@@ -27,6 +27,8 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
 
 import androidx.webkit.ServiceWorkerClientCompat;
 import androidx.webkit.ServiceWorkerControllerCompat;
@@ -55,6 +57,7 @@ public class MainActivity extends Activity {
     private static final String HOME = "https://" + APP_HOST + "/index.html";
     private WebView webView;
     private WebViewAssetLoader assetLoader;
+    private MediaPlayer nativeMediaPlayer;
     private File audioDirectory;
     private File audioIndexFile;
     private File webUpdateDirectory;
@@ -993,6 +996,56 @@ public class MainActivity extends Activity {
             });
         }
 
+        @JavascriptInterface
+        public void playNativeAudio(String filePath) {
+            runOnUiThread(() -> setupNativeAudioPlayer(filePath));
+        }
+
+        @JavascriptInterface
+        public void pauseNativeAudio() {
+            runOnUiThread(this::nativePause);
+        }
+
+        @JavascriptInterface
+        public void resumeNativeAudio() {
+            runOnUiThread(() -> {
+                if (nativeMediaPlayer != null && !nativeMediaPlayer.isPlaying()) {
+                    try { nativeMediaPlayer.start(); notifyNativePlaybackEvent("playing", nativeMediaPlayer.getCurrentPosition()); }
+                    catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopNativeAudio() {
+            runOnUiThread(this::nativeStop);
+        }
+
+        @JavascriptInterface
+        public void seekNativeAudio(long positionMs) {
+            runOnUiThread(() -> nativeSeekTo(positionMs));
+        }
+
+        @JavascriptInterface
+        public void setNativeVolume(float volume) {
+            runOnUiThread(() -> nativeSetVolume(volume));
+        }
+
+        @JavascriptInterface
+        public long getNativePositionMs() {
+            return nativeGetPositionMs();
+        }
+
+        @JavascriptInterface
+        public long getNativeDurationMs() {
+            return nativeGetDurationMs();
+        }
+
+        @JavascriptInterface
+        public boolean isNativePlaying() {
+            return nativeIsPlaying();
+        }
+
     }
 
     private void notifyAudioProgress(String key, long loaded, int total) {
@@ -1016,6 +1069,98 @@ public class MainActivity extends Activity {
             if (webView != null) webView.evaluateJavascript(
                 "window.onNativeAudioFailed && window.onNativeAudioFailed(" +
                 JSONObject.quote(key) + "," + JSONObject.quote(message) + ")", null);
+        });
+    }
+
+    // Native MediaPlayer playback for saved offline MP3s that Android WebView
+    // cannot decode (FFmpeg PIPELINE_ERROR_READ). MediaPlayer handles these
+    // files reliably while WebView's audio element fails.
+    private void setupNativeAudioPlayer(String filePath) {
+        releaseNativeAudioPlayer();
+        try {
+            nativeMediaPlayer = new MediaPlayer();
+            nativeMediaPlayer.setAudioStreamType(AudioManager.STREAM_MUSIC);
+            nativeMediaPlayer.setDataSource(filePath);
+            nativeMediaPlayer.setOnPreparedListener(mp -> {
+                try { mp.start(); } catch (Exception ignored) {}
+                notifyNativePlaybackEvent("playing", mp.getCurrentPosition());
+            });
+            nativeMediaPlayer.setOnCompletionListener(mp -> notifyNativePlaybackEvent("ended", mp.getCurrentPosition()));
+            nativeMediaPlayer.setOnErrorListener((mp, what, extra) -> {
+                notifyNativePlaybackEvent("error", mp.getCurrentPosition());
+                return true;
+            });
+            nativeMediaPlayer.prepareAsync();
+        } catch (Exception error) {
+            android.util.Log.e("QuranHubAudio", "Native audio setup failed: " + filePath, error);
+            releaseNativeAudioPlayer();
+            notifyNativePlaybackEvent("error", 0);
+        }
+    }
+
+    private void nativePlay() {
+        if (nativeMediaPlayer != null && !nativeMediaPlayer.isPlaying()) {
+            try { nativeMediaPlayer.start(); notifyNativePlaybackEvent("playing", nativeMediaPlayer.getCurrentPosition()); }
+            catch (Exception ignored) {}
+        }
+    }
+
+    private void nativePause() {
+        if (nativeMediaPlayer != null && nativeMediaPlayer.isPlaying()) {
+            try { nativeMediaPlayer.pause(); notifyNativePlaybackEvent("paused", nativeMediaPlayer.getCurrentPosition()); }
+            catch (Exception ignored) {}
+        }
+    }
+
+    private void nativeStop() {
+        if (nativeMediaPlayer != null) {
+            try { nativeMediaPlayer.stop(); } catch (Exception ignored) {}
+            notifyNativePlaybackEvent("stopped", nativeMediaPlayer.getCurrentPosition());
+        }
+    }
+
+    private void nativeSeekTo(long positionMs) {
+        if (nativeMediaPlayer != null) {
+            try { nativeMediaPlayer.seekTo((int) positionMs); } catch (Exception ignored) {}
+        }
+    }
+
+    private void nativeSetVolume(float volume) {
+        if (nativeMediaPlayer != null) {
+            try { nativeMediaPlayer.setVolume(volume, volume); } catch (Exception ignored) {}
+        }
+    }
+
+    private long nativeGetPositionMs() {
+        if (nativeMediaPlayer != null) {
+            try { return nativeMediaPlayer.getCurrentPosition(); } catch (Exception ignored) {}
+        }
+        return 0;
+    }
+
+    private boolean nativeIsPlaying() {
+        return nativeMediaPlayer != null && nativeMediaPlayer.isPlaying();
+    }
+
+    private long nativeGetDurationMs() {
+        if (nativeMediaPlayer != null) {
+            try { return nativeMediaPlayer.getDuration(); } catch (Exception ignored) {}
+        }
+        return 0;
+    }
+
+    private void releaseNativeAudioPlayer() {
+        if (nativeMediaPlayer != null) {
+            try { nativeMediaPlayer.release(); } catch (Exception ignored) {}
+            nativeMediaPlayer = null;
+        }
+    }
+
+    private void notifyNativePlaybackEvent(String event, long positionMs) {
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript(
+                "window.onNativePlaybackEvent && window.onNativePlaybackEvent(" +
+                JSONObject.quote(event) + "," + positionMs + ")", null);
         });
     }
 
@@ -1150,6 +1295,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         webViewReady = false;
         audioExecutor.shutdown();
+        releaseNativeAudioPlayer();
         if (mediaSession != null) {
             mediaSession.setActive(false);
             mediaSession.release();

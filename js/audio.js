@@ -197,6 +197,8 @@
         let currentSurahNumber = 0;
         let isPlaying = false;
         let audioReady = false;
+        let nativeAudioActive = false;
+        let nativeAudioKey = null;
         const MODES = ['shuffle', 'repeat-all', 'repeat-one'];
         let playbackMode = storageGet('quranhub_playbackMode') || 'single';
         let pendingStartTime = 0;
@@ -212,23 +214,52 @@
         let lastNativePlaybackSync = 0;
         function syncNativePlayback(force) {
             const bridge = window.QuranHubNative;
-            if (!bridge || typeof bridge.setPlaybackInfo !== 'function' || !audioPlayer || !currentSurahNumber) return;
+            if (!bridge || typeof bridge.setPlaybackInfo !== 'function' || !currentSurahNumber) return;
             const now = Date.now();
             if (!force && now - lastNativePlaybackSync < 2500) return;
             lastNativePlaybackSync = now;
             const titleNode = document.getElementById('audioPlayerTitle');
             const title = titleNode ? titleNode.textContent : 'Surah ' + currentSurahNumber;
-            const state = audioPlayer.error ? 'paused' :
-                (audioPlayer.paused ? (audioReady ? 'paused' : 'buffering') : 'playing');
+            let duration = 0, position = 0, state = 'paused';
+            if (nativeAudioActive) {
+                duration = nativeGetDuration();
+                position = nativeGetPosition();
+                state = isPlaying ? 'playing' : 'paused';
+            } else if (audioPlayer) {
+                duration = Number.isFinite(audioPlayer.duration) ? audioPlayer.duration * 1000 : 0;
+                position = Number.isFinite(audioPlayer.currentTime) ? audioPlayer.currentTime * 1000 : 0;
+                state = audioPlayer.error ? 'paused' :
+                    (audioPlayer.paused ? (audioReady ? 'paused' : 'buffering') : 'playing');
+            }
             try {
                 bridge.setPlaybackInfo(title, currentReciterName || 'Quran recitation',
-                    Number.isFinite(audioPlayer.duration) ? Math.round(audioPlayer.duration * 1000) : 0,
-                    Number.isFinite(audioPlayer.currentTime) ? Math.round(audioPlayer.currentTime * 1000) : 0,
-                    state);
+                    Math.round(duration), Math.round(position), state);
             } catch (error) { console.warn('Could not update Android media controls:', error); }
         }
 
         window.qhMediaCommand = function(command) {
+            if (nativeAudioActive) {
+                if (command === 'play') {
+                    if (isPlaying) return;
+                    const bridge = window.QuranHubNative;
+                    if (bridge && typeof bridge.resumeNativeAudio === 'function') bridge.resumeNativeAudio();
+                    isPlaying = true;
+                    document.getElementById('playPauseIcon').classList.remove('fa-play');
+                    document.getElementById('playPauseIcon').classList.add('fa-pause');
+                    updateEqualizer();
+                    return;
+                }
+                if (command === 'pause') { pauseNativeAudio(); return; }
+                if (command === 'toggle') { togglePlayPause(); return; }
+                if (command.indexOf('seek:') === 0) {
+                    const position = Number(command.slice(5));
+                    if (Number.isFinite(position)) seekNativeAudio(position);
+                    return;
+                }
+                if (command === 'previous') { if (currentSurahNumber > 0) playPreviousSurah(); return; }
+                if (command === 'next') { if (currentSurahNumber > 0) playNextSurah(); return; }
+                return;
+            }
             if (command === 'play') {
                 if (audioReady && audioPlayer.src) audioPlayer.play().catch(error => console.warn('Media notification play failed:', error));
                 else if (audioPlayer.src) togglePlayPause();
@@ -243,6 +274,118 @@
                 if (Number.isFinite(position) && audioPlayer.duration) audioPlayer.currentTime = Math.max(0, Math.min(position, audioPlayer.duration));
             }
         };
+
+        window.onNativePlaybackEvent = function(event, positionMs) {
+            if (!nativeAudioActive) return;
+            if (event === 'playing') {
+                isPlaying = true;
+                audioReady = true;
+                setPlayIcon(true);
+                updateEqualizer();
+                syncNativePlayback(true);
+                document.getElementById('totalTime').textContent = formatTime(nativeGetDuration() / 1000);
+            } else if (event === 'paused') {
+                isPlaying = false;
+                setPlayIcon(false);
+                updateEqualizer();
+                syncNativePlayback(true);
+            } else if (event === 'ended') {
+                isPlaying = false;
+                audioReady = false;
+                setPlayIcon(false);
+                updateEqualizer();
+                document.getElementById('totalTime').textContent = 'Error';
+                onAudioEnded();
+            } else if (event === 'error') {
+                isPlaying = false;
+                audioReady = false;
+                setPlayIcon(false);
+                updateEqualizer();
+                document.getElementById('totalTime').textContent = 'Error';
+                // Native MediaPlayer failed to play the saved MP3. Fall back to
+                // streaming the same reciter's recording online.
+                if (currentSurahNumber && currentReciterId) {
+                    getChapterAudioUrl(currentReciterId, currentSurahNumber).then(streamUrl => {
+                        document.getElementById('audioPlayerSubtitle').textContent = 'Native playback failed, streaming online…';
+                        loadAndPlay(streamUrl, () => showAudioError(
+                            'Saved audio could not be played natively or online. Try downloading this Surah again.'
+                        ), true);
+                    }).catch(() => {
+                        showAudioError('Native playback failed and online streaming is unavailable. Try downloading this Surah again.');
+                    });
+                } else {
+                    showAudioError('Native playback failed. Try downloading this Surah again.');
+                }
+            }
+        };
+
+        function nativeGetDuration() {
+            const bridge = window.QuranHubNative;
+            if (bridge && typeof bridge.getNativeDurationMs === 'function') {
+                const d = bridge.getNativeDurationMs();
+                return Number.isFinite(d) && d > 0 ? d : 0;
+            }
+            return 0;
+        }
+
+        function nativeGetPosition() {
+            const bridge = window.QuranHubNative;
+            if (bridge && typeof bridge.getNativePositionMs === 'function') {
+                const p = bridge.getNativePositionMs();
+                return Number.isFinite(p) ? p : 0;
+            }
+            return 0;
+        }
+
+        function useNativeAudio(url, key) {
+            const bridge = window.QuranHubNative;
+            if (!bridge || typeof bridge.playNativeAudio !== 'function') return false;
+            nativeAudioKey = key;
+            nativeAudioActive = true;
+            audioPlayer.pause();
+            audioPlayer.removeAttribute('src');
+            bridge.playNativeAudio(url);
+            return true;
+        }
+
+        function stopNativeAudio() {
+            if (!nativeAudioActive) return;
+            const bridge = window.QuranHubNative;
+            if (bridge && typeof bridge.stopNativeAudio === 'function') bridge.stopNativeAudio();
+            nativeAudioActive = false;
+            nativeAudioKey = null;
+        }
+
+        function pauseNativeAudio() {
+            if (!nativeAudioActive) return;
+            const bridge = window.QuranHubNative;
+            if (bridge && typeof bridge.pauseNativeAudio === 'function') bridge.pauseNativeAudio();
+            isPlaying = false;
+            setPlayIcon(false);
+            updateEqualizer();
+        }
+
+        function resumeNativeAudio() {
+            if (!nativeAudioActive) return;
+            const bridge = window.QuranHubNative;
+            if (bridge && typeof bridge.playNativeAudio !== 'function') return;
+            bridge.playNativeAudio(/* replay handled by MediaPlayer internally via pause/resume */);
+            // MediaPlayer pause/resume: call playNativeAudio again to resume if paused
+            // Actually MediaPlayer doesn't auto-resume; we need a resume method.
+            // For now, re-setup is not needed; pauseNativeAudio paused it.
+            // We'll add a resumeNativeAudio JS method if needed.
+        }
+
+        function seekNativeAudio(positionMs) {
+            if (!nativeAudioActive) return;
+            const bridge = window.QuranHubNative;
+            if (bridge && typeof bridge.seekNativeAudio === 'function') bridge.seekNativeAudio(positionMs);
+        }
+
+        function setNativeVolume(volume) {
+            const bridge = window.QuranHubNative;
+            if (bridge && typeof bridge.setNativeVolume === 'function') bridge.setNativeVolume(volume);
+        }
 
         if (audioPlayer) {
             audioPlayer.addEventListener('play', () => syncNativePlayback(true));
@@ -318,6 +461,7 @@
             const key = reciterId + ':' + number;
             let streamUrl = null;
             try {
+                stopNativeAudio();
                 // Native Android files are the primary offline store. Play them directly
                 // instead of copying large MP3s into IndexedDB a second time.
                 if (window.QuranHubNative && typeof window.QuranHubNative.getAudioUrl === 'function') {
@@ -475,6 +619,27 @@
             let settled = false;
             let playRequested = false;
             let timeout = null;
+
+            // Saved offline MP3s are served by Android's native file handler at the
+            // appassets.androidplatform.net/offline-audio/ origin. Android WebView's
+            // FFmpeg decoder often cannot play these MP3s (PIPELINE_ERROR_READ) even
+            // though they play fine in other apps. Use Android MediaPlayer natively
+            // for offline-audio URLs so downloaded Surahs actually play.
+            const isOfflineAudioUrl = url && url.indexOf('/offline-audio/') !== -1;
+            if (isOfflineAudioUrl && window.QuranHubNative && typeof window.QuranHubNative.playNativeAudio === 'function') {
+                const key = nativeAudioKey || currentSurahNumber;
+                useNativeAudio(url, key);
+                if (shouldAutoStart !== false) {
+                    isPlaying = true;
+                    audioReady = true;
+                    setPlayIcon(true);
+                    updateEqualizer();
+                    syncNativePlayback(true);
+                    document.getElementById('totalTime').textContent = formatTime(nativeGetDuration() / 1000);
+                }
+                return;
+            }
+
             const cleanup = () => {
                 audioPlayer.removeEventListener('canplay', onCanPlay);
                 audioPlayer.removeEventListener('playing', onPlaying);
@@ -706,6 +871,19 @@
         }
 
         function togglePlayPause() {
+            if (nativeAudioActive) {
+                if (isPlaying) {
+                    pauseNativeAudio();
+                } else {
+                    const bridge = window.QuranHubNative;
+                    if (bridge && typeof bridge.resumeNativeAudio === 'function') bridge.resumeNativeAudio();
+                    isPlaying = true;
+                    document.getElementById('playPauseIcon').classList.remove('fa-play');
+                    document.getElementById('playPauseIcon').classList.add('fa-pause');
+                    updateEqualizer();
+                }
+                return;
+            }
             if (isPlaying) {
                 audioPlayer.pause();
                 isPlaying = false;
@@ -749,6 +927,7 @@
         function closeAudioPlayer() {
             audioLoadToken++;
             saveLast();
+            stopNativeAudio();
             audioPlayer.pause();
             audioPlayer.src = '';
             audioReady = false;
@@ -780,9 +959,15 @@
         }
 
         function updateProgress() {
-            if (!audioPlayer.duration) return;
-            const current = audioPlayer.currentTime;
-            const duration = audioPlayer.duration;
+            let current, duration;
+            if (nativeAudioActive) {
+                current = nativeGetPosition() / 1000;
+                duration = nativeGetDuration() / 1000;
+            } else {
+                if (!audioPlayer.duration) return;
+                current = audioPlayer.currentTime;
+                duration = audioPlayer.duration;
+            }
             const progress = (current / duration) * 100;
             document.getElementById('progressFill').style.width = progress + '%';
             document.getElementById('currentTime').textContent = formatTime(current);
@@ -794,26 +979,49 @@
         }
 
         function saveLast() {
-            if (currentSurahNumber && audioPlayer.duration) {
+            let time, duration;
+            if (nativeAudioActive) {
+                time = nativeGetPosition() / 1000;
+                duration = nativeGetDuration() / 1000;
+            } else {
+                time = audioPlayer.currentTime;
+                duration = audioPlayer.duration;
+            }
+            if (currentSurahNumber && duration) {
                 storageSet('quranhub_last', JSON.stringify({
                     number: currentSurahNumber,
-                    time: audioPlayer.currentTime,
-                    duration: audioPlayer.duration
+                    time: time,
+                    duration: duration
                 }));
             }
         }
 
         function updateDuration() {
-            if (audioPlayer.duration) {
-                document.getElementById('totalTime').textContent = formatTime(audioPlayer.duration);
-                if (pendingStartTime && pendingStartTime < audioPlayer.duration - 1) {
-                    audioPlayer.currentTime = pendingStartTime;
-                    pendingStartTime = 0;
-                }
+            let duration;
+            if (nativeAudioActive) {
+                duration = nativeGetDuration() / 1000;
+            } else {
+                if (!audioPlayer.duration) return;
+                duration = audioPlayer.duration;
+            }
+            document.getElementById('totalTime').textContent = formatTime(duration);
+            if (!nativeAudioActive && pendingStartTime && pendingStartTime < duration - 1) {
+                audioPlayer.currentTime = pendingStartTime;
+                pendingStartTime = 0;
             }
         }
 
         function seekAudio(event) {
+            if (nativeAudioActive) {
+                const bridge = window.QuranHubNative;
+                if (!bridge || typeof bridge.getNativeDurationMs !== 'function') return;
+                const duration = bridge.getNativeDurationMs();
+                if (!duration) return;
+                const progressBar = event.currentTarget;
+                const clickPosition = (event.offsetX / progressBar.offsetWidth);
+                seekNativeAudio(clickPosition * duration);
+                return;
+            }
             if (!audioPlayer.duration) return;
             const progressBar = event.currentTarget;
             const clickPosition = (event.offsetX / progressBar.offsetWidth);
