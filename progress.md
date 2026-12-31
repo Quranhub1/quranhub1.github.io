@@ -190,3 +190,11 @@
 - Added `js/background-intelligence.js` to the OTA manifest asset generator so the next published update delivers the script and its SHA-256 integrity hash together with the homepage.
 - The current QBI implementation remains local-only diagnostics plus a separate Groq repository code-review workflow. It is not yet a live telemetry-to-AI remediation service; no device telemetry is currently sent to Groq and no AI-generated fixes are automatically deployed.
 - Pending: verify the web-update workflow publishes the corrected manifest, verify the manifest contains the QBI script and correct hash, and verify the QBI review workflow executes successfully on this source change. Device-side update installation and diagnostics behaviour still require on-device verification.
+
+## 2026-12-31 — QBI report destination requirement
+
+- Confirmed the required destination for QBI diagnostic and AI review reports is the GitHub repository itself, under the visible `qbi-reports/` directory; do not build a separate private dashboard or private developer-reporting portal.
+- Reports should be readable by repository collaborators with normal repository access and retained as versioned repository files. Keep end-user-facing QBI controls and screens out of the app.
+- The existing Groq review workflow is designed to commit its review output to `qbi-reports/`. This is not yet equivalent to live device diagnostics: the app currently stores runtime events locally and has no secure ingestion path into the repository.
+- For live device reports, implement a server-side ingestion relay that validates, rate-limits, minimises and redacts diagnostic payloads before writing reports into `qbi-reports/`; never embed a GitHub write token or Groq API key in the Android APK or browser JavaScript.
+- Preserve the agreed safety boundary: no Quran text, translations, tafsir, hadith content, user-entered text, personal identifiers, credentials or full URLs in diagnostic reports. AI-generated code changes must be tested and reviewed before publication.
