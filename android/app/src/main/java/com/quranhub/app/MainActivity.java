@@ -6,6 +6,9 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.media.app.NotificationCompat.MediaStyle;
@@ -77,6 +80,7 @@ public class MainActivity extends Activity {
     private boolean webViewReady = false;
     private String pendingMediaAction = null;
     private boolean playbackKeepAliveActive = false;
+    private BroadcastReceiver playbackCommandReceiver;
 
     private void startPlaybackKeepAlive() {
         if (playbackKeepAliveActive) return;
@@ -120,12 +124,23 @@ public class MainActivity extends Activity {
     }
 
     private PendingIntent mediaActionPendingIntent(String action, int requestCode) {
-        Intent intent = new Intent(this, MainActivity.class);
-        intent.setAction(action);
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
-        return PendingIntent.getActivity(this, requestCode, intent, flags);
+        String command = ACTION_MEDIA_PREVIOUS.equals(action) ? "previous" :
+            ACTION_MEDIA_NEXT.equals(action) ? "next" :
+            ACTION_MEDIA_PLAY.equals(action) ? "play" :
+            ACTION_MEDIA_PAUSE.equals(action) ? "pause" : "toggle";
+        return PlaybackCommandReceiver.pendingIntent(this, command, requestCode);
+    }
+
+    private void registerPlaybackCommandReceiver() {
+        playbackCommandReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context context, Intent intent) {
+                if (intent == null || !PlaybackCommandReceiver.ACTION_PLAYBACK_COMMAND.equals(intent.getAction())) return;
+                dispatchMediaCommand(intent.getStringExtra(PlaybackCommandReceiver.EXTRA_COMMAND));
+            }
+        };
+        IntentFilter filter = new IntentFilter(PlaybackCommandReceiver.ACTION_PLAYBACK_COMMAND);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(playbackCommandReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(playbackCommandReceiver, filter);
     }
 
     private void initializeMediaSession() {
@@ -180,12 +195,14 @@ public class MainActivity extends Activity {
         MediaMetadataCompat metadata = new MediaMetadataCompat.Builder()
             .putString(MediaMetadataCompat.METADATA_KEY_TITLE, mediaTitle)
             .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, mediaArtist)
-            .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, "QuranHub")
+            .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, "Quran recitation")
+            .putString(MediaMetadataCompat.METADATA_KEY_GENRE, "Quran recitation")
             .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, mediaTitle)
             .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, mediaArtist)
             .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, mediaDuration)
             .build();
         mediaSession.setMetadata(metadata);
+        mediaSession.setQueueTitle("Quran recitation");
         long actions = PlaybackStateCompat.ACTION_PLAY | PlaybackStateCompat.ACTION_PAUSE |
             PlaybackStateCompat.ACTION_PLAY_PAUSE | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS |
             PlaybackStateCompat.ACTION_SKIP_TO_NEXT | PlaybackStateCompat.ACTION_SEEK_TO |
@@ -1101,6 +1118,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        registerPlaybackCommandReceiver();
         initializeMediaSession();
         handleMediaIntent(getIntent());
         getWindow().getDecorView().setSystemUiVisibility(
@@ -1228,6 +1246,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         webViewReady = false;
+        if (playbackCommandReceiver != null) {
+            try { unregisterReceiver(playbackCommandReceiver); } catch (IllegalArgumentException ignored) {}
+            playbackCommandReceiver = null;
+        }
         audioExecutor.shutdown();
         if (mediaSession != null) {
             mediaSession.setActive(false);
