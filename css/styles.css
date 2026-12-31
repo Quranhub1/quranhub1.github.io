@@ -550,3 +550,6 @@ header { padding: .45rem 1rem; }
 .ayah-text.hifz-concealed:not(.hifz-revealed){color:transparent;text-shadow:0 0 8px var(--text-primary);user-select:none}
 @media(max-width:700px){.hifz-dashboard-columns{grid-template-columns:1fr}.hifz-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.hifz-dashboard{padding:13px}.hifz-dashboard-header{align-items:flex-start}.hifz-dashboard-header h2{font-size:1.15rem}.hifz-session-panel{padding:11px}.hifz-session-controls{grid-template-columns:1fr 1fr}.hifz-session-controls .hifz-field:nth-child(3){grid-column:1/-1}.hifz-session-controls .action-btn{font-size:.78rem;padding:8px 6px}.hifz-session-stats{gap:6px 12px}.hifz-rating-btn{padding:8px 9px}}
+
+/* Keyboard focus treatment for Hifz planning and rating controls. */
+.hifz-dashboard button:focus-visible,.hifz-session-panel button:focus-visible,.hifz-session-panel input:focus-visible,.hifz-session-panel select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
