@@ -397,3 +397,12 @@
 - The latest automatic-startup Java change is committed in MainActivity.java; attempts to observe a new Android workflow run for the final small native change did not return a run. Do not treat the latest startup change as build-verified until a fresh Android CI run completes.
 - Physical-device tests remain outstanding: first-launch permission sequence, location acquisition, prayer-time accuracy at the device's location, Adhan notification sound, background delivery, reboot/timezone rescheduling, and the 15-minute follow-up.
 - Reminder times are calculated individually from each device's coordinates and local date/time; no fixed city timetable or user-selected time settings are used. If a user denies location or notification permission, Android prevents reliable delivery until the relevant permission is granted.
+
+
+## 2027-01-01 — Prayer alarm rescheduling hardening
+
+- Reworked native prayer alarm PendingIntent identifiers to use stable slots for each day, prayer, and 15-minute follow-up. Rescheduling now cancels the full scheduled set independently of the current GPS coordinates or recalculated prayer times, preventing duplicate/stale alarms after a location change.
+- Added cleanup for alarms created by the earlier time-derived identifier scheme during upgrade.
+- Preserved the automatic, no-in-app-controls design, seven-day rolling schedule, reboot/time/timezone rescheduling, Muslim World League calculation, and Shafi Asr method.
+- Android build workflow #411 was triggered for commit `9432286f2affda2f2692405002c1951bc3947b34`; result pending at the time of this note.
+- Device verification remains required for actual Adhan sound, notification permission, exact-alarm access, background/Doze delivery, reboot recovery, and 15-minute follow-up timing. Android may use inexact idle-tolerant alarms if exact-alarm access is unavailable; force-stop and manufacturer battery restrictions remain OS-controlled.
