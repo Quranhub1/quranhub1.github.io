@@ -137,3 +137,5 @@
 - Pending: Android CI build, install-over-existing verification, screen-off/background playback test beyond 20 minutes, notification control test, pause/resume wake-lock release test, and Vivo battery-management configuration test. No claim of device verification yet.
 
 - Prepared the native release as Android version 1.3.5 / versionCode 8 so it can be distinguished from the currently installed 1.3.4 / versionCode 7 package. The repository workflow currently produces a debug APK; an in-place Android update additionally requires the same signing certificate as the installed app, which is not yet established.
+
+- Follow-up: passed the existing Android MediaSession token into the foreground service notification so the service-owned foreground notification retains the system media-session controls while the service is active.
