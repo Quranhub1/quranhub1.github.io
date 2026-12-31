@@ -84,11 +84,15 @@ function generateHadithExplanation(hadith, text, narrator, surahName) {
         }
 
         function viewHadith(number, name) {
+            if (number && surahs[number - 1]) { activeReaderSurahNumber = number; activeReaderSurahName = name || surahs[number - 1].name; }
+            activeReaderSection = 'hadith';
             showOfflineHadithLibrary('', 'Hadith Encyclopedia · 2,328 narrations');
             loadOfflineHadithLibrary().catch(() => viewHadithOnlineFallback(number, name));
         }
 
         function viewSeerah(number, name) {
+            if (number && surahs[number - 1]) { activeReaderSurahNumber = number; activeReaderSurahName = name || surahs[number - 1].name; }
+            activeReaderSection = 'seerah';
             showOfflineHadithLibrary('7', 'Seerah & History · Offline narrations');
             loadOfflineHadithLibrary().catch(() => {
                 showModal('Prophetic Seerah · In-app overview',
