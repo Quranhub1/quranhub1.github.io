@@ -315,3 +315,14 @@
 - GitHub Pages deployment #474 passed: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53042570436.
 - CI first caught an apostrophe syntax error in a dashboard label; it was corrected to an HTML entity. The final Android build's inline JavaScript validation then passed.
 - Device-side interaction testing remains outstanding. CI success confirms syntax, packaging and publishing, not physical-device behaviour. Hifz progress remains device-local and is not synchronised across devices.
+
+
+## 2027-01-01 — Adjustable recitation volume boost
+
+- Inspected the existing HTML audio pipeline, Android WebView playback bridge, current volume control, and responsive audio-player layout before changing playback.
+- Added an in-app Web Audio processing chain: media element source → dynamics compressor → adjustable gain → device audio output. The compressor controls loud peaks before amplification to reduce clipping risk.
+- Added an adjustable 100%–250% boost slider to the expanded audio player. The existing 0%–100% volume and mute controls remain unchanged; boost level is saved locally and restored on later launches.
+- Initial boost remains 100% (neutral), so existing playback loudness is not unexpectedly changed. Users can raise it when recitation recordings are quiet.
+- The processing uses the browser/WebView Web Audio API rather than a remote third-party library, so it adds no download, CDN, or runtime network dependency and remains compatible with offline audio when supported by the WebView.
+- Playback falls back to the existing standard audio output if Web Audio is unavailable or cannot initialise. The boost cannot exceed the physical device/speaker/headphone output ceiling; excessive amplification can still sound distorted, so increase gradually.
+- Pending verification: Android build and web updater CI, manifest inclusion of js/audio.js and components/audio-player.html-generated markup, then physical-device listening tests at neutral and boosted levels. CI success alone does not establish audible loudness or device compatibility.
