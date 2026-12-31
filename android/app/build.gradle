@@ -30,6 +30,7 @@ dependencies {
 def adhanAsset = layout.projectDirectory.file('src/main/res/raw/adhan.ogg')
 tasks.register('downloadVerifiedAdhanAsset') {
     outputs.file(adhanAsset)
+    outputs.upToDateWhen { false }
     doLast {
         def target = adhanAsset.asFile
         target.parentFile.mkdirs()
