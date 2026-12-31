@@ -76,6 +76,35 @@ public class MainActivity extends Activity {
     private int mediaPlaybackState = PlaybackStateCompat.STATE_NONE;
     private boolean webViewReady = false;
     private String pendingMediaAction = null;
+    private boolean playbackKeepAliveActive = false;
+
+    private void startPlaybackKeepAlive() {
+        if (playbackKeepAliveActive) return;
+        Intent service = new Intent(this, PlaybackKeepAliveService.class);
+        service.setAction(PlaybackKeepAliveService.ACTION_START);
+        service.putExtra(PlaybackKeepAliveService.EXTRA_TITLE, mediaTitle);
+        service.putExtra(PlaybackKeepAliveService.EXTRA_ARTIST, mediaArtist);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(service);
+            else startService(service);
+            playbackKeepAliveActive = true;
+            android.util.Log.i("QuranHub", "Background playback foreground service started");
+        } catch (Exception error) {
+            android.util.Log.e("QuranHub", "Could not start background playback service", error);
+        }
+    }
+
+    private void stopPlaybackKeepAlive(boolean removeNotification) {
+        if (!playbackKeepAliveActive) return;
+        Intent service = new Intent(this, PlaybackKeepAliveService.class);
+        service.setAction(removeNotification ? PlaybackKeepAliveService.ACTION_STOP : PlaybackKeepAliveService.ACTION_PAUSE);
+        try { startService(service); }
+        catch (Exception error) {
+            android.util.Log.w("QuranHub", "Could not send playback service stop action", error);
+            stopService(new Intent(this, PlaybackKeepAliveService.class));
+        }
+        playbackKeepAliveActive = false;
+    }
 
 
     private void createMediaNotificationChannel() {
@@ -138,6 +167,11 @@ public class MainActivity extends Activity {
         else if ("buffering".equals(state)) mediaPlaybackState = PlaybackStateCompat.STATE_BUFFERING;
         else if ("stopped".equals(state)) mediaPlaybackState = PlaybackStateCompat.STATE_NONE;
         else mediaPlaybackState = PlaybackStateCompat.STATE_PAUSED;
+        if (mediaPlaybackState == PlaybackStateCompat.STATE_PLAYING || mediaPlaybackState == PlaybackStateCompat.STATE_BUFFERING) {
+            startPlaybackKeepAlive();
+        } else {
+            stopPlaybackKeepAlive(mediaPlaybackState == PlaybackStateCompat.STATE_NONE);
+        }
         if (mediaPlaybackState == PlaybackStateCompat.STATE_NONE) {
             clearMediaPlaybackNotification();
             return;
@@ -189,6 +223,7 @@ public class MainActivity extends Activity {
     }
 
     private void clearMediaPlaybackNotification() {
+        stopPlaybackKeepAlive(true);
         if (mediaSession != null) {
             mediaSession.setPlaybackState(new PlaybackStateCompat.Builder()
                 .setActions(PlaybackStateCompat.ACTION_PLAY)
