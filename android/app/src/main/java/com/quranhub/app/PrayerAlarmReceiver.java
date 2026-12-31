@@ -31,11 +31,16 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
         PendingIntent tap = PendingIntent.getActivity(context, prayer.hashCode(), open, flags);
-        android.app.Notification notification = new NotificationCompat.Builder(context, channel)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_launcher).setContentTitle(title).setContentText(body)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_MAX).setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setAutoCancel(true).setContentIntent(tap).build();
+            .setAutoCancel(true).setContentIntent(tap);
+        if (Build.VERSION.SDK_INT < 26 && !followUp) {
+            int adhanResource = context.getResources().getIdentifier("adhan", "raw", context.getPackageName());
+            if (adhanResource != 0) builder.setSound(Uri.parse("android.resource://" + context.getPackageName() + "/" + adhanResource));
+        }
+        android.app.Notification notification = builder.build();
         try { NotificationManagerCompat.from(context).notify((int)(alarmAt / 60000L), notification); }
         catch (SecurityException ignored) { }
         if (!followUp) PrayerReminderScheduler.scheduleSaved(context);
