@@ -281,3 +281,5 @@
 - Pending CI: generated homepage build, JavaScript syntax validation, web update manifest generation and Android build. Pending device verification: enter/exit Hifz mode, reveal and assess verses, reopen the Surah to confirm saved counts, reset progress, and verify normal verse playback/bookmarks remain functional.
 
 - Follow-up hardening: if Hifz mode is enabled while verses are still loading, newly rendered ayahs are concealed as soon as the fetch completes. Saved per-ayah assessments are also restored as subtle status colours on the ayah markers when the Surah is reopened.
+
+- Verified that Hifz assessment markers are restored when practice is re-entered and cleared visually when the Surah's assessment history is reset.
