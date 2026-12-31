@@ -9,3 +9,11 @@
 - Pending verification: Android APK build, workflow result, and physical-device playback/offline tests. A successful CI build does not replace testing on the target Vivo Y93 / Android WebView version.
 
 - GitHub Actions Android build #308 completed successfully on commit `759d2ef5bee6a5acf4eaa109e05b3e7f6b623148`; APK artifact `QuranHub-Android-7-plus` uploaded (34,957,703 bytes). Physical-device ADB and playback verification is the next step; do not mark playback fixed on-device until tested.
+
+
+## 2026-12-31 — Offline audio request routing repair
+
+- Vivo Y93 logcat confirmed that playback repeatedly requests the app-local URL `/offline-audio/audio_7_1.mp3`, but the service worker's `event.respondWith(fetch(request))` rejects because the appassets origin is a virtual WebView origin, not a network server.
+- Changed the service worker to leave protected offline-audio requests unhandled so Android's native ServiceWorkerClientCompat can route them to the app-private MP3 file handler; audio remains excluded from Cache Storage so byte-range seeking is preserved.
+- Added focused `QuranHubAudio` logcat events for native service-worker audio requests and MP3 serving/failure, enabling device-level verification.
+- Pending: CI Android build and repeat playback test on the Vivo Y93. Do not mark the issue resolved until the device confirms MP3 serving and audible playback.
