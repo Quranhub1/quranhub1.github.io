@@ -84,6 +84,7 @@ public class MainActivity extends Activity {
         service.setAction(PlaybackKeepAliveService.ACTION_START);
         service.putExtra(PlaybackKeepAliveService.EXTRA_TITLE, mediaTitle);
         service.putExtra(PlaybackKeepAliveService.EXTRA_ARTIST, mediaArtist);
+        if (mediaSession != null) service.putExtra(PlaybackKeepAliveService.EXTRA_SESSION_TOKEN, mediaSession.getSessionToken());
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(service);
             else startService(service);
