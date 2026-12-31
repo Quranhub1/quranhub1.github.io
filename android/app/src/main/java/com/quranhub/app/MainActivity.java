@@ -1318,8 +1318,13 @@ public class MainActivity extends Activity {
             if (grantResults.length > 0) for (int result : grantResults) {
                 if (result == PackageManager.PERMISSION_GRANTED) { granted = true; break; }
             }
-            if (granted) enablePrayerRemindersWithLocation();
-            else notifyPrayerReminderStatus(false, "Location permission was denied. Allow location to calculate prayer times.");
+            if (granted) {
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, PRAYER_NOTIFICATION_PERMISSION_REQUEST);
+                }
+                enablePrayerRemindersWithLocation();
+            } else notifyPrayerReminderStatus(false, "Location permission was denied. Allow location to calculate prayer times.");
         }
         if (requestCode == PRAYER_NOTIFICATION_PERMISSION_REQUEST) {
             if (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED)
