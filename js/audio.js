@@ -834,6 +834,29 @@
             });
         }
 
+
+        function playHifzRange(number, startVerse, endVerse, repeatCount) {
+            const start = Math.max(1, Math.floor(Number(startVerse) || 1));
+            const end = Math.max(start, Math.floor(Number(endVerse) || start));
+            const repeats = Math.max(1, Math.min(10, Math.floor(Number(repeatCount) || 1)));
+            ensureVerseAudio(number).then(map => {
+                const queue = [];
+                for (let verse = start; verse <= end; verse++) {
+                    const key = number + ':' + verse;
+                    const url = map[key];
+                    if (!url) throw new Error('Verse audio unavailable for ' + key);
+                    for (let repeat = 0; repeat < repeats; repeat++) queue.push({ key: key, url: url });
+                }
+                if (!queue.length) throw new Error('The selected range is empty');
+                startVerseQueue(number, queue);
+                if (typeof showToast === 'function') showToast('Playing ayahs ' + start + '–' + end + ' · ' + repeats + ' repeat(s) each.');
+            }).catch(error => {
+                console.warn('Hifz range audio unavailable:', error);
+                if (typeof showToast === 'function') showToast('Could not load recitation audio for the selected range. Check your connection and try again.');
+            });
+        }
+        window.playHifzRange = playHifzRange;
+
         function playAllVerses(number, name) {
             // The Play All action uses the full chapter recording for uninterrupted recitation.
             playSurah(number, name);
