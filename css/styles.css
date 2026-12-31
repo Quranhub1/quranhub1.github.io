@@ -111,6 +111,11 @@
         .volume-btn:hover { color: var(--accent); }
         .volume-slider { width: 80px; height: 4px; -webkit-appearance: none; background: var(--border-color); border-radius: 2px; outline: none; }
         .volume-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; background: var(--accent); border-radius: 50%; cursor: pointer; }
+        .audio-boost-control { display: none; align-items: center; gap: 10px; width: 100%; color: var(--text-secondary); font-size: .82rem; }
+        .audio-boost-control label { min-width: 88px; font-weight: 700; }
+        .audio-boost-control input { flex: 1; min-width: 90px; accent-color: var(--accent); }
+        .audio-boost-control output { min-width: 48px; color: var(--accent); font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+        .audio-boost-control input:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
         .audio-speed { background: var(--primary); border: none; color: var(--text-primary); padding: 5px 10px; border-radius: 5px; font-size: 0.8rem; cursor: pointer; }
         .audio-speed:hover { background: var(--secondary); }
         .mode-btn { background: none; border: none; color: var(--text-secondary); font-size: 1.1rem; cursor: pointer; padding: 4px 6px; }
@@ -459,6 +464,8 @@ header { padding: .45rem 1rem; }
   .audio-player-bar.expanded .audio-player-controls .progress-bar{height:7px;border-radius:4px}
   .audio-player-bar.expanded .audio-player-controls .mode-btn,.audio-player-bar.expanded .audio-player-controls .audio-speed,.audio-player-bar.expanded .audio-player-controls .audio-volume,.audio-player-bar.expanded .audio-player-controls .reciter-test-btn,.audio-player-bar.expanded .audio-player-controls .audio-close-btn{display:flex!important}
   .audio-player-bar.expanded .audio-player-controls .audio-volume{order:2;flex:1 0 100%;width:100%;justify-content:space-between;box-sizing:border-box;padding:6px 8px}
+  .audio-player-bar.expanded .audio-player-controls .audio-volume{flex-wrap:wrap;row-gap:12px}
+  .audio-player-bar.expanded .audio-player-controls .audio-boost-control{display:flex}
   .audio-player-bar.expanded .audio-player-controls .volume-slider{width:auto;flex:1;min-width:80px;height:10px}
   .audio-player-bar.expanded .audio-player-controls .volume-btn{width:40px;height:40px;flex-basis:40px}
   .audio-player-bar.expanded .audio-player-controls .audio-close-btn{order:4}
