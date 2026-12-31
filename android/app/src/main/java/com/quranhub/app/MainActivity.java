@@ -264,8 +264,10 @@ public class MainActivity extends Activity {
         }
         try {
             File playable = new File(audioDirectory, fileName);
-            if (!isValidMp3(playable)) throw new IllegalStateException("Saved MP3 is missing or invalid");
+            if (!isValidMp3(playable)) throw new IllegalStateException("Saved MP3 is missing or invalid: " + playable.getAbsolutePath());
             long size = playable.length();
+            android.util.Log.i("QuranHubAudio", "Serving saved MP3 " + fileName +
+                " bytes=" + size + " range=" + (requestHeaders == null ? null : requestHeaders.get("Range")));
             String range = null;
             if (requestHeaders != null) {
                 for (java.util.Map.Entry<String, String> entry : requestHeaders.entrySet()) {
@@ -306,7 +308,7 @@ public class MainActivity extends Activity {
             return new WebResourceResponse("audio/mpeg", null, 200, "OK", headers,
                 new java.io.FileInputStream(playable));
         } catch (Exception error) {
-            android.util.Log.e("QuranHub", "Saved MP3 playback failed: " + fileName, error);
+            android.util.Log.e("QuranHubAudio", "Saved MP3 playback failed: " + fileName, error);
             return new WebResourceResponse("text/plain", "UTF-8",
                 new java.io.ByteArrayInputStream(new byte[0]));
         }
@@ -1039,7 +1041,12 @@ public class MainActivity extends Activity {
             new ServiceWorkerClientCompat() {
                 @Override
                 public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
-                    return interceptAppAsset(request.getUrl(), request.getRequestHeaders());
+                    Uri uri = request.getUrl();
+                    if (uri != null && uri.getPath() != null && uri.getPath().startsWith("/offline-audio/")) {
+                        android.util.Log.i("QuranHubAudio", "Service-worker audio request: " + uri +
+                            " range=" + request.getRequestHeaders().get("Range"));
+                    }
+                    return interceptAppAsset(uri, request.getRequestHeaders());
                 }
             }
         );
