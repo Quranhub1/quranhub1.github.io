@@ -50,5 +50,11 @@ jobs:
             echo "No QBI report changes."
           else
             git commit -m "Add automated QBI code review report"
-            git push
+            pushed=false
+            for attempt in 1 2 3; do
+              if git pull --rebase origin main && git push; then pushed=true; break; fi
+              git rebase --abort || true
+              sleep 2
+            done
+            if [ "$pushed" != "true" ]; then echo "Could not publish QBI report after three push attempts."; exit 1; fi
           fi
