@@ -4,6 +4,14 @@
                 <h3 id="modalTitle">Title</h3>
                 <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
             </div>
+            <nav class="modal-section-nav" id="surahSectionNav" aria-label="Surah study sections" hidden>
+                <button type="button" data-reader-section="surah" onclick="navigateReaderSection('surah')">Surah</button>
+                <button type="button" data-reader-section="seerah" onclick="navigateReaderSection('seerah')">Seerah</button>
+                <button type="button" data-reader-section="hadith" onclick="navigateReaderSection('hadith')">Hadith</button>
+                <button type="button" data-reader-section="translation" onclick="navigateReaderSection('translation')">Translation</button>
+                <button type="button" data-reader-section="meaning" onclick="navigateReaderSection('meaning')">Meaning</button>
+                <button type="button" data-reader-section="tafsir" onclick="navigateReaderSection('tafsir')">Tafsir</button>
+            </nav>
             <div class="modal-body" id="modalBody"></div>
             <div style="padding: 0 20px 20px;">
                 <ins class="adsbygoogle"
