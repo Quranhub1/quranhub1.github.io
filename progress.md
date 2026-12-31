@@ -335,3 +335,13 @@
 - Android build #370 succeeded, including generated-page verification, inline JavaScript validation, APK assembly and artifact upload: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53044088323. Artifact QuranHub-Android-7-plus (ID 18362087628; 34,980,832 bytes).
 - The web-only change is delivered through the existing in-app updater; no APK replacement is required for the boost control. The Android build confirms packaging and syntax, not physical-device audio output.
 - Remaining verification: install web update 1.3.61 in the existing app, expand the player, raise Volume boost gradually, and test online/offline Surah and Hifz recitation. Confirm normal volume/mute controls, pause/resume, seeking and notification playback remain intact. Physical-device loudness, distortion and WebView Web Audio compatibility remain unverified.
+
+
+## 2027-01-01 — Simplify volume boost to automatic amplification
+
+- Removed the separate Volume Boost slider and all user-adjustable boost settings. Users now see only the existing volume slider and mute control.
+- Changed the Web Audio chain to fixed 2.5× background pre-amplification followed by a dynamics compressor to control peaks. The existing audio element volume slider remains upstream of the Web Audio graph, so it controls the final loudness; mute still silences playback.
+- Removed obsolete boost-control markup, styling, and saved preference handling. No external library or network dependency was added.
+- Preserved lazy Web Audio initialisation from playback gestures and the existing fallback to standard output where Web Audio is unavailable.
+- Static source checks passed: fixed gain present, normal volume handler retained, boost slider/setter absent, and boost-specific CSS removed.
+- Pending: generated-page build, updater manifest publication, Android CI validation, and physical-device listening tests. The 2.5× gain is software amplification, not a guarantee of output above the device's hardware ceiling; compressor behaviour and audible loudness must be verified on-device.
