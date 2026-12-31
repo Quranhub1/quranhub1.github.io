@@ -20,6 +20,10 @@ import android.os.Build;
 import android.os.Environment;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Looper;
 import android.util.AtomicFile;
 import android.net.Uri;
 import android.view.View;
@@ -62,6 +66,9 @@ public class MainActivity extends Activity {
     private File audioIndexFile;
     private File webUpdateDirectory;
     private static final int AUDIO_STORAGE_PERMISSION_REQUEST = 4107;
+    private static final int PRAYER_LOCATION_PERMISSION_REQUEST = 5101;
+    private static final int PRAYER_NOTIFICATION_PERMISSION_REQUEST = 5102;
+    private LocationListener prayerLocationListener;
     private final ExecutorService audioExecutor = Executors.newSingleThreadExecutor();
     private static final String MEDIA_CHANNEL_ID = "quranhub_media_playback";
     private static final int MEDIA_NOTIFICATION_ID = 7301;
@@ -850,7 +857,91 @@ public class MainActivity extends Activity {
         };
     }
 
+    private void notifyPrayerReminderStatus(boolean enabled, String message) {
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript(
+                "window.onPrayerReminderStatus && window.onPrayerReminderStatus(" +
+                enabled + "," + JSONObject.quote(message == null ? "" : message) + ")", null);
+        });
+    }
+
+    private void requestPrayerLocation() {
+        if (Build.VERSION.SDK_INT >= 23 &&
+            (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+             checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)) {
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION},
+                PRAYER_LOCATION_PERMISSION_REQUEST);
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, PRAYER_NOTIFICATION_PERMISSION_REQUEST);
+        }
+        enablePrayerRemindersWithLocation();
+    }
+
+    private void enablePrayerRemindersWithLocation() {
+        try {
+            LocationManager manager = (LocationManager) getSystemService(LOCATION_SERVICE);
+            if (manager == null) { notifyPrayerReminderStatus(false, "Location service is unavailable."); return; }
+            Location best = null;
+            for (String provider : manager.getProviders(true)) {
+                Location candidate = manager.getLastKnownLocation(provider);
+                if (candidate != null && (best == null || candidate.getTime() > best.getTime())) best = candidate;
+            }
+            if (best != null && System.currentTimeMillis() - best.getTime() <= 12L * 60L * 60L * 1000L) {
+                PrayerReminderScheduler.saveLocation(this, best.getLatitude(), best.getLongitude());
+                notifyPrayerReminderStatus(true, "Prayer times calculated for your current location.");
+                return;
+            }
+            if (prayerLocationListener != null) {
+                try { manager.removeUpdates(prayerLocationListener); } catch (Exception ignored) {}
+            }
+            prayerLocationListener = new LocationListener() {
+                @Override public void onLocationChanged(Location location) {
+                    try { manager.removeUpdates(this); } catch (Exception ignored) {}
+                    prayerLocationListener = null;
+                    PrayerReminderScheduler.saveLocation(MainActivity.this, location.getLatitude(), location.getLongitude());
+                    notifyPrayerReminderStatus(true, "Prayer times calculated for your current location.");
+                }
+                @Override public void onProviderDisabled(String provider) {}
+                @Override public void onProviderEnabled(String provider) {}
+                @Deprecated @Override public void onStatusChanged(String provider, int status, Bundle extras) {}
+            };
+            boolean requested = false;
+            for (String provider : manager.getProviders(true)) {
+                try {
+                    manager.requestLocationUpdates(provider, 0L, 0f, prayerLocationListener, Looper.getMainLooper());
+                    requested = true;
+                } catch (IllegalArgumentException ignored) {}
+            }
+            if (!requested) notifyPrayerReminderStatus(false, "Turn on phone location services and try again.");
+            else notifyPrayerReminderStatus(false, "Getting your location…");
+        } catch (SecurityException error) {
+            notifyPrayerReminderStatus(false, "Location permission is required.");
+        } catch (Exception error) {
+            notifyPrayerReminderStatus(false, "Could not obtain your location. Check Location settings.");
+        }
+    }
+
+    private void disablePrayerReminders() {
+        PrayerReminderScheduler.disable(this);
+        notifyPrayerReminderStatus(false, "Prayer reminders are turned off.");
+    }
+
     private final class QuranHubBridge {
+        @JavascriptInterface
+        public boolean arePrayerRemindersEnabled() {
+            return PrayerReminderScheduler.isEnabled(MainActivity.this);
+        }
+        @JavascriptInterface
+        public void enablePrayerReminders() {
+            runOnUiThread(() -> requestPrayerLocation());
+        }
+        @JavascriptInterface
+        public void disablePrayerReminders() {
+            runOnUiThread(() -> MainActivity.this.disablePrayerReminders());
+        }
         @JavascriptInterface
         public void setPlaybackInfo(String title, String artist, long durationMs, long positionMs, String state) {
             runOnUiThread(() -> updateMediaPlayback(title, artist, durationMs, positionMs, state));
@@ -1221,6 +1312,18 @@ public class MainActivity extends Activity {
                 return;
             }
             migrateLegacyAudioFiles();
+        }
+        if (requestCode == PRAYER_LOCATION_PERMISSION_REQUEST) {
+            boolean granted = false;
+            if (grantResults.length > 0) for (int result : grantResults) {
+                if (result == PackageManager.PERMISSION_GRANTED) { granted = true; break; }
+            }
+            if (granted) enablePrayerRemindersWithLocation();
+            else notifyPrayerReminderStatus(false, "Location permission was denied. Allow location to calculate prayer times.");
+        }
+        if (requestCode == PRAYER_NOTIFICATION_PERMISSION_REQUEST) {
+            if (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED)
+                notifyPrayerReminderStatus(false, "Enable notifications for Adhan and prayer alerts in Android settings.");
         }
     }
 
