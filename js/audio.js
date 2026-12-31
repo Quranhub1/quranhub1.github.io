@@ -214,6 +214,8 @@
                 return;
             }
             try { await deleteAudioBlob(key); } catch (error) { console.warn('Could not remove stale browser audio cache:', error); }
+            if (window.QuranHubIntelligence) window.QuranHubIntelligence.record('audio_native_cache_corrupt', { reciterId: Number(String(key).split(':')[0]) || 0, surahNumber: Number(String(key).split(':')[1]) || 0 });
+            if (window.QuranHubIntelligence) window.QuranHubIntelligence.record('audio_auto_redownload_started', { reciterId: Number(String(key).split(':')[0]) || 0, surahNumber: Number(String(key).split(':')[1]) || 0 });
             const parts = String(key).split(':');
             console.warn('QuranHub removed an invalid saved MP3 and is downloading a clean copy:', { key, localUrl });
             document.getElementById('audioPlayerSubtitle').textContent = name + ' · damaged copy removed; downloading again…';
@@ -400,8 +402,9 @@
             } catch (error) { console.warn('Could not verify saved reciter audio:', error); return false; }
         }
 
-        async function loadReciterAudio(reciterId, number, name, autoStart) {
+        async function loadReciterAudio(reciterId, number, name, autoStart, recoveryAttempt) {
             const token = audioLoadToken;
+            recoveryAttempt = Number.isFinite(recoveryAttempt) ? recoveryAttempt : 0;
             const key = reciterId + ':' + number;
             let streamUrl = null;
             try {
@@ -419,6 +422,12 @@
                 let blob = null;
                 try { blob = await getAudioBlob(key); } catch (e) { blob = null; }
                 if (token !== audioLoadToken) return;
+                if (blob && !(await isCompleteMp3Blob(blob))) {
+                    if (window.QuranHubIntelligence) window.QuranHubIntelligence.record('audio_cache_corrupt', { bytes: blob.size, reciterId: Number(reciterId) || 0, surahNumber: Number(number) || 0 });
+                    console.warn('QuranHub detected a damaged browser-cached Surah; removing it before redownload:', key);
+                    try { await deleteAudioBlob(key); } catch (cacheError) { console.warn('Could not remove damaged browser audio cache:', cacheError); }
+                    blob = null;
+                }
 
                 // Always use the selected reciter's complete chapter recording.
                 if (!blob) {
@@ -452,24 +461,41 @@
                                 document.getElementById('audioPlayerSubtitle').textContent =
                                     'Downloading ' + currentReciterName + ' · ' + (percent === null ? formatAudioBytes(loaded) : Math.round(percent) + '%');
                             });
+                            if (!blob || !blob.size) throw new Error('Audio file is empty');
+                            if (!(await isCompleteMp3Blob(blob))) {
+                                if (window.QuranHubIntelligence) window.QuranHubIntelligence.record('audio_download_corrupt', { bytes: blob.size, reciterId: Number(reciterId) || 0, surahNumber: Number(number) || 0 });
+                                throw new Error('The downloaded file failed MP3 integrity validation');
+                            }
                             finishAudioDownloadProgress('Surah ' + name + ' downloaded', true);
                         }
                         if (!blob || !blob.size) throw new Error('Audio file is empty');
                     } catch (downloadError) {
                         if (token !== audioLoadToken) return;
+                        if (window.QuranHubIntelligence) window.QuranHubIntelligence.record('audio_download_failed', { count: recoveryAttempt + 1, reciterId: Number(reciterId) || 0, surahNumber: Number(number) || 0 });
+                        if (window.QuranHubNative && recoveryAttempt < 2) {
+                            const delay = recoveryAttempt === 0 ? 1200 : 3000;
+                            document.getElementById('audioPlayerSubtitle').textContent = name + ' · repairing audio download (' + (recoveryAttempt + 1) + '/2)…';
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            if (token !== audioLoadToken) return;
+                            if (window.QuranHubIntelligence) window.QuranHubIntelligence.record('audio_auto_redownload_retry', { count: recoveryAttempt + 1, reciterId: Number(reciterId) || 0, surahNumber: Number(number) || 0 });
+                            await loadReciterAudio(reciterId, number, name, autoStart, recoveryAttempt + 1);
+                            return;
+                        }
+                        if (window.QuranHubNative) nativeAudioRepairAttempts.delete(key);
                         finishAudioDownloadProgress('Download failed: ' + downloadError.message, false);
                         console.warn('Selected reciter download failed:', downloadError);
-                        if (window.QuranHubNative) {
+                        if (window.QuranHubNative && streamUrl) {
                             document.getElementById('audioPlayerSubtitle').textContent =
-                                name + ' · download failed (' + downloadError.message + ') — trying online playback';
+                                name + ' · local repair unavailable — trying online playback';
                             // A storage or mirror failure should not prevent listening while online.
                             loadAndPlay(streamUrl, () => showAudioError(
-                                'Download failed: ' + downloadError.message + '. Online playback also failed; check your connection and storage.'
+                                'The audio could not be repaired after two attempts. Check your connection and retry later.'
                             ), autoStart);
                             return;
                         }
                         // Browsers may block cross-origin downloads; streaming remains available,
                         // but the interface explicitly marks it as not saved for offline use.
+                        if (window.QuranHubIntelligence) window.QuranHubIntelligence.record('audio_streaming_fallback', { reciterId: Number(reciterId) || 0, surahNumber: Number(number) || 0 });
                         document.getElementById('audioPlayerSubtitle').textContent = name + ' · download blocked; streaming only (not saved offline)';
                         loadAndPlay(streamUrl, () => showAudioError('Could not play the complete Surah for ' + name + '. Try another reciter or check your connection.'), autoStart);
                         return;
@@ -480,6 +506,7 @@
                         await saveAudioBlob(key, blob);
                         document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved on this device';
                     } catch (saveError) {
+                        if (window.QuranHubIntelligence) window.QuranHubIntelligence.record('audio_cache_save_failed', { bytes: blob.size, reciterId: Number(reciterId) || 0, surahNumber: Number(number) || 0 });
                         console.warn('Selected reciter audio downloaded but could not be saved:', saveError);
                         document.getElementById('audioPlayerSubtitle').textContent = name + ' • downloaded for this session only';
                     }
@@ -488,6 +515,17 @@
                 }
 
                 if (token !== audioLoadToken) return;
+                if (!(await isCompleteMp3Blob(blob))) {
+                    if (window.QuranHubIntelligence) window.QuranHubIntelligence.record('audio_cached_blob_corrupt', { bytes: blob.size, reciterId: Number(reciterId) || 0, surahNumber: Number(number) || 0 });
+                    try { await deleteAudioBlob(key); } catch (cacheError) { console.warn('Could not clear invalid cached audio:', cacheError); }
+                    if (recoveryAttempt < 1) {
+                        await loadReciterAudio(reciterId, number, name, autoStart, recoveryAttempt + 1);
+                        return;
+                    }
+                    showAudioError('The downloaded audio failed its integrity check. Try again when the connection is stable.');
+                    return;
+                }
+                if (window.QuranHubIntelligence) window.QuranHubIntelligence.record('audio_file_verified', { bytes: blob.size, reciterId: Number(reciterId) || 0, surahNumber: Number(number) || 0 });
                 if (currentObjectUrl) { try { URL.revokeObjectURL(currentObjectUrl); } catch (e) {} }
                 currentObjectUrl = URL.createObjectURL(blob);
                 loadAndPlay(currentObjectUrl, () => {
