@@ -85,3 +85,6 @@
 
 
 - Follow-up validation: corrected MIME-type regular-expression escaping in the OTA JavaScript patch and refreshed the manifest SHA-256 checksum. The update payload remains limited to `js/audio.js`.
+
+
+- Final OTA packaging: manifest version `1.3.39` contains only `js/audio.js` (SHA-256 `67ec6c2b7ed38b37784beb94eba4c90ca667152a4b182578f64bc465c19ea5e7`). The installed app's updater will replace its web-update overlay with this single patch file; the APK and downloaded reciter MP3s are untouched.
