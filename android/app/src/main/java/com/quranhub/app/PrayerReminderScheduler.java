@@ -1,0 +1,95 @@
+package com.quranhub.app;
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import android.util.Log;
+import com.batoulapps.adhan.CalculationMethod;
+import com.batoulapps.adhan.CalculationParameters;
+import com.batoulapps.adhan.Coordinates;
+import com.batoulapps.adhan.DateComponents;
+import com.batoulapps.adhan.Madhab;
+import com.batoulapps.adhan.PrayerTimes;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.Locale;
+
+public final class PrayerReminderScheduler {
+    private static final String PREFS = "quranhub_prayer_reminders";
+    private static final String TAG = "QuranHubPrayer";
+    private static final String[] NAMES = {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"};
+    private PrayerReminderScheduler() {}
+
+    public static void saveLocation(Context context, double latitude, double longitude) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean("enabled", true).putFloat("latitude", (float) latitude)
+            .putFloat("longitude", (float) longitude).apply();
+        schedule(context, latitude, longitude);
+    }
+
+    public static boolean isEnabled(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("enabled", false);
+    }
+
+    public static void scheduleSaved(Context context) {
+        android.content.SharedPreferences p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (p.getBoolean("enabled", false)) schedule(context, p.getFloat("latitude", 0), p.getFloat("longitude", 0));
+    }
+
+    public static void schedule(Context context, double latitude, double longitude) {
+        if (!Double.isFinite(latitude) || !Double.isFinite(longitude) ||
+            Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return;
+        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (alarms == null) return;
+        Calendar day = Calendar.getInstance();
+        day.set(Calendar.HOUR_OF_DAY, 0); day.set(Calendar.MINUTE, 0);
+        day.set(Calendar.SECOND, 0); day.set(Calendar.MILLISECOND, 0);
+        Coordinates coordinates = new Coordinates(latitude, longitude);
+        CalculationParameters params = CalculationMethod.MUSLIM_WORLD_LEAGUE.getParameters();
+        params.madhab = Madhab.SHAFI;
+        long now = System.currentTimeMillis();
+        int scheduled = 0;
+        for (int offset = 0; offset < 7; offset++) {
+            Calendar date = (Calendar) day.clone();
+            date.add(Calendar.DAY_OF_YEAR, offset);
+            PrayerTimes times = new PrayerTimes(coordinates,
+                new DateComponents(date.get(Calendar.YEAR), date.get(Calendar.MONTH) + 1, date.get(Calendar.DAY_OF_MONTH)), params);
+            Date[] values = {times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha};
+            for (int i = 0; i < values.length; i++) {
+                if (values[i] == null) continue;
+                long at = values[i].getTime();
+                if (at <= now + 5000) continue;
+                scheduleOne(context, alarms, at, NAMES[i], i, false);
+                scheduleOne(context, alarms, at + 15L * 60L * 1000L, NAMES[i], i, true);
+                scheduled += 2;
+            }
+        }
+        Log.i(TAG, "Scheduled " + scheduled + " prayer and follow-up alarms");
+    }
+
+    private static void scheduleOne(Context context, AlarmManager alarms, long at,
+                                    String prayer, int index, boolean followUp) {
+        Intent intent = new Intent(context, PrayerAlarmReceiver.class);
+        intent.setAction("com.quranhub.app.PRAYER_ALARM");
+        intent.putExtra("prayer", prayer);
+        intent.putExtra("followUp", followUp);
+        intent.putExtra("alarmAt", at);
+        int request = (int) ((at / 60000L) % 1000000L) * 10 + index * 2 + (followUp ? 1 : 0);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent pending = PendingIntent.getBroadcast(context, request, intent, flags);
+        try {
+            if (Build.VERSION.SDK_INT >= 23) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending);
+            else alarms.setExact(AlarmManager.RTC_WAKEUP, at, pending);
+        } catch (SecurityException denied) {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending);
+            Log.w(TAG, "Exact alarm access unavailable; scheduled in idle-tolerant mode");
+        }
+    }
+
+    public static void disable(Context context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("enabled", false).apply();
+    }
+}
