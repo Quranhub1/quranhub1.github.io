@@ -261,3 +261,12 @@
 - The announced version is stored locally; a different, newer version can still trigger a notice. The marker is cleared after a successful install or an installation error so recovery remains possible.
 - No new UI or user data collection was added. The change is a web asset and must be delivered through the checksummed OTA manifest.
 - Pending: updater CI publication, manifest verification for `js/pwa.js`, and device-side confirmation that repeated launches remain quiet while a genuinely new version still prompts.
+
+
+## 2026-12-31 — Update ribbon fix published and CI verified
+- Web updater run #61 completed successfully: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53037035068
+- Android build #357 completed successfully: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53037035025
+- GitHub Pages deployment #445 completed successfully: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53037071943
+- Verified production `app-update.json` is version `1.3.55` and includes `js/pwa.js` with SHA-256 `4cf50521df7f1a7d0668a312fbb22952c1d7cdb966c4383030d4f36bd9dea566`. Production `index.html` loads `js/pwa.js`; published source contains the per-version announcement guard.
+- QBI Review #12 failed; this does not block the web updater. Provider access issue remains tracked separately.
+- Device-level repeated-launch and newer-version prompt tests remain pending.
