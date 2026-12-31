@@ -231,3 +231,13 @@
 - The client only forwards the existing strict event-code/numeric allowlist. It does not collect Quran text, user-entered content, full URLs, personal identifiers, GitHub credentials, or Groq credentials.
 - IMPORTANT DELIVERY STATUS: the client-side queue/retry mechanism is committed, but automatic repository delivery is NOT active yet. The secure HTTPS ingestion Worker must still be deployed and configured with a server-side GitHub repository-write credential; the endpoint is deliberately unset until that relay exists. Do not claim device reports are reaching GitHub yet.
 - Pending: deploy and secure the ingestion Worker, configure GitHub write access and CORS/rate limits, set the app endpoint, publish the updated QBI script through the OTA manifest, and verify offline queueing followed by automatic GitHub report commit after reconnecting.
+
+
+## 2026-12-31 — CI inspection after QBI offline-queue commits
+
+- Inspected latest GitHub Actions runs for commits `d336618`, `1e04f52`, and `8bf97bc`.
+- Android build #354 (run `53034140961`) passed all steps, including generated-page verification, inline JavaScript validation, APK build, and artifact upload.
+- QBI Review #8 (run `53034141016`) completed and committed report `qbi-reports/2026-12-31-53034141016.md`; however, the report explicitly says the Groq call was rejected with HTTP 403 / provider edge code 1010. Workflow green means fallback report was saved, NOT that AI review succeeded.
+- Web updater #59 (run `53034141003`) failed at `Commit update manifest`. Manifest generation itself succeeded locally and generated version 1.3.54 with 12 files, but `git push` was rejected because another workflow pushed to `main` concurrently (non-fast-forward). Web updater #58 failed for the same race. This means the generated 1.3.54 manifest was not committed by these runs.
+- GitHub Pages deployment #430 (run `53034185409`) succeeded after the QBI report commit. Earlier Pages runs #427–429 were cancelled as newer deployments superseded them; not treated as source failures.
+- Root cause to address: concurrent workflow commits to `main` are racing. The web-update workflow needs a pull/rebase/retry push strategy like the QBI report workflow, ideally with workflow concurrency serialization. Verify the currently committed `app-update.json` before claiming the offline-queue script is available to installed apps.
