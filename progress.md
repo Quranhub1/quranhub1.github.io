@@ -198,3 +198,13 @@
 - The existing Groq review workflow is designed to commit its review output to `qbi-reports/`. This is not yet equivalent to live device diagnostics: the app currently stores runtime events locally and has no secure ingestion path into the repository.
 - For live device reports, implement a server-side ingestion relay that validates, rate-limits, minimises and redacts diagnostic payloads before writing reports into `qbi-reports/`; never embed a GitHub write token or Groq API key in the Android APK or browser JavaScript.
 - Preserve the agreed safety boundary: no Quran text, translations, tafsir, hadith content, user-entered text, personal identifiers, credentials or full URLs in diagnostic reports. AI-generated code changes must be tested and reviewed before publication.
+
+
+## 2026-12-31 — Automatic damaged Surah audio detection and recovery
+
+- Extended the in-app audio recovery path to validate cached IndexedDB MP3 files before reuse and validate freshly downloaded browser MP3s before saving or playback.
+- Damaged browser-cache entries are removed automatically and fetched again. Native Android saved files continue to be checked by the native MP3 frame validator; invalid files are removed by the native downloader before it writes a clean replacement.
+- Added bounded native download retries (two retries with backoff) for incomplete, invalid, or transiently failed downloads. After retries are exhausted, the player falls back to online streaming when a valid stream URL is available instead of presenting a raw storage exception.
+- Added privacy-minimised QBI event codes for corrupted cache detection, download failures/retries, cache-write failures, streaming fallback and successful file verification. Only coarse Surah/reciter numeric IDs and byte counts are retained; no Quran text, URLs, or user content is recorded.
+- Delivery is web-only for this stage through the checksummed in-app updater; existing saved audio and Android installation data are preserved. Native downloader retry behaviour is still bounded by the existing Android bridge and does not require a new APK.
+- Pending: generated-page/manifest publication, JavaScript validation, and physical-device tests with a deliberately truncated/corrupted saved MP3 and an interrupted network download. Do not mark recovery as device-verified until those tests pass.
