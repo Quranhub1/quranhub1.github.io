@@ -348,3 +348,14 @@
 
 - CI verification: web updater #77 passed (run 53044635817) and published manifest version **1.3.63** with 12 checksummed assets, including `js/audio.js`. Generated `index.html` was verified to contain no Volume Boost slider. Android build #373 passed JavaScript validation, APK assembly and artifact upload (artifact `QuranHub-Android-7-plus`, ID `18362322464`, 34,980,262 bytes; run 53044635836).
 - Device listening test remains outstanding. The update is available through the existing in-app updater; no APK replacement is required for this web-only playback change.
+
+
+## 2027-01-01 — Home-screen Surah search
+
+- Moved the Surah search field from the lower Surah browser area into the home hero, so it is immediately visible when the app opens.
+- Added live suggestions for Surah English/Arabic names, meanings and exact Surah numbers. Selecting a suggestion opens that Surah directly without scrolling to its card.
+- Kept the existing Meccan/Medinan filters and card filtering behaviour; the search input remains the single source of truth for filtering.
+- Added accessible listbox/option semantics, Enter-to-open-first-match support, empty-result feedback, and responsive suggestion styling.
+- Removed the duplicate lower-page search field.
+- Static source checks passed: one search input, no duplicate lower field, direct suggestion navigation, existing filtering retained, and responsive styles present.
+- Pending: generated-page validation, web updater publication, CI build checks, and physical-device verification.
