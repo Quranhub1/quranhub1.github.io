@@ -69,6 +69,7 @@ public class MainActivity extends Activity {
     private static final int PRAYER_LOCATION_PERMISSION_REQUEST = 5101;
     private static final int PRAYER_NOTIFICATION_PERMISSION_REQUEST = 5102;
     private LocationListener prayerLocationListener;
+    // Prayer schedules are calculated automatically after the first page load; no in-app settings are exposed.
     private boolean prayerAutoInitStarted = false;
     private final ExecutorService audioExecutor = Executors.newSingleThreadExecutor();
     private static final String MEDIA_CHANNEL_ID = "quranhub_media_playback";
