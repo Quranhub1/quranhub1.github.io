@@ -868,6 +868,8 @@ public class MainActivity extends Activity {
     }
 
     private void requestPrayerLocation() {
+        // Create notification channels while the app is foregrounded so Android can surface its system permission prompt.
+        PrayerAlarmReceiver.ensureNotificationChannels(this);
         if (Build.VERSION.SDK_INT >= 23 &&
             (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
              checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)) {
