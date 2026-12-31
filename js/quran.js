@@ -257,7 +257,7 @@ function surahSeoSlug(surah) {
                     const response = await fetch('./offline-content/tanzil-uthmani-1.1.txt');
                     if (!response.ok) throw new Error('Bundled Tanzil Quran text is unavailable');
                     const raw = await response.text();
-                    const lines = raw.split(/\\r?\\n/);
+                    const lines = raw.split(/\r?\n/);
                     if (lines[lines.length - 1] === '') lines.pop();
                     const expected = surahs.reduce((sum, chapter) => sum + chapter.verses, 0);
                     if (lines.length !== expected || expected !== 6236) {

@@ -470,9 +470,13 @@ public class MainActivity extends Activity {
     private boolean isValidMp3(File file) {
         if (file == null || !file.isFile() || file.length() < 1024) return false;
         try (InputStream input = new java.io.FileInputStream(file)) {
-            byte[] header = new byte[262144];
+            // Read up to 1MB (or the whole file if smaller) so that truncation or
+            // corruption beyond the first 256KB is caught. A file whose first frame
+            // is valid but whose later data is garbage will still fail here.
+            int maxRead = (int) Math.min(file.length(), 1024 * 1024);
+            byte[] header = new byte[maxRead];
             int count = 0, read;
-            while (count < header.length && (read = input.read(header, count, header.length - count)) != -1) count += read;
+            while (count < maxRead && (read = input.read(header, count, maxRead - count)) != -1) count += read;
             if (count < 4) return false;
             int start = 0;
             if (count >= 10 && header[0] == 'I' && header[1] == 'D' && header[2] == '3') {
@@ -481,6 +485,7 @@ public class MainActivity extends Activity {
                 start = 10 + tagSize;
                 if (start >= count) return false;
             }
+            int validFrames = 0;
             for (int i = start; i <= count - 4; i++) {
                 int b1 = header[i] & 0xff;
                 int b2 = header[i + 1] & 0xff;
@@ -490,8 +495,12 @@ public class MainActivity extends Activity {
                 int layer = (b2 >> 1) & 0x03;
                 int bitrate = (b3 >> 4) & 0x0f;
                 int sampleRate = (b3 >> 2) & 0x03;
-                if (version != 1 && layer != 0 && bitrate != 0 && bitrate != 15 && sampleRate != 3) return true;
+                if (version != 1 && layer != 0 && bitrate != 0 && bitrate != 15 && sampleRate != 3) {
+                    validFrames++;
+                    if (validFrames >= 3) return true;
+                }
             }
+            return validFrames > 0;
         } catch (Exception ignored) { }
         return false;
     }

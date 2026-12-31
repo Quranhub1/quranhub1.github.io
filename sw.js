@@ -22,7 +22,19 @@ const PRECACHE_URLS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then((cache) => {
+        const promises = PRECACHE_URLS.map((url) =>
+          fetch(url).then((response) => {
+            if (response && response.ok) {
+              return cache.put(url, response.clone());
+            }
+            console.warn('[QuranHub SW] install: skipped non-ok response for', url);
+          }).catch((error) => {
+            console.warn('[QuranHub SW] install: failed to cache', url, error);
+          })
+        );
+        return Promise.all(promises);
+      })
       .then(() => self.skipWaiting())
   );
 });

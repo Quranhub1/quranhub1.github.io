@@ -148,7 +148,21 @@
                     showAudioError('The MP3 passed its file test, but its library entry could not be opened. Run Audio health diagnostics.');
                     return;
                 }
-                loadAndPlay(repairedUrl, () => showAudioError('The MP3 passed its file test but Android WebView could not decode it. Check the audio source or try downloading it again.'), autoStart);
+                loadAndPlay(repairedUrl, async () => {
+                    // The saved MP3 passed its integrity test but Android WebView
+                    // could not decode it. Fall back to streaming the same
+                    // reciter's recording online so the user can still listen.
+                    try {
+                        const parts = String(key).split(':').map(Number);
+                        const streamUrl = await getChapterAudioUrl(parts[0], parts[1]);
+                        document.getElementById('audioPlayerSubtitle').textContent = name + ' · native file unplayable, streaming online…';
+                        loadAndPlay(streamUrl, () => showAudioError(
+                            'The saved audio passed its integrity test but could not be decoded, and online streaming also failed. Try downloading this Surah again.'
+                        ), autoStart);
+                    } catch (streamError) {
+                        showAudioError('The saved audio passed its integrity test but Android WebView could not decode it. Try downloading this Surah again.');
+                    }
+                }, autoStart);
             } catch (error) {
                 showAudioError('Audio recovery failed: ' + error.message);
             }
