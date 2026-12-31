@@ -474,3 +474,23 @@ header { padding: .45rem 1rem; }
 .modal-section-nav button { flex:0 0 auto; min-height:38px; padding:8px 13px; border:1px solid var(--border-color); border-radius:20px; background:var(--primary); color:var(--text-primary); font:inherit; font-size:.86rem; font-weight:600; white-space:nowrap; cursor:pointer; }
 .modal-section-nav button.is-active { background:var(--accent); color:#172014; border-color:var(--accent); }
 .modal-section-nav button:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+
+
+/* Verse-by-verse Hifz practice and local memorisation assessment. */
+.hifz-session-panel{max-width:1000px;margin:12px auto 18px;padding:14px;border:1px solid var(--accent);border-radius:12px;background:var(--card-bg);color:var(--text-primary)}
+.hifz-session-panel[hidden]{display:none!important}
+.hifz-session-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hifz-session-heading span{font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.hifz-progress-track{height:9px;margin:10px 0;border-radius:20px;overflow:hidden;background:var(--border-color)}
+.hifz-progress-track span{display:block;height:100%;border-radius:20px;background:var(--accent);transition:width .2s ease}
+.hifz-session-stats{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.88rem;color:var(--text-secondary)}
+.hifz-session-stats strong{color:var(--text-primary);font-variant-numeric:tabular-nums}
+.hifz-session-help{margin:10px 0 6px;color:var(--text-secondary);font-size:.88rem}
+.hifz-reset-btn{padding:5px 0;border:0;background:transparent;color:var(--text-secondary);font-size:.82rem;text-decoration:underline;cursor:pointer}
+.vis-ayah.hifz-practice-ayah{border-radius:8px;transition:background .15s ease}
+.hifz-ayah-actions{display:inline-flex;direction:ltr;align-items:center;flex-wrap:wrap;gap:6px;margin:5px 5px 8px;padding:5px;border:1px solid var(--border-color);border-radius:9px;background:var(--card-bg);font-family:system-ui,sans-serif;vertical-align:middle}
+.hifz-assess-btn{padding:7px 10px;border:1px solid var(--border-color);border-radius:7px;background:var(--primary);color:var(--text-primary);font-size:.76rem;font-weight:700;cursor:pointer;touch-action:manipulation}
+.hifz-assess-btn:focus-visible,.hifz-reset-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.hifz-remembered-btn{border-color:#398653}
+.hifz-review-btn{border-color:#b77b2b}
+@media(max-width:520px){.hifz-session-panel{padding:11px}.hifz-session-stats{gap:6px 12px}.hifz-assess-btn{padding:8px 9px}}
