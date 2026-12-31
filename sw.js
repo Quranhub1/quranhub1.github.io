@@ -88,11 +88,12 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
 
-  // Protected audio is served by Android's native WebView request interceptor.
-  // Never put these responses in Cache Storage: 206 Partial Content responses
-  // cannot be cached reliably, and a cached 200 response would break Range requests.
+  // Protected audio is served by Android's native WebView / service-worker
+  // request interceptor. Do not call fetch(request) from inside this worker:
+  // appassets.androidplatform.net is a virtual WebView origin, not a network
+  // server, so that fetch rejects before the native local-file handler can serve
+  // the MP3. Also keep audio out of Cache Storage because Range requests matter.
   if (url.origin === self.location.origin && url.pathname.startsWith('/offline-audio/')) {
-    event.respondWith(fetch(request));
     return;
   }
 
