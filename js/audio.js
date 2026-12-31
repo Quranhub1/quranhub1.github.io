@@ -163,7 +163,7 @@
                 const response = await fetch(localUrl, { method: 'GET', cache: 'no-store' });
                 if (!response.ok) throw new Error('Local audio read returned HTTP ' + response.status);
                 const type = response.headers.get('content-type') || 'audio/mpeg';
-                if (!/^audio\\/(mpeg|mp3)/i.test(type) && !/application\\/octet-stream/i.test(type)) {
+                if (!/^audio\/(mpeg|mp3)/i.test(type) && !/application\/octet-stream/i.test(type)) {
                     throw new Error('Local audio returned unexpected content type: ' + type);
                 }
                 const blob = await response.blob();
