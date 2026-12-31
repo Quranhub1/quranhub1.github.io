@@ -34,13 +34,8 @@ public final class PlaybackKeepAliveService extends Service {
         }
     }
 
-    private PendingIntent activityAction(String action, int requestCode) {
-        Intent intent = new Intent(this, MainActivity.class);
-        intent.setAction(action);
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
-        return PendingIntent.getActivity(this, requestCode, intent, flags);
+    private PendingIntent mediaCommandAction(String command, int requestCode) {
+        return PlaybackCommandReceiver.pendingIntent(this, command, requestCode);
     }
 
     private Notification createNotification(String title, String artist, MediaSessionCompat.Token sessionToken) {
@@ -58,9 +53,9 @@ public final class PlaybackKeepAliveService extends Service {
             .setContentIntent(contentIntent)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true).setSilent(true).setOngoing(true)
-            .addAction(new NotificationCompat.Action(android.R.drawable.ic_media_previous, "Previous", activityAction("com.quranhub.app.MEDIA_PREVIOUS", 7302)))
-            .addAction(new NotificationCompat.Action(android.R.drawable.ic_media_pause, "Pause", activityAction("com.quranhub.app.MEDIA_PAUSE", 7303)))
-            .addAction(new NotificationCompat.Action(android.R.drawable.ic_media_next, "Next", activityAction("com.quranhub.app.MEDIA_NEXT", 7304)));
+            .addAction(new NotificationCompat.Action(android.R.drawable.ic_media_previous, "Previous", mediaCommandAction("previous", 7302)))
+            .addAction(new NotificationCompat.Action(android.R.drawable.ic_media_pause, "Pause", mediaCommandAction("toggle", 7303)))
+            .addAction(new NotificationCompat.Action(android.R.drawable.ic_media_next, "Next", mediaCommandAction("next", 7304)));
         if (sessionToken != null) builder.setStyle(new MediaStyle().setMediaSession(sessionToken).setShowActionsInCompactView(0, 1, 2));
         return builder.build();
     }
