@@ -280,7 +280,7 @@
             .audio-player-bar { flex-direction: column; padding: 10px; gap: 10px; }
             .audio-player-controls { width: 100%; justify-content: center; flex-wrap: wrap; }
             .audio-progress { max-width: 100%; order: 1; }
-            .audio-volume { display: none; }
+            .audio-volume { display: flex; }
             main { padding-bottom: 150px; }
         }
         body.audio-player-active main { padding-bottom: 150px; }
@@ -413,3 +413,14 @@ header { padding: .45rem 1rem; }
 .saved-ayah-row span{display:flex;flex-direction:column;gap:3px}
 .saved-ayah-row small{color:var(--text-secondary)}
 .saved-ayah-row>i{color:var(--accent)}
+
+
+/* Always-visible, touch-friendly audio volume controls (including mobile). */
+.audio-volume{display:flex;align-items:center;gap:9px;min-width:0;padding:5px 8px;border:1px solid var(--border-color);border-radius:10px;background:var(--card-bg)}
+.volume-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;border:1px solid var(--border-color);border-radius:9px;background:var(--primary);color:var(--text-primary);font-size:1.05rem;cursor:pointer;touch-action:manipulation}
+.volume-btn:focus-visible,.volume-slider:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.volume-label{color:var(--text-secondary);font-size:.82rem;font-weight:700;white-space:nowrap}
+.volume-slider{width:clamp(100px,16vw,180px);height:8px;cursor:pointer;accent-color:var(--accent);touch-action:pan-y}
+.volume-slider::-webkit-slider-thumb{width:20px;height:20px}
+.volume-value{min-width:38px;color:var(--text-primary);font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+@media(max-width:768px){.audio-player-bar{max-height:48vh;overflow-y:auto}.audio-player-controls .audio-volume{display:flex!important;order:2;flex:1 0 100%;width:100%;justify-content:space-between;box-sizing:border-box;padding:7px 10px}.audio-player-controls .volume-slider{width:auto;flex:1;min-width:80px;height:10px}.audio-player-controls .volume-slider::-webkit-slider-thumb{width:22px;height:22px}.audio-player-controls .volume-btn{width:44px;height:44px;flex-basis:44px}.audio-player-controls .volume-label{font-size:.9rem}.audio-player-controls .volume-value{font-size:.9rem;min-width:42px}}
