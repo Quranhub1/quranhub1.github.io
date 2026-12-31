@@ -986,6 +986,12 @@ function toggleHifzMode() {
     const panel = document.getElementById('hifzSessionPanel');
     if (!content) return;
     quranhubHifzMode = !quranhubHifzMode;
+    const savedAssessments = getHifzProgress();
+    content.querySelectorAll('.vis-ayah[data-vkey]').forEach(ayah => {
+        const entry = savedAssessments[ayah.getAttribute('data-vkey')];
+        if (entry && (entry.status === 'remembered' || entry.status === 'review')) ayah.dataset.hifzStatus = entry.status;
+        else delete ayah.dataset.hifzStatus;
+    });
     content.querySelectorAll('.ayah-text').forEach(text => {
         text.classList.toggle('hifz-concealed', quranhubHifzMode);
         text.classList.remove('hifz-revealed');
@@ -1057,6 +1063,8 @@ function resetHifzSurah(surahNumber) {
         if (key.startsWith(surahNumber + ':')) delete progress[key];
     });
     storageSet(QURANHUB_HIFZ_PROGRESS_KEY, JSON.stringify(progress));
+    const content = document.getElementById('visContent');
+    if (content) content.querySelectorAll('.vis-ayah[data-hifz-status]').forEach(ayah => { delete ayah.dataset.hifzStatus; });
     renderHifzSessionSummary(surahNumber);
     showToast('Memorisation assessments for this Surah were reset.');
 }
