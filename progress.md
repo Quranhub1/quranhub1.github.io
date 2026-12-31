@@ -326,3 +326,12 @@
 - The processing uses the browser/WebView Web Audio API rather than a remote third-party library, so it adds no download, CDN, or runtime network dependency and remains compatible with offline audio when supported by the WebView.
 - Playback falls back to the existing standard audio output if Web Audio is unavailable or cannot initialise. The boost cannot exceed the physical device/speaker/headphone output ceiling; excessive amplification can still sound distorted, so increase gradually.
 - Pending verification: Android build and web updater CI, manifest inclusion of js/audio.js and components/audio-player.html-generated markup, then physical-device listening tests at neutral and boosted levels. CI success alone does not establish audible loudness or device compatibility.
+
+
+## 2027-01-01 — Volume boost CI and delivery verification
+
+- Web updater run #74 succeeded: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53044088238. It generated and committed update manifest version 1.3.61 with 12 SHA-256 verified assets.
+- Verified generated production index.html contains the new Volume boost slider and app-update.json includes js/audio.js and css/styles.css. The audio script hash in the manifest is d0ec2ea73a4b813e565c94cf0fb5ccdc04b3b9932d6c4cbf2232f805de2c512c.
+- Android build #370 succeeded, including generated-page verification, inline JavaScript validation, APK assembly and artifact upload: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53044088323. Artifact QuranHub-Android-7-plus (ID 18362087628; 34,980,832 bytes).
+- The web-only change is delivered through the existing in-app updater; no APK replacement is required for the boost control. The Android build confirms packaging and syntax, not physical-device audio output.
+- Remaining verification: install web update 1.3.61 in the existing app, expand the player, raise Volume boost gradually, and test online/offline Surah and Hifz recitation. Confirm normal volume/mute controls, pause/resume, seeking and notification playback remain intact. Physical-device loudness, distortion and WebView Web Audio compatibility remain unverified.
