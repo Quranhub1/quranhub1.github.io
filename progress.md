@@ -10,10 +10,16 @@
 
 - GitHub Actions Android build #308 completed successfully on commit `759d2ef5bee6a5acf4eaa109e05b3e7f6b623148`; APK artifact `QuranHub-Android-7-plus` uploaded (34,957,703 bytes). Physical-device ADB and playback verification is the next step; do not mark playback fixed on-device until tested.
 
-
 ## 2026-12-31 — Offline audio request routing repair
 
 - Vivo Y93 logcat confirmed that playback repeatedly requests the app-local URL `/offline-audio/audio_7_1.mp3`, but the service worker's `event.respondWith(fetch(request))` rejects because the appassets origin is a virtual WebView origin, not a network server.
 - Changed the service worker to leave protected offline-audio requests unhandled so Android's native ServiceWorkerClientCompat can route them to the app-private MP3 file handler; audio remains excluded from Cache Storage so byte-range seeking is preserved.
 - Added focused `QuranHubAudio` logcat events for native service-worker audio requests and MP3 serving/failure, enabling device-level verification.
 - Pending: CI Android build and repeat playback test on the Vivo Y93. Do not mark the issue resolved until the device confirms MP3 serving and audible playback.
+
+## 2026-12-31 — Vivo Y93 playback test: native file serving confirmed, decoding unresolved
+
+- Installed build #310 and tested saved Surah recordings on the Vivo Y93. The native handler successfully opened local MP3s and returned byte-range responses for files including `audio_3_1.mp3`, `audio_3_114.mp3`, and `audio_10_114.mp3`.
+- Playback remains silent and Chromium reports an HTML media element error. The logs show repeated requests for the same near-end byte offsets, so successful file opening alone does not establish that the MP3 response is being consumed or decoded correctly.
+- The previous logcat filter selected only informational Chromium messages and omitted warning/error output. Next diagnostic must capture Chromium verbose output to expose `MediaError.code`, the detailed `loadAndPlay` failure record, and any response/decode errors before changing the range-serving implementation.
+- Status: unresolved; do not mark reciter playback fixed until the device produces audible audio.
