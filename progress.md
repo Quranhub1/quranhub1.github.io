@@ -48,3 +48,11 @@
 - Corrected the earlier CI lookup: the Android source commit `cd4d1e4f198c4a1e7208b7488e7913814b92f86a` has a successful Android workflow run #311 (`52982479577`). The previous empty result was for a documentation-only commit and did not establish that CI had failed.
 - Confirmed the `QuranHub-Android-7-plus` artifact exists, is not expired, and is approximately 34.96 MB (artifact ID `18337620580`). It contains the diagnostic source committed with the Android build.
 - Next: install build #311 over the existing app on the Vivo Y93, reproduce playback, and capture the numeric Chromium MediaError plus native `QuranHubAudio` response logs. Keep existing app data intact. Playback is still not verified as fixed.
+
+
+## 2026-12-31 — Vivo Y93 build #311 retest: playback still failing
+
+- User installed the diagnostic APK successfully and reproduced playback on saved files including `audio_3_1.mp3` and `audio_3_114.mp3`. Native logs show repeated range requests concentrated near the end of each file, with no audible playback reported.
+- The supplied post-install log does not include the expected expanded `MediaError.code` / `loadAndPlay` diagnostic, so the exact WebView failure is still unknown. The next highest-value test is the in-app **Audio health** panel: run **Scan files** and **Test current Surah**, then capture its JSON output.
+- The same log shows service-worker installation failing at `cache.addAll(PRECACHE_URLS)`. This is a separate shell precache failure; identify the failing URL and make precaching resilient so one missing asset cannot abort service-worker installation.
+- Playback remains unresolved. Do not mark the audio fix complete until a saved MP3 plays audibly and seeking works on the Vivo Y93.
