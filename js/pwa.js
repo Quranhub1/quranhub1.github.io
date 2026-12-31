@@ -10,6 +10,18 @@
     }
     let nativeUpdateAvailable = false;
     let nativeUpdateVersion = '';
+    const LAST_ANNOUNCED_UPDATE_KEY = 'quranhub_last_announced_update_v1';
+
+    function wasUpdateAnnounced(version) {
+        if (!version) return false;
+        try { return localStorage.getItem(LAST_ANNOUNCED_UPDATE_KEY) === version; }
+        catch (_) { return false; }
+    }
+
+    function rememberAnnouncedUpdate(version) {
+        if (!version) return;
+        try { localStorage.setItem(LAST_ANNOUNCED_UPDATE_KEY, version); } catch (_) {}
+    }
 
     function makeUpdateNotice(message, actionLabel, action) {
         let notice = document.getElementById('quranhubUpdateNotice');
@@ -48,8 +60,10 @@
 
     window.onNativeUpdateCheck = function (result) {
         if (!result || !result.available) return;
+        nativeUpdateVersion = String(result.version || '').trim();
+        if (!nativeUpdateVersion || wasUpdateAnnounced(nativeUpdateVersion)) return;
         nativeUpdateAvailable = true;
-        nativeUpdateVersion = result.version || '';
+        rememberAnnouncedUpdate(nativeUpdateVersion);
         const detail = result.notes ? ' ' + result.notes : '';
         makeUpdateNotice('QuranHub update ' + nativeUpdateVersion + ' is available.' + detail,
             'Update', function () {
@@ -65,9 +79,11 @@
 
     window.onNativeUpdateInstalled = function (result) {
         if (result && result.error) {
+            try { localStorage.removeItem(LAST_ANNOUNCED_UPDATE_KEY); } catch (_) {}
             makeUpdateNotice('Update could not be installed: ' + result.error, '', null);
             return;
         }
+        try { localStorage.removeItem(LAST_ANNOUNCED_UPDATE_KEY); } catch (_) {}
         makeUpdateNotice('QuranHub is updated. Restarting…', '', null);
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.getRegistrations().then(function (registrations) {
