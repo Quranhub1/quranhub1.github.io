@@ -21,7 +21,7 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
         String prayer = intent.getStringExtra("prayer");
         boolean followUp = intent.getBooleanExtra("followUp", false);
         long alarmAt = intent.getLongExtra("alarmAt", 0);
-        if (prayer == null || alarmAt <= 0 || System.currentTimeMillis() - alarmAt > 10 * 60 * 1000L) return;
+        if (prayer == null || alarmAt <= 0 || System.currentTimeMillis() - alarmAt > 60L * 60L * 1000L) return;
         createChannels(context);
         String channel = followUp ? REMINDER_CHANNEL : ADHAN_CHANNEL;
         String title = followUp ? prayer + " prayer reminder" : prayer + " Adhan";
