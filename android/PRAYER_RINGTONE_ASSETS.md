@@ -98,3 +98,19 @@ The collection page exposes five distinct Ogg Vorbis recordings and marks the it
 | Isha Adhan | Adhan_Doha_Qatar_05_Isha_Adhan.ogg | 1.7 MB | https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_05_Isha_Adhan.ogg |
 
 Collection page: https://archive.org/details/adhan.recordings.from.doha.qatar. The collection page identifies the uploader as Doha, Qatar, Arabic language, recordings made between 2013 and 2014, and displays Public Domain Mark 1.0. Individual source-byte hashes and actual download/decoder validation are still required before build integration. Do not treat the item-level mark as a substitute for retaining the collection attribution and source terms.
+
+
+## Freesound Adhan recordings identified on 2027-01-02
+
+These Freesound records were reviewed through their individual sound pages. They are additional candidates, not yet downloaded or checksum-pinned. Freesound currently requires login to download the original files; preview links on the discovery page are not being substituted for original source assets.
+
+| Recording | Creator | Duration | Licence shown on source page | Source page | File size |
+|---|---|---:|---|---|---:|
+| Call Of Prayer - ADHAN - Marrakech | Redalemage | 3:06 | CC0 1.0 | https://freesound.org/people/Redalemage/sounds/583206/ | 102.2 MB WAV |
+| Call to Prayer, Jumeirah Mosque, Dubai | 3bagbrew | 9:58 | CC0 1.0 | https://freesound.org/people/3bagbrew/sounds/144431/ | 150.8 MB WAV |
+| Sunset Adhan, Ternate, Indonesia | RTB45 | 5:52 | CC BY 4.0 | https://freesound.org/people/RTB45/sounds/255761/ | 59.3 MB WAV |
+| Minaret, Alanya | AugustSandberg | 1:13 | CC0 1.0 | https://freesound.org/people/AugustSandberg/sounds/677581/ | 20.0 MB WAV |
+| Adhan at Night, Galata Istanbul | RTB45 | 4:20 | CC BY 4.0 | https://freesound.org/people/RTB45/sounds/705292/ | Source size not captured |
+| The Adhan - Muslim Call to Prayer | Atcovi / Aaqib Azeez | 1:26 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3 | 1.38 MB MP3 |
+
+The Marrakech, Dubai and Ternate pages describe recordings made at actual prayer calls; Minaret is a nearby-mosque field recording. The Freesound original WAVs are large, so the build pipeline must download and checksum originals before trimming/transcoding. Do not use the third-party MP3 previews as checksum substitutes. The Aaqib Azeez file is CC BY-SA 4.0 according to current independent credits; preserve attribution and share-alike notices if selected.
