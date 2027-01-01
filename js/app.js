@@ -185,7 +185,7 @@ function toggleTheme() {
             overlay = document.createElement('section');
             overlay.id = 'qh-prayer-ringtone-overlay';
             overlay.className = 'qh-prayer-ringtone-overlay';
-            overlay.innerHTML = '<div class="qh-prayer-tone-shell"><header class="qh-prayer-tone-header"><div><span class="qh-prayer-tone-kicker">PRAYER NOTIFICATIONS</span><h2>Prayer Ringtone</h2><p>Choose the sound used at each of the five daily prayer times.</p></div><button type="button" class="qh-prayer-tone-close" aria-label="Close" onclick="closePrayerRingtoneSettings()">×</button></header>' +
+            overlay.innerHTML = '<div class="qh-prayer-tone-shell"><header class="qh-prayer-tone-header"><div><span class="qh-prayer-tone-kicker">PRAYER NOTIFICATIONS</span><h2>Adhan Settings</h2><p>Choose the ringtone used at each of the five daily prayer times.</p></div><button type="button" class="qh-prayer-tone-close" aria-label="Close" onclick="closePrayerRingtoneSettings()">×</button></header>' +
                 '<div class="qh-prayer-tone-note"><i class="fas fa-clock"></i><span>This selection applies to Fajr, Dhuhr, Asr, Maghrib and Isha. Your separate reminder 15 minutes later remains unchanged.</span></div>' +
                 '<div id="qh-prayer-ringtone-list" class="qh-prayer-tone-list"></div>' +
                 '<footer class="qh-prayer-tone-footer">Ringtones are bundled in the app and work without an internet connection.</footer></div>';
