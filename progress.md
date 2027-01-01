@@ -456,3 +456,12 @@
 - The current Android workflow expects four repository Actions secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. The first signed-release attempt failed because the first expected secret was not configured; no signed APK was produced.
 - The generated key is a new signing identity. It must not be used to replace the installed app until its certificate is compared with the installed app's signing certificate. A mismatch prevents an in-place Android update.
 - Pending: owner adds the four secret values from the private setup bundle, verifies certificate compatibility with the installed app, then reruns the signed release workflow and checks the resulting APK.
+
+
+## 2027-01-01 — Signed release CI key-recovery failure diagnosed
+
+- The second attempt of Android release workflow #416 successfully read the configured signing secrets, decoded a non-empty keystore, and passed the keystore signing validation step.
+- Release packaging then failed at `:app:packageRelease` with `KeytoolException: Cannot recover key`. This indicates Gradle could open the keystore but could not unlock the selected private key; the most likely cause is that `ANDROID_KEY_PASSWORD` or `ANDROID_KEY_ALIAS` was copied incorrectly. This is distinct from the earlier missing-secret failure.
+- Java compilation, Adhan asset download/checksum, offline-content preparation, and resource processing all passed. No APK was produced.
+- Next: re-copy the exact `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` values from the private signing credentials file into the matching GitHub Actions repository secrets (do not paste them into chat), save, and rerun Android workflow #416. Verify the keystore password and base64 secret are not altered; do not add quotation marks or extra spaces.
+- Installation remains blocked until a signed APK is produced and its certificate is compared with the certificate of the currently installed app. The generated signing identity is new and is not yet proven compatible with that installation.
