@@ -39,6 +39,8 @@ public class PrayerAlertService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null) { stopSelf(startId); return START_NOT_STICKY; }
+        currentPrayer = intent.getStringExtra("prayer") == null ? currentPrayer : intent.getStringExtra("prayer");
+        currentFollowUp = intent.getBooleanExtra("followUp", currentFollowUp);
         String action = intent.getAction();
         if (ACTION_SNOOZE.equals(action)) {
             scheduleSnooze();
@@ -50,9 +52,7 @@ public class PrayerAlertService extends Service {
             return START_NOT_STICKY;
         }
 
-        currentPrayer = intent.getStringExtra("prayer");
         if (currentPrayer == null) currentPrayer = "Prayer";
-        currentFollowUp = intent.getBooleanExtra("followUp", false);
         boolean test = "Test".equals(currentPrayer);
         String title = test ? "Adhan test" : (currentFollowUp ? currentPrayer + " prayer reminder" : currentPrayer + " prayer time");
         String body = test ? "Scheduled QuranHub Adhan test." :
@@ -64,6 +64,7 @@ public class PrayerAlertService extends Service {
         PendingIntent tap = PendingIntent.getActivity(this, 74002, open, flags);
 
         Intent snooze = new Intent(this, PrayerAlertService.class).setAction(ACTION_SNOOZE);
+        snooze.putExtra("prayer", currentPrayer).putExtra("followUp", currentFollowUp);
         PendingIntent snoozeAction = PendingIntent.getService(this, 74003, snooze, flags);
         Intent dismiss = new Intent(this, PrayerAlertService.class).setAction(ACTION_DISMISS);
         PendingIntent dismissAction = PendingIntent.getService(this, 74004, dismiss, flags);
@@ -74,8 +75,8 @@ public class PrayerAlertService extends Service {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setOngoing(true).setAutoCancel(false).setContentIntent(tap)
-            .addAction(0, "Snooze 10 min", snoozeAction)
-            .addAction(0, "Dismiss", dismissAction)
+            .addAction(R.drawable.ic_launcher, "Snooze 10 min", snoozeAction)
+            .addAction(R.drawable.ic_launcher, "Dismiss", dismissAction)
             .build();
 
         if (Build.VERSION.SDK_INT >= 29) {
