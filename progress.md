@@ -564,3 +564,10 @@
 - Source commit: `4b85045062db0193510e23cd9221b868aa2bce30`. Web updater and Android workflow results are pending; physical-device verification of a previously corrupted recording remains pending.
 
 - Verification update: web updater workflow #98 (run `53199948840`) completed successfully and generated update manifest `1.3.69` with the updated `js/audio.js` SHA-256. GitHub Pages deployment run `53199990650` was still pending at the time of this note. Android workflow `53199948779` was also running because the workflow watches JavaScript paths; no APK installation is required for this JavaScript-only repair.
+
+## 2027-01-02 — Recover unreadable saved recitations and handle WebView play policy
+
+- Extended protected offline-audio recovery so local read/demuxer failures (MediaError code 2), decode failures (code 3), and unsupported/corrupt media failures (code 4) all invalidate the saved copy and trigger one clean online redownload. A replacement that fails again is removed instead of causing an endless download loop.
+- Separated WebView `NotAllowedError` / user-gesture rejection from file corruption. When the saved audio is ready but WebView rejects delayed automatic playback, QuranHub now keeps the loaded source, marks it ready, and prompts the user to tap Play; it no longer reports the valid file as corrupt.
+- Existing native WebView configuration already disables the media user-gesture requirement for explicit in-app playback, but the JS fallback now handles devices/WebView builds that still enforce it.
+- AAC compression failures remain non-fatal: the app retains the validated MP3 source. Device verification is still required for automatic replacement of a genuinely unreadable saved file and the subsequent manual Play tap.
