@@ -508,3 +508,14 @@
 - Kept automatic retry behavior unchanged; diagnostics will identify whether retries follow HTTP failure, invalid MP3 body, offline cache miss, or local protected-file playback failure.
 - Bumped Android to version 1.3.11 / versionCode 14 and updated the signed release workflow to publish `v1.3.11`.
 - Validation pending: CI compilation/signature verification and a fresh device capture. No device playback fix is claimed until new logs identify the failure.
+
+
+## 2027-01-01 — Offline audio format recovery and authenticated retrieval (Android 1.3.12)
+
+- Fixed format metadata handling: existing `.qha` files were previously trusted based only on the four-byte magic header, while a missing/stale index defaulted their payload format to MP3. This misidentified encrypted AAC/M4A payloads as MP3, generated `.mp3` playback URLs, and caused decrypted M4A to fail MP3 validation.
+- Added content-based format detection after full AES-GCM decryption/authentication. Playback URL resolution now authenticates the complete encrypted file, detects M4A versus MP3 from decrypted content, refreshes the private playback cache with the correct extension, and repairs the index before returning the URL.
+- Existing encrypted files are no longer treated as healthy solely because their QHA header exists. The download path authenticates/decrypts and detects the actual format first; an invalid existing encrypted file falls through to a fresh download while remaining preserved until the replacement has been verified and atomically finalized.
+- Fixed startup migration and index rebuilding to detect the actual decrypted container instead of trusting missing index metadata (which defaulted to MP3). Audio health testing now validates the detected content format rather than potentially stale index metadata.
+- The M4A probe buffer now uses a bounded size based on the track maximum input size (minimum 64 KiB), avoiding false-negative validation from the previous fixed 4 KiB buffer.
+- Android version bumped to 1.3.12 / versionCode 15; signed release workflow updated to publish `v1.3.12`.
+- CI compilation and physical-device tests remain pending. Existing encrypted audio is preserved until a verified replacement is ready; no physical-device result is claimed.
