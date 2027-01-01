@@ -15,8 +15,8 @@ android {
         applicationId 'com.quranhub.app'
         minSdk 24
         targetSdk 28
-        versionCode 22
-        versionName '1.3.19'
+        versionCode 23
+        versionName '1.3.20'
     }
 
     signingConfigs {
@@ -101,6 +101,146 @@ def prayerRingtoneAssets = [
         expectedSha1: '2f6cd3bc6110a77c4f21abad33f4c0986467aebc',
         minimumBytes: 2000000,
         maximumBytes: 3000000
+    ],
+    [
+        name: 'prayer_adhan_01',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Muhammad_Ramadan_Saad_-_Al_Haram_Al_Maki_(%D9%85%D8%AD%D9%85%D8%AF_%D8%B1%D9%85%D8%B6%D8%A7%D9%86_%D8%B3%D8%B9%D8%AF_-_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D9%83%D9%8A).mp3',
+        expectedGitBlobSha1: '8b6d0cb58ed257c2f14d928ecee5e2023ca2d080',
+        minimumBytes: 3515711,
+        maximumBytes: 3515711
+    ],
+    [
+        name: 'prayer_adhan_02',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Ali_Ibn_Ahmad_Mala_1_-_Al_Haram_Al_Maki_(%D8%B9%D9%84%D9%8A_%D8%A8%D9%86_%D8%A3%D8%AD%D9%85%D8%AF_%D9%85%D9%84%D8%A7_-_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D9%83%D9%8A).mp3',
+        expectedGitBlobSha1: '32e0def5c23af8467c61e12f65dc481db5bf2b58',
+        minimumBytes: 492824,
+        maximumBytes: 492824
+    ],
+    [
+        name: 'prayer_adhan_03',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Ali_Ibn_Ahmad_Mala_2_-_Al_Haram_Al_Maki_(%D8%B9%D9%84%D9%8A_%D8%A8%D9%86_%D8%A3%D8%AD%D9%85%D8%AF_%D9%85%D9%84%D8%A7_-_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D9%83%D9%8A).mp3',
+        expectedGitBlobSha1: '678d5be2e64b847c13bd56df34418e0754c1a1d0',
+        minimumBytes: 429968,
+        maximumBytes: 429968
+    ],
+    [
+        name: 'prayer_adhan_04',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Ali_Ibn_Ahmad_Mala_3_-_Al_Haram_Al_Maki_(%D8%B9%D9%84%D9%8A_%D8%A8%D9%86_%D8%A3%D8%AD%D9%85%D8%AF_%D9%85%D9%84%D8%A7_-_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D9%83%D9%8A).mp3',
+        expectedGitBlobSha1: '75e997bbf8bef506d9874bd460a86ec36717069e',
+        minimumBytes: 409088,
+        maximumBytes: 409088
+    ],
+    [
+        name: 'prayer_adhan_05',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Ali_Ibn_Ahmad_Mala_4_-_Al_Haram_Al_Maki_(%D8%B9%D9%84%D9%8A_%D8%A8%D9%86_%D8%A3%D8%AD%D9%85%D8%AF_%D9%85%D9%84%D8%A7_-_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D9%83%D9%8A).mp3',
+        expectedGitBlobSha1: '3d9db9317368b99e02c87a8e46a404f03d6de634',
+        minimumBytes: 317576,
+        maximumBytes: 317576
+    ],
+    [
+        name: 'prayer_adhan_06',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Ali_Ibn_Ahmad_Mala_5_-_Al_Haram_Al_Maki_(%D8%B9%D9%84%D9%8A_%D8%A8%D9%86_%D8%A3%D8%AD%D9%85%D8%AF_%D9%85%D9%84%D8%A7_-_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D9%83%D9%8A).mp3',
+        expectedGitBlobSha1: '3167cfe7b3d990320933157c583a4ab92d9c0017',
+        minimumBytes: 409092,
+        maximumBytes: 409092
+    ],
+    [
+        name: 'prayer_adhan_07',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Ali_Ibn_Ahmad_Mala_6_-_Al_Haram_Al_Maki_(%D8%B9%D9%84%D9%8A_%D8%A8%D9%86_%D8%A3%D8%AD%D9%85%D8%AF_%D9%85%D9%84%D8%A7_-_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D9%83%D9%8A).mp3',
+        expectedGitBlobSha1: '6a5e9b36c6674fc6c74b1fef1ac81e9674b04f05',
+        minimumBytes: 354804,
+        maximumBytes: 354804
+    ],
+    [
+        name: 'prayer_adhan_08',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Muhammad_Khaleel_Raml_-_Al_Haram_Al_Maki_(%D9%85%D8%AD%D9%85%D8%AF_%D8%AE%D9%84%D9%8A%D9%84_%D8%B1%D9%85%D9%84_-_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D9%83%D9%8A).mp3',
+        expectedGitBlobSha1: 'b61b251a0cd7374b1d0bd8d8ae88d76f3a8aa0c4',
+        minimumBytes: 383744,
+        maximumBytes: 383744
+    ],
+    [
+        name: 'prayer_adhan_09',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Nayf_Fedah_-_Al_Haram_Al_Maki_(%D9%86%D8%A7%D9%8A%D9%81_%D9%81%D8%AF%D8%A7%D8%AD_-_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D9%83%D9%8A).mp3',
+        expectedGitBlobSha1: 'db377f6e5882c010a4a7b33b0b9d1cb6d37a68ae',
+        minimumBytes: 421256,
+        maximumBytes: 421256
+    ],
+    [
+        name: 'prayer_adhan_10',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Faruq_Abdul_Rahman_Hadrawe_-_Al_Haram_Al_Maki_(%D9%81%D8%A7%D8%B1%D9%88%D9%82_%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86_%D8%AD%D8%B6%D8%B1%D8%A7%D9%88%D9%8A_-_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D9%83%D9%8A).mp3',
+        expectedGitBlobSha1: 'a128988f264d8a23c3a10404c8d8d6205395de00',
+        minimumBytes: 559496,
+        maximumBytes: 559496
+    ],
+    [
+        name: 'prayer_adhan_11',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Assem_Bukhrare_-_Al_Haram_Al_Maki_(%D8%B9%D8%A7%D8%B5%D9%85_%D8%A8%D8%AE%D8%B1%D8%A7%D8%B1%D9%8A_-_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D9%83%D9%8A).mp3',
+        expectedGitBlobSha1: '6f9696c4ea3b2036a265a91aac859e47d7c0e938',
+        minimumBytes: 563672,
+        maximumBytes: 563672
+    ],
+    [
+        name: 'prayer_adhan_12',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/NurDin_Hamza_Al_Maghriby_-_Al_Aqsa_Jerusalem_(%D9%86%D9%88%D8%B1_%D8%A7%D9%84%D8%AF%D9%8A%D9%86_%D8%AD%D9%85%D8%B2%D8%A9_%D8%A7%D9%84%D9%85%D8%BA%D8%B1%D8%A8%D9%8A_-_%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF_%D8%A7%D9%84%D8%A3%D9%82%D8%B5%D9%89_%D8%A7%D9%84%D9%82%D8%AF%D8%B3).mp3',
+        expectedGitBlobSha1: '30f5ae9ea9e3516cab257ada2558d961087982ed',
+        minimumBytes: 370280,
+        maximumBytes: 370280
+    ],
+    [
+        name: 'prayer_adhan_13',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Najee_Qazaz_-_Al_Aqsa_Jerusalem_(%D9%86%D8%A7%D8%AC%D9%8A_%D9%82%D8%B2%D8%A7%D8%B2_-_%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF_%D8%A7%D9%84%D8%A3%D9%82%D8%B5%D9%89_%D8%A7%D9%84%D9%82%D8%AF%D8%B3).mp3',
+        expectedGitBlobSha1: '771d5f3321aaa796852613102a2bc859e621a22f',
+        minimumBytes: 452864,
+        maximumBytes: 452864
+    ],
+    [
+        name: 'prayer_adhan_14',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Adhan_Al_Aqsa_-_Jerusalem_(%D8%A3%D8%B0%D8%A7%D9%86_%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF_%D8%A7%D9%84%D8%A3%D9%82%D8%B5%D9%89_-_%D8%A7%D9%84%D9%82%D8%AF%D8%B3).mp3',
+        expectedGitBlobSha1: 'ca609a47af0277d6511ee1027f44662394d5a4d8',
+        minimumBytes: 307298,
+        maximumBytes: 307298
+    ],
+    [
+        name: 'prayer_adhan_15',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Adhan_Al_Haram_Al_Madani_-_Al_Madinah_1_(%D8%A3%D8%B0%D8%A7%D9%86_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D8%AF%D9%86%D9%8A_-_%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D9%86%D8%A9_%D8%A7%D9%84%D9%85%D9%86%D9%88%D8%B1%D8%A9).mp3',
+        expectedGitBlobSha1: '20c661653d4c2a4b98432fe7021d52598a1babb9',
+        minimumBytes: 379784,
+        maximumBytes: 379784
+    ],
+    [
+        name: 'prayer_adhan_16',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Adhan_Al_Haram_Al_Madani_-_Al_Madinah_2_(%D8%A3%D8%B0%D8%A7%D9%86_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D8%AF%D9%86%D9%8A_-_%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D9%86%D8%A9_%D8%A7%D9%84%D9%85%D9%86%D9%88%D8%B1%D8%A9).mp3',
+        expectedGitBlobSha1: '40a5beb5b9967216998247318df1e59d6efd1561',
+        minimumBytes: 475556,
+        maximumBytes: 475556
+    ],
+    [
+        name: 'prayer_adhan_17',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Adhan_Fajr_Al_Haram_Al_Maki_(%D8%A3%D8%B0%D8%A7%D9%86_%D8%A7%D9%84%D9%81%D8%AC%D8%B1_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D9%83%D9%8A).mp3',
+        expectedGitBlobSha1: '5c1805d76ee8161cae317518810d4a3ba895e042',
+        minimumBytes: 450002,
+        maximumBytes: 450002
+    ],
+    [
+        name: 'prayer_adhan_18',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Adhan_Fajr_Al_Haram_Al_Madani_(%D8%A3%D8%B0%D8%A7%D9%86_%D8%A7%D9%84%D9%81%D8%AC%D8%B1_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D8%AF%D9%86%D9%8A).mp3',
+        expectedGitBlobSha1: '424643d0c35e1d0a17313d56f228e7f38ead50cb',
+        minimumBytes: 561776,
+        maximumBytes: 561776
+    ],
+    [
+        name: 'prayer_adhan_19',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Adhan_Fajr_Cairo_Egypt_(%D8%A3%D8%B0%D8%A7%D9%86_%D8%A7%D9%84%D9%81%D8%AC%D8%B1_%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9_%D9%85%D8%B5%D8%B1).mp3',
+        expectedGitBlobSha1: 'a7cb72723cc1aa50af928d639899498c6f1b119b',
+        minimumBytes: 495158,
+        maximumBytes: 495158
+    ],
+    [
+        name: 'prayer_adhan_20',
+        url: 'https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Adhan_Fajr_Algeria_(%D8%A3%D8%B0%D8%A7%D9%86_%D8%A7%D9%84%D9%81%D8%AC%D8%B1_%D8%A7%D9%84%D8%AC%D8%B2%D8%A7%D8%A6%D8%B1).mp3',
+        expectedGitBlobSha1: '09c8dabd6d1187fe3cfe4793fe2b5ec74489022d',
+        minimumBytes: 358472,
+        maximumBytes: 358472
     ]
 ]
 
@@ -135,7 +275,7 @@ tasks.register('downloadVerifiedPrayerRingtones') {
                         if (retryAfter != null && retryAfter.isInteger()) retryDelay = Math.min(30000L, Math.max(1000L, retryAfter.toLong() * 1000L))
                         logger.warn('Temporary Wikimedia response ' + status + ' for ' + asset.name + '; retry ' + attempt + '/5 after ' + retryDelay + 'ms')
                     } else {
-                        throw new GradleException('Wikimedia returned HTTP ' + status + ' for ' + asset.name)
+                        throw new GradleException('Audio source returned HTTP ' + status + ' for ' + asset.name)
                     }
                 } catch (Exception error) {
                     lastDownloadError = error
@@ -154,6 +294,17 @@ tasks.register('downloadVerifiedPrayerRingtones') {
             def sha1 = MessageDigest.getInstance('SHA-1').digest(bytes).collect { String.format('%02x', it) }.join()
             if (asset.expectedSha1 != null && !sha1.equalsIgnoreCase(asset.expectedSha1)) {
                 throw new GradleException(asset.name + ' source SHA-1 mismatch: ' + sha1)
+            }
+            if (asset.expectedGitBlobSha1 != null) {
+                byte[] gitHeader = ('blob ' + bytes.length + '\u0000').getBytes('UTF-8')
+                byte[] gitObject = new byte[gitHeader.length + bytes.length]
+                System.arraycopy(gitHeader, 0, gitObject, 0, gitHeader.length)
+                System.arraycopy(bytes, 0, gitObject, gitHeader.length, bytes.length)
+                def gitBlobSha1 = MessageDigest.getInstance('SHA-1').digest(gitObject).collect { String.format('%02x', it) }.join()
+                if (!gitBlobSha1.equalsIgnoreCase(asset.expectedGitBlobSha1)) {
+                    throw new GradleException(asset.name + ' Git blob SHA-1 mismatch: ' + gitBlobSha1)
+                }
+                logger.lifecycle('Verified Git blob ' + asset.name + ' sha1=' + gitBlobSha1)
             }
             logger.lifecycle('Verified prayer ringtone source ' + asset.name + ' bytes=' + bytes.length + ' sha1=' + sha1)
             source.bytes = bytes
