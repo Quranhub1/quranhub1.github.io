@@ -753,3 +753,11 @@
 - Confirmed the already bundled default Adhan is Beautiful adhan by Adam-synagda, so it cannot be counted again as a new choice.
 - Identified one 64-second Arabic 5th Kalimah recitation (CC BY 3.0) but kept it clearly separate from Adhan/nasheed categories.
 - No audio resources, ringtone IDs, or picker options have been changed. The 20-additional-recording requirement remains open; large video-only files and unverified licensing are not being accepted just to reach the count.
+
+
+## 2027-01-02 — Identified five distinct Doha Adhan files
+
+- Inspected the Internet Archive collection page directly. It exposes five individual Ogg Vorbis files: Fajr, Dhuhr, Asr, Maghrib and Isha Adhan, with displayed sizes from 1.7 to 2.1 MB. The item page labels the collection Public Domain Mark 1.0, identifies Arabic recordings made between 2013 and 2014, and names Doha, Qatar as uploader.
+- Added the exact five filenames, source URLs and displayed sizes to android/PRAYER_RINGTONE_ASSETS.md. This gives five genuinely distinct recordings rather than counting alternate formats or metadata files.
+- Source-byte downloads and SHA-1 pins are still outstanding. Direct file download through the current retrieval path was not available, so none of these assets has been marked verified or added to the APK.
+- The 20-new-ringtone target remains open; implementation is gated on successful download, checksum validation, codec review, and complete creator/licence attribution for each asset.
