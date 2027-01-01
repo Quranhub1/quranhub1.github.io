@@ -141,7 +141,7 @@ jobs:
           retention-days: 30
 
       - name: Publish signed APK as a direct phone-download release
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
