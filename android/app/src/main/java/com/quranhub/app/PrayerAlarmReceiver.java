@@ -11,7 +11,7 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
     private static final String RINGTONE_PREF = "adhan_ringtone";
     public static final String DEFAULT_RINGTONE = "adhan";
     private static final String[] RINGTONE_IDS = {
-        "adhan", "nasheed_1", "nasheed_2", "nasheed_3", "nasheed_4", "nasheed_5"
+        "adhan", "nasheed_1", "nasheed_2", "nasheed_3", "nasheed_4", "nasheed_5", "adhan_01", "adhan_02", "adhan_03", "adhan_04", "adhan_05", "adhan_06", "adhan_07", "adhan_08", "adhan_09", "adhan_10", "adhan_11", "adhan_12", "adhan_13", "adhan_14", "adhan_15", "adhan_16", "adhan_17", "adhan_18", "adhan_19", "adhan_20"
     };
 
     @Override public void onReceive(Context context, Intent intent) {
