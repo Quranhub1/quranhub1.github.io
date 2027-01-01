@@ -540,3 +540,5 @@
 - GCM failure cleanup was checked after the first implementation: temporary plaintext is now deleted on every exit path, including `AEADBadTagException` from `doFinal()`. If a previous cache existed, it is restored if the verified replacement cannot be published.
 - Synchronized both playback-cache creation paths on the activity instance so a synchronous URL lookup cannot race a WebView metadata/range request while rebuilding the same decrypted file.
 - CI run #464 caught a stale `MainActivity.openDecryptedAudio()` wrapper still referencing the removed `OfflineAudioStore.openDecrypted()` stream helper. Removed the unused wrapper; the file-based authenticated `decryptToFile()` path is the sole decryption API.
+
+- Verification update: Android workflow #465 (run `53188291367`) completed successfully on commit `2831937ba4ccd1abd3e394dc8e1f295f22117ea1`. Generated-page checks, inline JavaScript validation, signed release APK assembly, signature verification, artifact upload, and GitHub Release publication all passed. Release `v1.3.13` is available. This verifies compilation/signing, not physical-device audio behavior.
