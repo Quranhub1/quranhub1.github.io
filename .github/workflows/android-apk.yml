@@ -41,7 +41,7 @@ on:
       - '.github/workflows/android-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: quranhub-android-${{ github.ref }}
@@ -139,6 +139,16 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish signed APK as a direct phone-download release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          gh release create v1.3.8 "$APK#QuranHub-Android-1.3.8.apk" --target "$GITHUB_SHA" --title "QuranHub Android 1.3.8" --notes "Signed Android update. Install over the existing app only if Android accepts the existing signing identity. Existing app data is preserved by a compatible in-place update."
 
 # Rebuild APK after reciter compatibility, offline playback and Android 1.3.4 release changes.
 
