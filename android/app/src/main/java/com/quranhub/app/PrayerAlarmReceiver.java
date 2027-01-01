@@ -32,8 +32,10 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
         createChannels(context);
         String selected = getSelectedRingtoneId(context);
         String channel = followUp ? REMINDER_CHANNEL : adhanChannelId(selected);
-        String title = followUp ? prayer + " prayer reminder" : prayer + " prayer time";
-        String body = followUp ? "It has been 15 minutes since " + prayer + " time." : "It is time for " + prayer + ".";
+        boolean testAlarm = "Test".equals(prayer);
+        String title = testAlarm ? "Adhan test" : (followUp ? prayer + " prayer reminder" : prayer + " prayer time");
+        String body = testAlarm ? "This is your scheduled QuranHub Adhan test." :
+            (followUp ? "It has been 15 minutes since " + prayer + " time." : "It is time for " + prayer + ".");
         Intent open = new Intent(context, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
@@ -51,7 +53,7 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
         android.app.Notification notification = builder.build();
         try { NotificationManagerCompat.from(context).notify((int)(alarmAt / 60000L), notification); }
         catch (SecurityException ignored) { }
-        if (!followUp) PrayerReminderScheduler.scheduleSaved(context);
+        if (!followUp && !testAlarm) PrayerReminderScheduler.scheduleSaved(context);
     }
 
     public static boolean isValidRingtoneId(String id) {
