@@ -214,8 +214,15 @@
         const nativeAudioRepairAttempts = new Set();
         async function discardDamagedSavedAudio(key, name, autoStart, localUrl) {
             if (nativeAudioRepairAttempts.has(key)) {
+                // The replacement also failed validation or decoding. Remove that
+                // copy so it is never offered as a healthy offline recording again.
+                const bridge = window.QuranHubNative;
+                if (bridge && typeof bridge.deleteAudio === 'function') {
+                    try { bridge.deleteAudio(key); } catch (error) { console.warn('Could not remove the failed replacement audio:', error); }
+                }
+                try { await deleteAudioBlob(key); } catch (error) { console.warn('Could not remove failed replacement browser cache:', error); }
                 nativeAudioRepairAttempts.delete(key);
-                showAudioError('The downloaded audio is still damaged after one repair attempt. Check your connection and try again later.');
+                showAudioError('The Surah was redownloaded once, but this replacement also failed to decode. The damaged copy was removed; try again later.');
                 return;
             }
             nativeAudioRepairAttempts.add(key);
@@ -267,15 +274,21 @@
                     await discardDamagedSavedAudio(key, name, autoStart, localUrl);
                     return;
                 }
-                nativeAudioRepairAttempts.delete(key);
                 if (currentObjectUrl) { try { URL.revokeObjectURL(currentObjectUrl); } catch (e) {} }
                 const playbackMime = isM4a ? 'audio/mp4' : 'audio/mpeg';
                 currentObjectUrl = URL.createObjectURL(new Blob([blob], { type: playbackMime }));
                 document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved offline';
-                loadAndPlay(currentObjectUrl, () => {
-                    console.error('QuranHub local audio Blob playback failed:', { key, bytes: blob.size, localUrl, playbackMime });
-                    showAudioError('The saved audio was read (' + formatAudioBytes(blob.size) + ') but the device could not decode it.');
-                }, autoStart);
+                loadAndPlay(currentObjectUrl, (reason) => {
+                    const mediaCode = audioPlayer.error ? audioPlayer.error.code : 0;
+                    console.error('QuranHub local audio Blob playback failed:', { key, bytes: blob.size, localUrl, playbackMime, reason, mediaCode });
+                    if (mediaCode === 3 || mediaCode === 4) {
+                        // A file can pass container/authentication checks yet still be
+                        // rejected by Chromium's decoder. Treat that as cache corruption.
+                        void discardDamagedSavedAudio(key, name, autoStart, localUrl);
+                        return;
+                    }
+                    showAudioError('The saved audio could not be played (' + (reason || 'media error') + '). Retry the Surah while online.');
+                }, autoStart, () => nativeAudioRepairAttempts.delete(key));
             } catch (error) {
                 if (token !== audioLoadToken) return;
                 console.error('[QuranHubAudio] Could not read protected offline audio', { key, error: error && error.message ? error.message : String(error) });
@@ -630,7 +643,7 @@
             return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
         }
 
-        function loadAndPlay(url, onFail, autoStart) {
+        function loadAndPlay(url, onFail, autoStart, onSuccess) {
             const shouldAutoStart = autoStart !== false;
             let settled = false;
             let playRequested = false;
@@ -681,6 +694,11 @@
                 isPlaying = true;
                 setPlayIcon(true);
                 updateEqualizer();
+                if (typeof onSuccess === 'function') {
+                    const callback = onSuccess;
+                    onSuccess = null;
+                    try { callback(); } catch (error) { console.warn('Audio success callback failed:', error); }
+                }
             };
             const onError = () => {
                 const mediaError = audioPlayer.error;
@@ -711,6 +729,11 @@
                     isPlaying = false;
                     setPlayIcon(false);
                     updateEqualizer();
+                    if (typeof onSuccess === 'function') {
+                        const callback = onSuccess;
+                        onSuccess = null;
+                        try { callback(); } catch (error) { console.warn('Audio success callback failed:', error); }
+                    }
                     const subtitle = document.getElementById('audioPlayerSubtitle');
                     if (subtitle && !subtitle.textContent.includes('ready — press Play')) {
                         subtitle.textContent += ' · ready — press Play';
