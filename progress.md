@@ -796,3 +796,12 @@
 - Made the expanded 26-option ringtone list internally scrollable so all 20 new Adhan choices remain reachable on smaller phone screens without pushing the settings panel beyond the viewport.
 - Corrected the Assem Bukhrare label to match the actual selected source file's Al-Haram Al-Maki (Makkah) filename.
 - Release build and physical-device verification remain pending.
+
+
+### Android 1.3.20 release publication — 2027-01-02
+
+- GitHub Actions run 53212636533 completed the signed Android release pipeline successfully: audio tooling setup, signed release build, APK signature verification, asset upload, and v1.3.20 release publication all succeeded.
+- Published APK: https://github.com/Quranhub1/quranhub1.github.io/releases/download/v1.3.20/app-release.apk
+- APK size: 30,320,382 bytes.
+- SHA-256: 13465b6e6ff98ffbafe62ec1c2e3903db3ede44d4d11de10f763fe86aa3c2bf5.
+- Android version: 1.3.20, versionCode 23. Installation on the user's phone and physical verification of all 26 ringtone choices, one-minute looping, notification Snooze/Dismiss, and welcome branding remain pending.
