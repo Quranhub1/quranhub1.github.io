@@ -780,10 +780,18 @@ public class MainActivity extends Activity {
                 String name = file.getName();
                 if (!name.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.qha") || !isValidQha(file)) continue;
                 String key = name.substring(6, name.length() - 4).replace('_', ':');
+                String format = "mp3";
+                File clear = File.createTempFile("quranhub_index_", ".audio", getCacheDir());
+                try {
+                    OfflineAudioStore.decryptToFile(file, clear);
+                    if (OfflineAudioCompressor.isPlayableM4a(clear)) format = "m4a";
+                    else if (!isValidMp3(clear)) continue;
+                } finally { clear.delete(); }
                 JSONObject entry = new JSONObject();
                 entry.put("file", name);
                 entry.put("bytes", file.length());
                 entry.put("savedAt", file.lastModified());
+                entry.put("format", format);
                 rebuilt.put(key, entry);
             }
             writeAudioIndexAtomically(rebuilt);
