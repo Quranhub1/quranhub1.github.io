@@ -901,7 +901,8 @@ public class MainActivity extends Activity {
                 JSONObject entry = new JSONObject(new String(output.toByteArray(), java.nio.charset.StandardCharsets.UTF_8)).optJSONObject(key);
                 if (entry != null) {
                     String fileName = entry.optString("file", "");
-                    if (fileName.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.qha")) return fileName;
+                    // A key must never be allowed to resolve to another Surah/reciter's encrypted file.
+                    if (audioFileNameForKey(key).equals(fileName)) return fileName;
                 }
             } catch (Exception ignored) { }
         }
