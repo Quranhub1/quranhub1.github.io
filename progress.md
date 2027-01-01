@@ -729,3 +729,10 @@
 - Identified further distinct mosque recordings: Adhan in Shalqar Mosque (2:35, CC BY-SA 4.0), Maghrib Adhan at Masjid al-Haram (5:01; exact licence version requires confirmation), Adhan during the 2019 Tripoli protests (28 seconds; licence still to be confirmed), and the Arabic Adhan wiki recording (27 seconds, GNU FDL 1.2+).
 - Added source pages and known durations/licence status to android/PRAYER_RINGTONE_ASSETS.md. Unconfirmed licence candidates are not cleared for bundling.
 - The additional 20 ringtone target is still not implemented. The next step is to filter the candidate pool to 20 suitable distinct recordings, verify original-file checksums and licensing individually, then add all resource mappings and picker options in one coordinated native change.
+
+
+## 2027-01-02 — Pinned source checksums for six candidate recordings
+
+- Retrieved exact Commons source-byte SHA-1 and file-size metadata for six candidate recordings: Azan, Adhan announcement, Iqamah, Great Mosque of Mecca Adhan, Hargeisa Ali Matan Mosque Adhan, and Prophet's Mosque Adhan.
+- Added the original-byte hashes, sizes and licence references to android/PRAYER_RINGTONE_ASSETS.md. These values can be used by the Gradle pipeline to reject altered or incomplete downloads before audio-only extraction/transcoding.
+- Remaining work: obtain equivalent source pins for the remaining shortlist, identify and pin the five separate Doha recordings, and then implement the 20 new resource IDs, UI entries, attributions and build validation in one release.
