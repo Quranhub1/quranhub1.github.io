@@ -34,16 +34,17 @@ public final class PrayerReminderScheduler {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("enabled", false);
     }
 
-    // Temporary one-shot diagnostic: use the currently selected Adhan at the next local 01:00.
-    // The preference prevents app restarts from scheduling duplicate test alarms.
+    // Temporary one-shot diagnostic: schedule the selected Adhan at the next local 01:10.
+    // A changed target time replaces the prior test alarm instead of leaving a stale 01:00 alarm.
     public static void scheduleOneTimeTestAdhan(Context context) {
         android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        if (prefs.getBoolean("one_time_test_adhan_scheduled", false)) return;
+        final String target = "01:10";
+        if (target.equals(prefs.getString("one_time_test_adhan_scheduled_at", ""))) return;
         AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarms == null) return;
         Calendar test = Calendar.getInstance();
         test.set(Calendar.HOUR_OF_DAY, 1);
-        test.set(Calendar.MINUTE, 0);
+        test.set(Calendar.MINUTE, 10);
         test.set(Calendar.SECOND, 0);
         test.set(Calendar.MILLISECOND, 0);
         if (test.getTimeInMillis() <= System.currentTimeMillis() + 60000L) test.add(Calendar.DAY_OF_YEAR, 1);
@@ -63,10 +64,9 @@ public final class PrayerReminderScheduler {
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending);
             Log.w(TAG, "Exact alarm access unavailable; one-time Adhan test uses idle-tolerant scheduling");
         }
-        prefs.edit().putBoolean("one_time_test_adhan_scheduled", true).apply();
+        prefs.edit().putString("one_time_test_adhan_scheduled_at", target).apply();
         Log.i(TAG, "One-time Adhan test scheduled for " + test.getTime());
     }
-
     public static void scheduleSaved(Context context) {
         android.content.SharedPreferences p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (p.getBoolean("enabled", false)) schedule(context, p.getFloat("latitude", 0), p.getFloat("longitude", 0));
