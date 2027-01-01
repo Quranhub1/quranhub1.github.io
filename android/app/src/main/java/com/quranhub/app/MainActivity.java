@@ -673,6 +673,13 @@ public class MainActivity extends Activity {
                                     throw new IllegalStateException("Encrypted migration file could not be finalized");
                             } finally { encryptedTemp.delete(); }
                         }
+                        File verify = File.createTempFile("quranhub_migration_verify_", ".audio", getCacheDir());
+                        try {
+                            OfflineAudioStore.decryptToFile(destination, verify);
+                            if (OfflineAudioCompressor.isPlayableM4a(verify)) format = "m4a";
+                            else if (isValidMp3(verify)) format = "mp3";
+                            else throw new IllegalStateException("Migrated audio payload failed verification");
+                        } finally { verify.delete(); }
                         recordAudioFile(key, destination.getName(), destination.length(), format);
                         if (!old.delete()) android.util.Log.w("QuranHub", "Encrypted audio migrated but legacy copy remains: " + old);
                     } finally { compressed.delete(); }
@@ -1076,6 +1083,9 @@ public class MainActivity extends Activity {
                     if (OfflineAudioCompressor.compressMp3ToM4a(downloaded, compressed)) {
                         storageSource = compressed;
                         format = "m4a";
+                        android.util.Log.i("QuranHubAudio", "AAC compression reduced " + downloaded.length() + " bytes to " + compressed.length());
+                    } else {
+                        android.util.Log.i("QuranHubAudio", "AAC compression unavailable or not smaller; retaining MP3 source");
                     }
                     encryptedTemp = File.createTempFile("quranhub_encrypt_", ".part", audioDirectory);
                     OfflineAudioStore.encrypt(storageSource, encryptedTemp);
