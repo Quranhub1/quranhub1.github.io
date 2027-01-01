@@ -553,3 +553,12 @@
 - Bumped Android to version 1.3.14 / versionCode 17 and updated the signed release workflow to publish `v1.3.14`.
 - Verification: Android workflow #466 (run `53198192373`) completed source generation, JavaScript validation, signed release APK compilation, APK signature verification, artifact upload, and GitHub Release publication successfully. Release `v1.3.14` contains `app-release.apk` (27,412,723 bytes; SHA-256 `e47923c2600e3f1bd3f6cb8561c04f227d89140f1f04fdcf6759433e4d0bf877`). In-app web updater workflow #97 also succeeded.
 - Still pending: install over the existing app via ADB and test Surah download, compression/storage, offline playback, and seeking on the phone. No physical-device result is claimed.
+
+
+## 2027-01-02 — Recover offline Surah files rejected by the media decoder
+
+- Closed the playback-recovery gap for native encrypted recordings: a saved file could pass AES-GCM authentication, MediaExtractor validation, and the WebView Blob integrity check, yet Chromium could still reject it with media decode/unsupported-format errors. Previously that path only displayed an error and left the bad file in the offline library.
+- Native local playback now treats decoder errors (MediaError code 3) and unsupported media errors (code 4) as damaged-cache signals. It deletes the saved encrypted entry and browser cache, downloads one clean replacement, verifies it through the existing download/encryption/decryption pipeline, and retries playback automatically.
+- The one-repair guard now remains active until the replacement actually reaches the WebView's `playing` or `canplay` state. If the replacement also fails, it is removed and the app stops rather than looping downloads.
+- Existing native bridge deletion, MP3/M4A validation, encryption, and verified atomic replacement mechanisms are reused; no native Android source or APK update is required. This is a JavaScript-only in-app web update.
+- Source commit: `4b85045062db0193510e23cd9221b868aa2bce30`. Web updater and Android workflow results are pending; physical-device verification of a previously corrupted recording remains pending.
