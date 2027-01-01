@@ -522,3 +522,13 @@
 - CI compilation and physical-device tests remain pending. Existing encrypted audio is preserved until a verified replacement is ready; no physical-device result is claimed.
 
 - Additional retrieval hardening: the offline index resolver now rejects any index entry whose encrypted filename does not exactly match the requested reciter/Surah key, preventing a malformed or stale index from returning another recording under the wrong playback URL.
+
+
+## 2027-01-01 — End-to-end offline audio retrieval hardening (Android 1.3.13)
+
+- Fixed the local playback recovery gap: protected-file serving failures previously returned an empty `text/plain` response with HTTP 200, and the JavaScript catch path only displayed an error. Native retrieval failures now return HTTP 500, and the player invokes the existing one-repair policy to remove the damaged saved copy and attempt one clean download.
+- Strengthened M4A validation to iterate through every indexed audio sample, reject zero-length samples and backwards presentation timestamps, and require at least three readable samples. This catches truncated MP4 media data that passed the previous first-sample-only probe.
+- Re-audited the complete data path: HTTPS host/redirect allowlist and HTTP response checks; MP3 frame and byte-count validation; best-effort AAC transcode with MP3 retention fallback; AES-GCM encryption and full-stream authentication on decrypt; atomic encrypted-file replacement and index writes; content-derived MP3/M4A format repair; private cache materialization; MIME and byte-range serving; WebView Blob validation and one-time damaged-cache recovery.
+- Confirmed the source preserves the previous encrypted file until the replacement payload has been decrypted and validated. No legacy audio is removed before a verified encrypted copy and index entry exist.
+- Android version bumped to 1.3.13 / versionCode 16. CI build/signature verification and physical-device tests are pending.
+- Remaining verification boundary: static source review cannot establish codec compatibility across all Android OEMs, measured compression savings, complete playback/seeking, or successful on-device AES-GCM key access. Those require the signed build on the target phone.
