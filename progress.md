@@ -595,3 +595,10 @@
 - Added the full source/creator/license/alteration notice to Android app assets and visible attribution in Adhan Settings.
 - **Release verification:** Android workflow #53203645637 built and signature-verified the signed release APK successfully. Published `v1.3.15` (versionCode 18) at https://github.com/Quranhub1/quranhub1.github.io/releases/download/v1.3.15/app-release.apk; size 28,143,058 bytes; SHA-256 `47db894bd346848b5d9f0736515a88e7a879130ad9b24d4c9add37e920cb0bb0`.
 - In-app web update manifest version 1.3.76 published successfully; Pages deployment for the final progress update also succeeded. Physical-device testing of ringtone preview, selection persistence, all five prayer alerts, and the unchanged +15-minute reminder remains pending.
+## 2027-01-02 — Web updater index.html checksum failure
+
+- Investigated the user's Android in-app update failure: native `downloadUpdate()` fetches the manifest and then retrieves each asset from the mutable `raw.githubusercontent.com/.../main/` URL. A stale CDN response for `index.html` can therefore disagree with the SHA-256 manifest even when the manifest itself is valid.
+- Hardened native updater HTTP requests with cache bypass (`setUseCaches(false)`, `Cache-Control: no-cache, no-store`, `Pragma: no-cache`); manifest requests now use a timestamp query and each asset request uses the manifest version as a cache-busting query.
+- Hash mismatch errors now include manifest version, expected SHA-256, received SHA-256 and byte count, while retaining fail-closed verification (no unverified update is installed).
+- Bumped Android to versionCode 19 / versionName 1.3.16 and updated the signed release workflow tag to `v1.3.16`.
+- Pending: signed CI build, release publication and physical-device retry. The fix is native, so the existing installed app needs the compatible signed APK update; changing the web manifest alone cannot repair its downloader.
