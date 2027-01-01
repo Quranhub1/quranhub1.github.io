@@ -813,3 +813,12 @@
 - Added `include 'assets/**'` to `android/app/build.gradle` so the logo and other website assets are copied into `android/app/src/main/assets` before APK packaging.
 - Source commit: `58e9cdfc88279b126bfb5e38c1ec68b3583c5d8c`.
 - Pending: signed Android CI build, verify the logo exists inside the generated APK at `assets/assets/joes-technologies-logo.webp`, then install over the existing app and confirm the welcome screen renders it. Do not claim device verification until confirmed.
+
+
+## 2027-01-02 — Integrate the supplied Joes Technologies logo asset
+
+- Located the original `joes tech logo.jpg.jpeg` in the repository root (322,889 bytes).
+- Added a copy at `assets/joes-tech-logo.jpg.jpeg` so it is included by the Android web-asset packaging task (`assets/**`).
+- Updated the welcome-screen image source in `index.html` to use the exact supplied JPEG asset; retained the original root source file.
+- The previously committed Gradle `assets/**` packaging fix ensures the new image is bundled in future Android APK builds.
+- Build and device rendering verification remain pending.
