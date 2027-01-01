@@ -736,3 +736,11 @@
 - Retrieved exact Commons source-byte SHA-1 and file-size metadata for six candidate recordings: Azan, Adhan announcement, Iqamah, Great Mosque of Mecca Adhan, Hargeisa Ali Matan Mosque Adhan, and Prophet's Mosque Adhan.
 - Added the original-byte hashes, sizes and licence references to android/PRAYER_RINGTONE_ASSETS.md. These values can be used by the Gradle pipeline to reject altered or incomplete downloads before audio-only extraction/transcoding.
 - Remaining work: obtain equivalent source pins for the remaining shortlist, identify and pin the five separate Doha recordings, and then implement the 20 new resource IDs, UI entries, attributions and build validation in one release.
+
+
+## 2027-01-02 — Candidate-count correction and quality gate
+
+- Correction to the previous research note: the accumulated research table is a pool of candidate sources, not 20 approved ringtone additions. It includes an Iqamah (a distinct second call, not an Adhan), explanatory audio, very short clips, and recordings whose redistribution licence is not yet confirmed. These must not be presented as 20 verified ringtone choices.
+- Revalidated source pages for four clear Adhan candidates: Beautiful adhan (CC0, 2:34), Azan by Andrewler (CC BY-SA 4.0, 3:03), Muslim calling to prayer by Aishatu98 (CC0, 1:42), and Call to prayer by Isaacayodele32 (CC BY-SA 4.0, 1:05). Source pages and durations are recorded in the audio research table; original-file checksum pins are still required before build integration.
+- The previous list's six SHA-1 pins are useful metadata but do not by themselves prove successful download, audio decoding, or app integration.
+- No APK build or device install was started. Do not bump Android version or publish until the full 20 additional suitable recordings are approved, downloaded, checksum-verified, transcoded, mapped to native IDs, attributed, and tested.
