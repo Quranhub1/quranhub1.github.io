@@ -281,9 +281,9 @@
                 loadAndPlay(currentObjectUrl, (reason) => {
                     const mediaCode = audioPlayer.error ? audioPlayer.error.code : 0;
                     console.error('QuranHub local audio Blob playback failed:', { key, bytes: blob.size, localUrl, playbackMime, reason, mediaCode });
-                    if (mediaCode === 3 || mediaCode === 4) {
-                        // A file can pass container/authentication checks yet still be
-                        // rejected by Chromium's decoder. Treat that as cache corruption.
+                    if (mediaCode === 2 || mediaCode === 3 || mediaCode === 4) {
+                        // A local protected file that passes AES-GCM and container checks
+                        // can still fail during Chromium demux/read/decode. Replace it once.
                         void discardDamagedSavedAudio(key, name, autoStart, localUrl);
                         return;
                     }
@@ -683,7 +683,27 @@
                 playRequested = true;
                 const result = audioPlayer.play();
                 if (result && typeof result.then === 'function') {
-                    result.catch(error => fail('Playback was rejected: ' + (error && error.message ? error.message : String(error))));
+                    result.catch(error => {
+                    const message = error && error.message ? error.message : String(error);
+                    if (error && (error.name === 'NotAllowedError' || /user gesture|user interaction|play\(\) can only/i.test(message))) {
+                        // The file is ready; this is a WebView playback-policy rejection,
+                        // not damaged audio. Keep the source loaded and let the next
+                        // explicit tap on the Play control start it synchronously.
+                        settled = true;
+                        cleanup();
+                        audioReady = true;
+                        isPlaying = false;
+                        setPlayIcon(false);
+                        const subtitle = document.getElementById('audioPlayerSubtitle');
+                        if (subtitle) {
+                            subtitle.textContent = 'Audio is ready · tap Play to start';
+                            subtitle.style.color = '';
+                        }
+                        console.warn('QuranHub audio is ready but WebView requires a fresh Play tap:', message);
+                        return;
+                    }
+                    fail('Playback was rejected: ' + message);
+                });
                 }
             };
             const onPlaying = () => {
