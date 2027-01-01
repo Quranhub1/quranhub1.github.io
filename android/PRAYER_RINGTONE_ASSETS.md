@@ -20,3 +20,26 @@ The default `adhan.ogg` remains the separately bundled CC0 recording documented 
 - CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
 - CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 
+
+
+## Additional candidate recordings researched on 2027-01-02 (not bundled yet)
+
+The following distinct recordings have discoverable source pages and reuse terms. They are research candidates only; they have not been downloaded, transcoded, checksum-pinned, or added to the app:
+
+| Candidate | Creator / source | Duration | Published reuse terms | Source page |
+|---|---|---:|---|---|
+| Beautiful adhan | Adam-synagda | 2:35 | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg |
+| Azan | Andrewler | 3:03 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Azan.ogg |
+| Call to prayer by Sabah Fakhry | Sabah Fakhry / archived YouTube source | 2:38 | Marked public domain on Commons; legal basis should be reviewed before redistribution | https://commons.wikimedia.org/wiki/File:Call_to_prayer_by_Sabah_Fakhry.mp3 |
+| Call to prayer | Isaacayodele32 | 1:05 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Call_to_prayer.ogg |
+| Muslim calling to prayer | Aishatu98 | 1:43 | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Muslim_calling_to_prayer.ogg |
+| Adhan in Istanbul | Viceskeeni2 | 0:50 | CC0 1.0; original is large WebM video | https://commons.wikimedia.org/wiki/File:Adhan_in_Istanbul.webm |
+| Adhan, Great Mosque of Mecca | Seyfula Islam | 3:17 | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm |
+| Adhan from Ali Matan Mosque, Hargeisa | Gerard van de Bruinhorst / African Studies Centre Leiden | 1:36 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:ASC_Leiden_-_van_de_Bruinhorst_Collection_-_Somaliland_2019_-_4412_-_Oriental_Hotel._Adhan_(call_to_prayer)_from_the_Ali_Matan_Mosque,_Hargeisa.webm |
+| Hassan II Mosque call to prayer | Fraguando | 2:56 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Llamada_a_oraci%C3%B3n_Mezquita_Hassan_II.wav |
+| Call to prayer from Prophet's Mosque | ejaz215 | 3:07 | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg |
+| Adhan recordings from Doha, Qatar (five separate prayer-time recordings) | Doha, Qatar collection | multiple | Internet Archive item displays Public Domain Mark 1.0 | https://archive.org/details/adhan.recordings.from.doha.qatar |
+
+The Doha collection contains five distinct Fajr/Dhuhr/Asr/Maghrib/Isha recordings. Its directory has 43 files, but most are alternate formats, spectrograms, metadata, or thumbnails; these must not be miscounted as 43 distinct ringtones. See https://archive.org/download/adhan.recordings.from.doha.qatar.
+
+Some Commons candidates are video containers or large WAV files; a build-time audio-only extraction and checksum verification step will be required. The 20-additional-recording requirement remains open until 20 distinct, usable, properly attributed assets are selected and integrated.
