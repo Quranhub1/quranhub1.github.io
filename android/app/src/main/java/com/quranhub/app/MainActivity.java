@@ -1225,7 +1225,8 @@ public class MainActivity extends Activity {
         audioDirectory = new File(getFilesDir(), "offline-audio");
         audioIndexFile = new File(getFilesDir(), "audio-index.json");
         if (!audioDirectory.exists()) audioDirectory.mkdirs();
-        migrateLegacyAudioFiles();
+        deleteTree(new File(getCacheDir(), "offline-audio"));
+        audioExecutor.execute(this::migrateLegacyAudioFiles);
 
         assetLoader = new WebViewAssetLoader.Builder()
             .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
