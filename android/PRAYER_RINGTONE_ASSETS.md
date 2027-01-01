@@ -48,4 +48,10 @@ The Doha collection contains five distinct Fajr/Dhuhr/Asr/Maghrib/Isha recording
 | Islamic call to worship | Mahfoudou | 3:30 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Islamic_call_to_worship.oga |
 | Ala fi Sabil Allah (traditional sung poem) | Sheikh Sayed El-Safti | 3:25 | Public domain (historical recording) | https://commons.wikimedia.org/wiki/File:Ala_fi_Sabil_Allah.ogg |
 
+
+| Adhan in Shalqar Mosque, Kazakhstan | Original uploader | 2:35 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Adhan_in_Shalqar_mosque.webm |
+| Maghrib Adhan at Masjid al-Haram, Mecca | 3omar Faruq | 5:01 | Commons page indicates a Creative Commons YouTube release; exact licence version requires confirmation | https://commons.wikimedia.org/wiki/File:Maghrib_Adhan_at_the_Masjid_al_Haram,_Mecca_-_25_Feb,_2012.webm |
+| Adhan during Lebanese protests, Tripoli | باسم | 0:28 | Licence to be confirmed from source page before reuse | https://commons.wikimedia.org/wiki/File:Adhan_During_the_Lebanese_Protests_in_Tripoli_2019.webm |
+| Adhan wiki (Arabic Sunni call) | Jarih | 0:27 | GNU Free Documentation License 1.2+ | https://commons.wikimedia.org/wiki/File:Adhan_wiki.oga |
+
 Some Commons candidates are video containers or large WAV files; a build-time audio-only extraction and checksum verification step will be required. The 20-additional-recording requirement remains open until 20 distinct, usable, properly attributed assets are selected and integrated.
