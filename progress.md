@@ -618,3 +618,11 @@
 - Bumped Android to version 1.3.17 / versionCode 20 and updated the signed release workflow tag. Installation and device notification/audio verification are pending; the currently installed app cannot receive this new test alarm until the compatible APK update is installed and launched.
 
 - **Release verification:** Android workflow #53205566357 completed successfully, including signed APK build, signature verification, upload and release publication. Android 1.3.17 (versionCode 20) is available at https://github.com/Quranhub1/quranhub1.github.io/releases/download/v1.3.17/app-release.apk (28,144,202 bytes; SHA-256 `adb19ff0680237cca6c673aac4ecd3335d3356bba8ca82a90d69e845c71600a4`). Pages deployment for the progress update also succeeded. Physical-device installation and the 01:00 notification/audio test remain pending.
+
+
+## 2027-01-02 — Move one-time Adhan test to 01:10 AM
+
+- Changed the temporary one-shot Adhan diagnostic from 01:00 to 01:10 local device time.
+- Replaced the previous boolean-only scheduling guard with a stored target-time marker. On upgrade, the new 01:10 target reuses the same PendingIntent identity and replaces the previously scheduled 01:00 test alarm instead of silently retaining it.
+- Left calculated five-daily-prayer alarms, 15-minute follow-up reminders, selected ringtone behavior, and normal prayer scheduling unchanged.
+- Bumped Android version to 1.3.18 (versionCode 21) for native scheduler delivery. Physical alarm/audio verification remains pending; installation of the compatible signed APK is required before the updated schedule can run on the device.
