@@ -580,3 +580,11 @@
 - Manual repair removes the old encrypted file and IndexedDB copy, downloads the selected Surah/reciter again through the existing native MP3 validation, compression fallback, AES-GCM encryption and post-storage verification path, then clears the issue marker only after the native storage check succeeds.
 - Web-only assets and the shared header/CSS are delivered through the checksummed in-app updater; no APK reinstall is required. Device-side UI, offline and real corrupted-file repair tests remain pending.
 - Extended the per-file **Check file** action to test AES-GCM storage, retrieve the protected local payload, and probe WebView `canplay` without invoking playback; decoder failures are now explicitly flagged for redownload. Fixed repair-state restoration for failed manual downloads.
+
+## 2027-01-02 — Selectable prayer-time Adhan and five bundled vocal recordings
+
+- Added a **Prayer Ringtone** entry to the main app menu and a dedicated selector with the default Arabic Adhan plus five additional vocal/devotional recordings. Each option has a native preview button and a persistent **Use** selection.
+- Added native bridge methods to read and persist the selected ringtone and preview/stop the bundled recording. Preview playback is released on completion, when stopped, and when the Activity is destroyed.
+- Updated prayer notifications to use a distinct Android notification channel for each selected ringtone. This is required because Android 8+ locks a notification channel's sound after creation; switching the selection therefore routes future prayer alerts through the matching sound channel. The 15-minute follow-up reminder channel and the automatic five-prayer schedule remain unchanged.
+- Added a build task to fetch five openly licensed/public-domain vocal/devotional recordings from Wikimedia Commons, verify known source checksums and source-size bounds, then trim/transcode them to compact 24-second mono Ogg/Vorbis resources. Added source attribution and license notes in `android/PRAYER_RINGTONE_ASSETS.md`. The existing CC0 Adhan remains the default.
+- Bumped Android to versionCode 18 / versionName 1.3.15. CI installs FFmpeg for the ringtone asset build. Signed APK build, checksum pinning for the two Commons sources whose exact SHA-1 was not shown in the file metadata, and physical-device notification/preview tests are pending.
