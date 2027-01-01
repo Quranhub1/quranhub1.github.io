@@ -269,7 +269,7 @@
             } catch (error) {
                 if (token !== audioLoadToken) return;
                 console.error('[QuranHubAudio] Could not read protected offline audio', { key, error: error && error.message ? error.message : String(error) });
-                showAudioError('Could not read the saved audio: ' + error.message);
+                await discardDamagedSavedAudio(key, name, autoStart, localUrl);
             }
         }
 
