@@ -1,6 +1,15 @@
         // Android WebView bridge adapter. MainActivity exposes downloadAudio(url, key)
         // and reports completion through onNativeAudioSaved/onNativeAudioFailed.
         const pendingAndroidAudioDownloads = new Map();
+        function formatQuranHubAudioError(error) {
+            if (error && typeof error.message === 'string' && error.message) return error.message;
+            if (typeof error === 'string' && error) return error;
+            try {
+                const encoded = JSON.stringify(error);
+                if (encoded && encoded !== '{}') return encoded;
+            } catch (_) {}
+            return String(error || 'Unknown audio error');
+        }
         window.onNativeAudioSaved = function(key, localUrl) {
             console.info('[QuranHubAudio] Native download saved', { key, hasLocalUrl: !!localUrl });
             // Always resolve the saved file against the WebView app origin. Android normally
@@ -13,12 +22,13 @@
             pending.resolve(localUrl);
         };
         window.onNativeAudioFailed = function(key, message) {
-            console.error('[QuranHubAudio] Native download failed', { key, message: message || 'unknown error' });
+            const detail = formatQuranHubAudioError(message);
+            console.error('[QuranHubAudio] Native download failed', { key, message: detail });
             const pending = pendingAndroidAudioDownloads.get(key);
             if (!pending) return;
             clearTimeout(pending.timeout);
             pendingAndroidAudioDownloads.delete(key);
-            pending.reject(new Error(message || 'Android audio download failed'));
+            pending.reject(new Error(detail || 'Android audio download failed'));
         };
         window.onNativeAudioProgress = function(key, loaded, total) {
             const pending = pendingAndroidAudioDownloads.get(key);
@@ -494,7 +504,8 @@
                         if (token !== audioLoadToken) return;
                         if (window.QuranHubIntelligence) window.QuranHubIntelligence.record('audio_download_failed', { count: recoveryAttempt + 1, reciterId: Number(reciterId) || 0, surahNumber: Number(number) || 0 });
                         const maxRetries = window.QuranHubNative ? 2 : 1;
-                        console.error('[QuranHubAudio] Download attempt failed', { key, attempt: recoveryAttempt + 1, maxRetries, error: downloadError && downloadError.message ? downloadError.message : String(downloadError) });
+                        const downloadErrorMessage = formatQuranHubAudioError(downloadError);
+                        console.error('[QuranHubAudio] Download attempt failed', { key, attempt: recoveryAttempt + 1, maxRetries, error: downloadErrorMessage });
                         if (recoveryAttempt < maxRetries) {
                             const delay = recoveryAttempt === 0 ? 1200 : 3000;
                             console.warn('[QuranHubAudio] Scheduling automatic retry', { key, nextAttempt: recoveryAttempt + 2, delayMs: delay });
@@ -506,7 +517,7 @@
                             return;
                         }
                         if (window.QuranHubNative) nativeAudioRepairAttempts.delete(key);
-                        finishAudioDownloadProgress('Download failed: ' + downloadError.message, false);
+                        finishAudioDownloadProgress('Download failed: ' + downloadErrorMessage, false);
                         console.warn('Selected reciter download failed:', downloadError);
                         if (window.QuranHubNative && streamUrl) {
                             document.getElementById('audioPlayerSubtitle').textContent =

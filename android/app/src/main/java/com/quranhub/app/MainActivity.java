@@ -596,63 +596,74 @@ public class MainActivity extends Activity {
         } catch (Exception error) { return "bytes=" + file.length() + " signature-read-error=" + error.getClass().getSimpleName(); }
     }
 
+    // Validate MP3 with Android's platform extractor rather than assuming that
+    // every byte after the ID3 tag is a contiguous sequence of bare MPEG frames.
+    // Valid MP3 files may contain ID3v2 footer/tag variants, encoder metadata,
+    // padding, and other legal metadata that a hand-written frame walker rejects.
+    // MediaExtractor understands those container details and lets us verify that
+    // the complete stream exposes a readable audio/mpeg track through EOF.
+    private String validateMp3(File file) {
+        if (file == null || !file.isFile()) return "file is missing";
+        if (file.length() < 1024) return "file is smaller than 1024 bytes";
+
+        MediaExtractor extractor = new MediaExtractor();
+        try {
+            extractor.setDataSource(file.getAbsolutePath());
+            int trackCount = extractor.getTrackCount();
+            int audioTrack = -1;
+            String detectedMime = null;
+            for (int i = 0; i < trackCount; i++) {
+                MediaFormat format = extractor.getTrackFormat(i);
+                if (!format.containsKey(MediaFormat.KEY_MIME)) continue;
+                String mime = format.getString(MediaFormat.KEY_MIME);
+                if (mime != null && mime.toLowerCase(java.util.Locale.US).startsWith("audio/mpeg")) {
+                    audioTrack = i;
+                    detectedMime = mime;
+                    break;
+                }
+            }
+            if (audioTrack < 0) return "no audio/mpeg track exposed by Android extractor (tracks=" + trackCount + ")";
+
+            extractor.selectTrack(audioTrack);
+            java.nio.ByteBuffer sampleBuffer = java.nio.ByteBuffer.allocate(256 * 1024);
+            long previousSampleTimeUs = -1;
+            long totalSampleBytes = 0;
+            int sampleCount = 0;
+            while (true) {
+                long sampleTimeUs = extractor.getSampleTime();
+                if (sampleTimeUs < 0) break;
+
+                sampleBuffer.clear();
+                int sampleBytes = extractor.readSampleData(sampleBuffer, 0);
+                if (sampleBytes <= 0) {
+                    return "audio/mpeg track contains an unreadable or empty sample at index " + sampleCount;
+                }
+                if (previousSampleTimeUs >= 0 && sampleTimeUs < previousSampleTimeUs) {
+                    return "audio/mpeg sample timestamps move backwards at index " + sampleCount;
+                }
+                previousSampleTimeUs = sampleTimeUs;
+                totalSampleBytes += sampleBytes;
+                sampleCount++;
+                if (sampleCount > 1000000) return "audio/mpeg sample count exceeded the safety limit";
+                if (!extractor.advance()) break;
+            }
+
+            if (sampleCount < 3) return "audio/mpeg track contains only " + sampleCount + " readable samples";
+            if (totalSampleBytes < 1024) return "audio/mpeg track contains too little readable media data";
+            android.util.Log.d("QuranHubAudio", "MP3 validation passed: mime=" + detectedMime +
+                " samples=" + sampleCount + " sampleBytes=" + totalSampleBytes);
+            return null;
+        } catch (Exception error) {
+            String detail = error.getMessage();
+            return "Android MediaExtractor rejected MP3: " + error.getClass().getSimpleName() +
+                (detail == null || detail.trim().isEmpty() ? "" : " (" + detail + ")");
+        } finally {
+            try { extractor.release(); } catch (Exception ignored) { }
+        }
+    }
+
     private boolean isValidMp3(File file) {
-        if (file == null || !file.isFile() || file.length() < 1024) return false;
-        final int[][] bitrates = {
-            {0,32,40,48,56,64,80,96,112,128,160,192,224,256,320,0},
-            {0,32,48,56,64,80,96,112,128,160,192,224,256,320,384,0},
-            {0,32,64,96,128,160,192,224,256,288,320,352,384,416,448,0},
-            {0,8,16,24,32,40,48,56,64,80,96,112,128,144,160,0},
-            {0,8,16,24,32,40,48,56,64,80,96,112,128,144,160,0},
-            {0,32,40,48,56,64,80,96,112,128,160,192,224,256,320,0}
-        };
-        try (java.io.RandomAccessFile input = new java.io.RandomAccessFile(file, "r")) {
-            long size = input.length();
-            long audioEnd = size;
-            if (size >= 128) {
-                input.seek(size - 128);
-                if (input.read() == 'T' && input.read() == 'A' && input.read() == 'G') audioEnd = size - 128;
-            }
-            long offset = 0;
-            if (size >= 10) {
-                byte[] id3 = new byte[10];
-                input.readFully(id3);
-                if (id3[0] == 'I' && id3[1] == 'D' && id3[2] == '3') {
-                    long tagSize = ((id3[6] & 0x7fL) << 21) | ((id3[7] & 0x7fL) << 14) |
-                        ((id3[8] & 0x7fL) << 7) | (id3[9] & 0x7fL);
-                    offset = 10 + tagSize + ((id3[5] & 0x10) != 0 ? 10 : 0);
-                }
-            }
-            int frames = 0;
-            int firstVersion = -1, firstLayer = -1, firstSampleRate = -1;
-            while (offset + 4 <= audioEnd) {
-                input.seek(offset);
-                int b1 = input.read(), b2 = input.read(), b3 = input.read(), b4 = input.read();
-                if (b1 < 0 || b2 < 0 || b3 < 0 || b4 < 0) break;
-                if (b1 != 0xff || (b2 & 0xe0) != 0xe0) return false;
-                int version = (b2 >> 3) & 3;
-                int layer = (b2 >> 1) & 3;
-                int bitrateIndex = (b3 >> 4) & 15;
-                int sampleIndex = (b3 >> 2) & 3;
-                int padding = (b3 >> 1) & 1;
-                if (version == 1 || layer == 0 || bitrateIndex == 0 || bitrateIndex == 15 || sampleIndex == 3) return false;
-                int table = version == 3 ? (layer == 3 ? 2 : layer == 2 ? 1 : 0) : (layer == 3 ? 5 : 3);
-                int bitrate = bitrates[table][bitrateIndex] * 1000;
-                int[] rates = {44100, 48000, 32000};
-                int sampleRate = rates[sampleIndex] / (version == 3 ? 1 : version == 2 ? 2 : 4);
-                int frameLength = (layer == 3 ? ((12 * bitrate / sampleRate) + padding) * 4 :
-                    ((version == 3 || layer == 2 ? 144 : 72) * bitrate / sampleRate) + padding);
-                if (frameLength < 24 || offset + frameLength > audioEnd) return false;
-                if (frames == 0) {
-                    firstVersion = version; firstLayer = layer; firstSampleRate = sampleRate;
-                } else if (version != firstVersion || layer != firstLayer || sampleRate != firstSampleRate) {
-                    return false;
-                }
-                frames++;
-                offset += frameLength;
-            }
-            return frames >= 3 && offset == audioEnd;
-        } catch (Exception ignored) { return false; }
+        return validateMp3(file) == null;
     }
 
     // Migrate old shared-folder and legacy downloads only after encrypted storage verifies.
@@ -1143,10 +1154,15 @@ public class MainActivity extends Activity {
                         }
                         output.getFD().sync();
                     }
-                    boolean mp3Valid = isValidMp3(downloaded);
-                    android.util.Log.i("QuranHubAudio", "Download body received: key=" + key + " bytesRead=" + loaded + " expectedBytes=" + total + " mp3Valid=" + mp3Valid + " " + describeAudioPayload(downloaded));
+                    String mp3ValidationError = validateMp3(downloaded);
+                    boolean mp3Valid = mp3ValidationError == null;
+                    android.util.Log.i("QuranHubAudio", "Download body received: key=" + key + " bytesRead=" + loaded +
+                        " expectedBytes=" + total + " mp3Valid=" + mp3Valid +
+                        (mp3Valid ? "" : " validationError=" + mp3ValidationError) + " " + describeAudioPayload(downloaded));
                     if (loaded < 1024 || (total > 0 && loaded != total) || !mp3Valid)
-                        throw new IllegalStateException("Downloaded MP3 failed completeness or integrity validation; bytes=" + loaded + "; expected=" + total + "; signature=" + describeAudioPayload(downloaded));
+                        throw new IllegalStateException("Downloaded MP3 failed completeness or media validation; bytes=" + loaded +
+                            "; expected=" + total + "; validation=" + (mp3ValidationError == null ? "none" : mp3ValidationError) +
+                            "; signature=" + describeAudioPayload(downloaded));
 
                     File storageSource = downloaded;
                     String format = "mp3";

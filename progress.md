@@ -542,3 +542,13 @@
 - CI run #464 caught a stale `MainActivity.openDecryptedAudio()` wrapper still referencing the removed `OfflineAudioStore.openDecrypted()` stream helper. Removed the unused wrapper; the file-based authenticated `decryptToFile()` path is the sole decryption API.
 
 - Verification update: Android workflow #465 (run `53188291367`) completed successfully on commit `2831937ba4ccd1abd3e394dc8e1f295f22117ea1`. Generated-page checks, inline JavaScript validation, signed release APK assembly, signature verification, artifact upload, and GitHub Release publication all passed. Release `v1.3.13` is available. This verifies compilation/signing, not physical-device audio behavior.
+
+
+## 2027-01-01 — MP3 validation false-negative repair (Android 1.3.14)
+
+- Replaced the hand-written MP3 frame walker, which required the entire post-ID3 byte range to be contiguous MPEG frames and rejected valid metadata/tag layouts, with Android MediaExtractor-based validation.
+- Validation now requires an actual `audio/mpeg` track, at least three readable samples, non-decreasing sample timestamps, and at least 1 KiB of extracted media data. The extractor reads through the stream so truncated or non-audio responses are not accepted merely because they begin with an ID3 header.
+- Native download diagnostics now record the exact MP3 validation failure reason, and JavaScript bridge/retry logging converts structured errors into readable messages instead of `[object Object]`.
+- Kept the existing compression, AES-GCM encryption, post-encryption authenticated-decryption verification, atomic file replacement, and offline playback pipeline unchanged. Existing saved audio is not deleted by this correction.
+- Bumped Android to version 1.3.14 / versionCode 17 and updated the signed release workflow to publish `v1.3.14`.
+- Pending verification: Android CI compilation, signed APK verification and release publication, then install over the existing app via ADB and test Surah download, compression/storage, offline playback, and seeking on the phone. No physical-device result is claimed.
