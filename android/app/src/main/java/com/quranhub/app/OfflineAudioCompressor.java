@@ -172,7 +172,8 @@ final class OfflineAudioCompressor {
                 String mime = format.getString(MediaFormat.KEY_MIME);
                 if (mime != null && mime.startsWith("audio/")) {
                     extractor.selectTrack(i);
-                    return extractor.readSampleData(ByteBuffer.allocate(4096), 0) > 0;
+                    int capacity = format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE) ? Math.max(65536, format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)) : 262144;
+                    return extractor.readSampleData(ByteBuffer.allocateDirect(Math.min(capacity, 1048576)), 0) > 0;
                 }
             }
         } catch (Exception ignored) {
