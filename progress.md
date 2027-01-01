@@ -433,3 +433,11 @@
 - Do not publish or instruct installation of a newly signed APK until its signing certificate is confirmed to match the currently installed app, or the user's original signing keystore is securely configured for release builds. Never commit a keystore or passwords to the repository.
 - Required next step: obtain the original app signing keystore (or verify the installed APK's certificate against the candidate artifact), configure GitHub Actions signing secrets securely, increment Android versionCode, build and verify a signed release APK, and then provide the artifact for installation.
 - No APK has been installed on a physical device in this session. Prayer alarm sound, notification delivery, and 15-minute follow-up remain pending device verification.
+
+## 2027-01-01 — Signed Android release pipeline configured
+
+- Updated the Android app version to `versionCode 10` / `versionName 1.3.7` for the native prayer-reminder release.
+- Added a release signing configuration that reads the keystore path and credentials exclusively from the GitHub Actions environment. No keystore bytes or passwords are stored in the repository.
+- Updated the Android workflow to decode the repository's `ANDROID_KEYSTORE_BASE64` secret into the runner's temporary directory, pass the other signing secrets to Gradle, build `assembleRelease`, verify the APK signature with `apksigner`, and upload `QuranHub-Android-Signed-Release`.
+- Pull-request builds remain debug-only and do not receive signing secrets.
+- Workflow and Gradle changes are committed. A successful signed-release CI run and certificate comparison with the installed app are still required before installation; do not install the older debug artifact as the release update.
