@@ -426,7 +426,10 @@ public class MainActivity extends Activity {
         connection.setConnectTimeout(20000);
         connection.setReadTimeout(90000);
         connection.setInstanceFollowRedirects(false);
+        connection.setUseCaches(false);
         connection.setRequestProperty("User-Agent", "QuranHub-Android-Updater");
+        connection.setRequestProperty("Cache-Control", "no-cache, no-store, max-age=0");
+        connection.setRequestProperty("Pragma", "no-cache");
         try {
             int status = connection.getResponseCode();
             if (status < 200 || status >= 300) throw new IllegalStateException("Update server returned HTTP " + status);
@@ -463,7 +466,8 @@ public class MainActivity extends Activity {
     }
 
     private JSONObject fetchUpdateManifest() throws Exception {
-        return new JSONObject(new String(downloadHttpsBytes("https://raw.githubusercontent.com/Quranhub1/quranhub1.github.io/main/app-update.json"), java.nio.charset.StandardCharsets.UTF_8));
+        String manifestUrl = "https://raw.githubusercontent.com/Quranhub1/quranhub1.github.io/main/app-update.json?ts=" + System.currentTimeMillis();
+        return new JSONObject(new String(downloadHttpsBytes(manifestUrl), java.nio.charset.StandardCharsets.UTF_8));
     }
 
     private void notifyUpdateCheck(boolean available, String version, String notes) {
@@ -1333,8 +1337,14 @@ public class MainActivity extends Activity {
                         String relative = item.getString("path");
                         String expected = item.getString("sha256");
                         if (!expected.matches("[a-fA-F0-9]{64}")) throw new IllegalArgumentException("Invalid update checksum");
-                        byte[] content = downloadHttpsBytes("https://raw.githubusercontent.com/Quranhub1/quranhub1.github.io/main/" + relative);
-                        if (!sha256(content).equalsIgnoreCase(expected)) throw new IllegalStateException("Update verification failed for " + relative);
+                        String assetUrl = "https://raw.githubusercontent.com/Quranhub1/quranhub1.github.io/main/" + relative + "?v=" + version;
+                        byte[] content = downloadHttpsBytes(assetUrl);
+                        String actual = sha256(content);
+                        if (!actual.equalsIgnoreCase(expected)) {
+                            throw new IllegalStateException("Update verification failed for " + relative
+                                + " (version " + version + ", expected " + expected + ", received " + actual
+                                + ", bytes " + content.length + "). Retry after refreshing the update manifest.");
+                        }
                         try (FileOutputStream output = new FileOutputStream(safeUpdateFile(staging, relative))) {
                             output.write(content); output.getFD().sync();
                         }
