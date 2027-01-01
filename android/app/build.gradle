@@ -70,7 +70,7 @@ def prayerRingtoneAssets = [
     [
         name: 'prayer_nasheed_1',
         url: 'https://upload.wikimedia.org/wikipedia/commons/9/90/Jawad_Syed_-_Alhamdulilah_%28Vocal_Only_Nasheed%29.flac',
-        expectedSha1: null,
+        expectedSha1: 'ea03dcc439ab0ca6de1804c447ebe4bef3ad0b73',
         minimumBytes: 1000000,
         maximumBytes: 25000000
     ],
@@ -114,11 +114,40 @@ tasks.register('downloadVerifiedPrayerRingtones') {
         rawDir.mkdirs()
         prayerRingtoneAssets.each { asset ->
             File source = new File(sourceDir, asset.name + '.source')
-            def connection = new URL(asset.url).openConnection()
-            connection.connectTimeout = 30000
-            connection.readTimeout = 180000
-            connection.setRequestProperty('User-Agent', 'QuranHub-Android-Build/1.0')
-            byte[] bytes = connection.getInputStream().withCloseable { it.bytes }
+            byte[] bytes = null
+            Exception lastDownloadError = null
+            for (int attempt = 1; attempt <= 5 && bytes == null; attempt++) {
+                java.net.HttpURLConnection connection = null
+                long retryDelay = Math.min(30000L, 5000L * attempt)
+                try {
+                    connection = (java.net.HttpURLConnection) new URL(asset.url).openConnection()
+                    connection.connectTimeout = 30000
+                    connection.readTimeout = 180000
+                    connection.instanceFollowRedirects = true
+                    connection.setRequestProperty('User-Agent', 'QuranHub/1.0 (https://github.com/Quranhub1/quranhub1.github.io)')
+                    connection.setRequestProperty('Accept', 'audio/*,application/octet-stream;q=0.9,*/*;q=0.5')
+                    int status = connection.responseCode
+                    if (status == 200) {
+                        bytes = connection.getInputStream().withCloseable { it.bytes }
+                    } else if (status == 429 || status >= 500) {
+                        lastDownloadError = new IOException('HTTP ' + status + ' downloading ' + asset.name)
+                        String retryAfter = connection.getHeaderField('Retry-After')
+                        if (retryAfter != null && retryAfter.isInteger()) retryDelay = Math.min(30000L, Math.max(1000L, retryAfter.toLong() * 1000L))
+                        logger.warn('Temporary Wikimedia response ' + status + ' for ' + asset.name + '; retry ' + attempt + '/5 after ' + retryDelay + 'ms')
+                    } else {
+                        throw new GradleException('Wikimedia returned HTTP ' + status + ' for ' + asset.name)
+                    }
+                } catch (Exception error) {
+                    lastDownloadError = error
+                    if (attempt == 5) break
+                    logger.warn('Could not fetch ' + asset.name + ' on attempt ' + attempt + '/5: ' + error.message)
+                } finally {
+                    if (connection != null) connection.disconnect()
+                }
+                if (bytes == null && attempt < 5) Thread.sleep(retryDelay)
+            }
+            if (bytes == null) throw new GradleException('Could not download ' + asset.name + ' after retries: ' + lastDownloadError)
+            Thread.sleep(1500L)
             if (bytes.length < asset.minimumBytes || bytes.length > asset.maximumBytes) {
                 throw new GradleException(asset.name + ' source size outside expected bounds: ' + bytes.length)
             }
