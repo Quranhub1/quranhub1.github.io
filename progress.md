@@ -465,3 +465,13 @@
 - Java compilation, Adhan asset download/checksum, offline-content preparation, and resource processing all passed. No APK was produced.
 - Next: re-copy the exact `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` values from the private signing credentials file into the matching GitHub Actions repository secrets (do not paste them into chat), save, and rerun Android workflow #416. Verify the keystore password and base64 secret are not altered; do not add quotation marks or extra spaces.
 - Installation remains blocked until a signed APK is produced and its certificate is compared with the certificate of the currently installed app. The generated signing identity is new and is not yet proven compatible with that installation.
+
+
+## 2027-01-01 — Signed Android release APK successfully built
+
+- After correcting the repository Actions signing secrets, reran Android release workflow #416 (run `53173068122`, latest attempt). Keystore preparation, `:app:packageRelease`, APK signature verification, and artifact upload all completed successfully.
+- Gradle reported `BUILD SUCCESSFUL`; `apksigner verify` confirmed the APK signature using Android Signature Scheme v2.
+- Uploaded artifact: `QuranHub-Android-Signed-Release`, artifact ID `18417460302`, 27,257,220 bytes. Download URL: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53173068122/artifacts/18417460302
+- This is Android version `1.3.7` / versionCode `10`, containing the native automatic prayer-reminder implementation. The artifact is signed with the newly generated release identity (expected SHA-256 certificate fingerprint `80:DF:D9:C5:AC:EB:CB:95:EB:7F:AA:05:DC:55:0F:A6:50:1A:3F:AC:5F:1E:98:0B:CF:8C:D7:DC:C2:87:E2:B3`).
+- IMPORTANT RELEASE GATE: do not install over the current QuranHub app until the installed APK's signing-certificate fingerprint is read from the phone and compared with the expected fingerprint above. A mismatch means Android will reject an in-place update; preserve the current installation and recover its original signing key if needed.
+- Physical-device verification of Adhan audio, location permission, notification delivery, background scheduling, reboot/time-change recovery, and the 15-minute follow-up remains outstanding.
