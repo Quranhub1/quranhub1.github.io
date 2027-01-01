@@ -562,3 +562,5 @@
 - The one-repair guard now remains active until the replacement actually reaches the WebView's `playing` or `canplay` state. If the replacement also fails, it is removed and the app stops rather than looping downloads.
 - Existing native bridge deletion, MP3/M4A validation, encryption, and verified atomic replacement mechanisms are reused; no native Android source or APK update is required. This is a JavaScript-only in-app web update.
 - Source commit: `4b85045062db0193510e23cd9221b868aa2bce30`. Web updater and Android workflow results are pending; physical-device verification of a previously corrupted recording remains pending.
+
+- Verification update: web updater workflow #97? (run `53199948840`) completed successfully and generated update manifest `1.3.69` with the updated `js/audio.js` SHA-256. GitHub Pages deployment run `53199990650` was still pending at the time of this note. Android workflow `53199948779` was also running because the workflow watches JavaScript paths; no APK installation is required for this JavaScript-only repair.
