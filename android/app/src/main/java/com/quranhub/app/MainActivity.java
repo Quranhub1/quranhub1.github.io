@@ -1172,6 +1172,12 @@ public class MainActivity extends Activity {
                         throw new IllegalStateException("Could not finalize encrypted offline audio");
                     }
                     encryptedTemp = null;
+                    File decryptedCacheDir = new File(getCacheDir(), "offline-audio");
+                    String cacheStem = "audio_" + key.replace(':', '_');
+                    File staleMp3Cache = new File(decryptedCacheDir, cacheStem + ".mp3");
+                    File staleM4aCache = new File(decryptedCacheDir, cacheStem + ".m4a");
+                    if (staleMp3Cache.exists()) staleMp3Cache.delete();
+                    if (staleM4aCache.exists()) staleM4aCache.delete();
                     recordAudioFile(key, encryptedName, destination.length(), format);
                     if (backup != null) backup.delete();
                     android.util.Log.i("QuranHubAudio", "Download stored successfully: key=" + key + " encryptedBytes=" + destination.length() + " playbackFile=" + audioPlaybackFileNameForKey(key));
