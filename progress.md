@@ -532,3 +532,5 @@
 - Confirmed the source preserves the previous encrypted file until the replacement payload has been decrypted and validated. No legacy audio is removed before a verified encrypted copy and index entry exist.
 - Android version bumped to 1.3.13 / versionCode 16. CI build/signature verification and physical-device tests are pending.
 - Remaining verification boundary: static source review cannot establish codec compatibility across all Android OEMs, measured compression savings, complete playback/seeking, or successful on-device AES-GCM key access. Those require the signed build on the target phone.
+
+- Critical encryption correction from the deeper Keystore review: the AES key is configured with `setRandomizedEncryptionRequired(true)`, which requires Android Keystore to generate the GCM IV. The old encryptor supplied its own IV to `Cipher.init`, a combination Android Keystore can reject. Encryption now initializes GCM without a caller-supplied IV, reads the generated 12-byte IV from `Cipher.getIV()`, and stores that IV in the QHA header for decryption.
