@@ -42,4 +42,10 @@ The following distinct recordings have discoverable source pages and reuse terms
 
 The Doha collection contains five distinct Fajr/Dhuhr/Asr/Maghrib/Isha recordings. Its directory has 43 files, but most are alternate formats, spectrograms, metadata, or thumbnails; these must not be miscounted as 43 distinct ringtones. See https://archive.org/download/adhan.recordings.from.doha.qatar.
 
+
+| Adhan announcement | Aishatu98 | 0:42 | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Adhan.ogg |
+| Iqamah (second call) | Aishatu98 | 1:33 | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Iqamah.ogg |
+| Islamic call to worship | Mahfoudou | 3:30 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Islamic_call_to_worship.oga |
+| Ala fi Sabil Allah (traditional sung poem) | Sheikh Sayed El-Safti | 3:25 | Public domain (historical recording) | https://commons.wikimedia.org/wiki/File:Ala_fi_Sabil_Allah.ogg |
+
 Some Commons candidates are video containers or large WAV files; a build-time audio-only extraction and checksum verification step will be required. The 20-additional-recording requirement remains open until 20 distinct, usable, properly attributed assets are selected and integrated.
