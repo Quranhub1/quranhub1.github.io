@@ -494,3 +494,7 @@
 - Added protected-file validation to the audio health test and format-aware indexing so AAC/M4A and MP3 fallbacks can both be played.
 - Bumped Android version to 1.3.10 / versionCode 13 and updated the release workflow tag/asset name. Added JavaScript M4A container validation and playback MIME handling so compressed audio is accepted by the existing player.
 - Validation still required: CI compilation, codec behavior on physical Android hardware, storage reduction measurements, playback/range seeking, legacy migration, and update-signature compatibility. If device codec conversion is unsupported, the app safely retains and encrypts the original MP3 rather than deleting it.
+
+- CI verification completed successfully in Android workflow run #436 (`53182392363`): signed release APK compiled, signature verification passed, and the direct GitHub Release asset was published.
+- Published release: `v1.3.10`, asset `QuranHub-Android-1.3.10.apk`, 27,409,791 bytes; SHA-256 `ecbc9cb115988e63f7baa4efda09da8974976e356f07286d67a708f2653d05f1`.
+- Still pending: physical-device testing of AAC encoder output, actual storage savings, playback and seeking, migration of existing library files, and confirmation that the installed app accepts the signing identity. No physical-device test is claimed.
