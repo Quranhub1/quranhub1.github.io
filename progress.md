@@ -498,3 +498,13 @@
 - CI verification completed successfully in Android workflow run #436 (`53182392363`): signed release APK compiled, signature verification passed, and the direct GitHub Release asset was published.
 - Published release: `v1.3.10`, asset `QuranHub-Android-1.3.10.apk`, 27,409,791 bytes; SHA-256 `ecbc9cb115988e63f7baa4efda09da8974976e356f07286d67a708f2653d05f1`.
 - Still pending: physical-device testing of AAC encoder output, actual storage savings, playback and seeking, migration of existing library files, and confirmation that the installed app accepts the signing identity. No physical-device test is claimed.
+
+
+## 2027-01-01 — Audio download and playback diagnostics (Android 1.3.11)
+
+- Added native Logcat diagnostics for reciter/Surah downloads: requested host/path (excluding query parameters), final redirect host, HTTP status, content type, content length/encoding, bytes received, MP3 validation result, first-byte signature, chosen compressed format, encrypted storage result, and native exception stack trace.
+- Added protected offline cache hit/miss and selected-format diagnostics, plus JavaScript playback request, source host/path, retry scheduling, local HTTP response, local payload format/size/integrity, and native download callback logs.
+- Routed tagged QuranHub audio WebView console diagnostics into Android Logcat under `QuranHubAudioJS`, so JavaScript playback errors can be captured with the app PID filter. Other WebView console messages remain suppressed.
+- Kept automatic retry behavior unchanged; diagnostics will identify whether retries follow HTTP failure, invalid MP3 body, offline cache miss, or local protected-file playback failure.
+- Bumped Android to version 1.3.11 / versionCode 14 and updated the signed release workflow to publish `v1.3.11`.
+- Validation pending: CI compilation/signature verification and a fresh device capture. No device playback fix is claimed until new logs identify the failure.
