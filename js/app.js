@@ -150,7 +150,7 @@ function toggleTheme() {
         { id: 'adhan_08', name: "Makkah — Muhammad Khaleel Raml", detail: "Makkah · Masjid al-Haram", kind: 'Adhan' },
         { id: 'adhan_09', name: "Makkah — Nayf Fedah", detail: "Makkah · Masjid al-Haram", kind: 'Adhan' },
         { id: 'adhan_10', name: "Makkah — Faruq Abdul Rahman Hadrawe", detail: "Makkah · Masjid al-Haram", kind: 'Adhan' },
-        { id: 'adhan_11', name: "Madinah — Assem Bukhrare", detail: "Madinah · Prophet's Mosque", kind: 'Adhan' },
+        { id: 'adhan_11', name: "Makkah — Assem Bukhrare", detail: "Makkah · Al-Haram Al-Maki", kind: 'Adhan' },
         { id: 'adhan_12', name: "Al-Aqsa — NurDin Hamza Al Maghriby", detail: "Jerusalem · Al-Aqsa Mosque", kind: 'Adhan' },
         { id: 'adhan_13', name: "Al-Aqsa — Najee Qazaz", detail: "Jerusalem · Al-Aqsa Mosque", kind: 'Adhan' },
         { id: 'adhan_14', name: "Al-Aqsa — Mosque Adhan", detail: "Jerusalem · Al-Aqsa Mosque", kind: 'Adhan' },
