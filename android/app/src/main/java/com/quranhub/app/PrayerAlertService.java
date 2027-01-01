@@ -59,15 +59,15 @@ public class PrayerAlertService extends Service {
             (currentFollowUp ? "It has been 15 minutes since " + currentPrayer + " time." : "It is time for " + currentPrayer + ".");
         Intent open = new Intent(this, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
-        PendingIntent tap = PendingIntent.getActivity(this, 74002, open, flags);
+        int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) pendingFlags |= PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent tap = PendingIntent.getActivity(this, 74002, open, pendingFlags);
 
         Intent snooze = new Intent(this, PrayerAlertService.class).setAction(ACTION_SNOOZE);
         snooze.putExtra("prayer", currentPrayer).putExtra("followUp", currentFollowUp);
-        PendingIntent snoozeAction = PendingIntent.getService(this, 74003, snooze, flags);
+        PendingIntent snoozeAction = PendingIntent.getService(this, 74003, snooze, pendingFlags);
         Intent dismiss = new Intent(this, PrayerAlertService.class).setAction(ACTION_DISMISS);
-        PendingIntent dismissAction = PendingIntent.getService(this, 74004, dismiss, flags);
+        PendingIntent dismissAction = PendingIntent.getService(this, 74004, dismiss, pendingFlags);
         android.app.Notification notification = new NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher)
             .setContentTitle(title).setContentText(body)
