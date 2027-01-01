@@ -650,3 +650,11 @@
 - After the 60-second playback window, the service releases foreground status but leaves the actionable notification posted; this avoids keeping a media foreground service alive after audio has stopped. Snooze and Dismiss remain available from the notification.
 
 - First Android 1.3.19 CI attempt exposed two Java compile errors: a removed `ensureNotificationChannels(Context)` API still called by MainActivity, and a local PendingIntent `flags` variable shadowing the onStartCommand parameter. Restored the compatibility method (the new service uses a silent channel and direct 60-second MediaPlayer playback) and renamed the local variable to `pendingFlags`. Rebuild triggered; APK remains unpublished until compile and signing succeed.
+
+
+## 2027-01-02 — First-launch welcome screen and developer attribution
+
+- Added a branded first-launch QuranHub welcome overlay with the app icon, “Read. Reflect. Recite.” tagline, and explicit credit: **Developed by Joes Technologies**.
+- Added a Continue action and persisted a one-time seen flag (`quranhub_welcome_seen_v1`) so the screen appears once for each app storage profile rather than interrupting every launch. Existing QuranHub data keys are untouched.
+- Added responsive styling, keyboard-visible focus treatment, and reduced-motion support. The welcome screen is part of the shared HTML/CSS/JavaScript assets, so it can ship through the existing checksum-verified web updater without requiring a native APK rebuild.
+- Committed changes to `components/overlays.html`, `js/app.js`, and `css/styles.css`. CI/page deployment and generated web update manifest verification are pending; verify the deployed update before asking the user to install it. Physical-device first-launch appearance remains to be confirmed.
