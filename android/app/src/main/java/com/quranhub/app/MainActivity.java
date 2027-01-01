@@ -496,6 +496,43 @@ public class MainActivity extends Activity {
         return "audio_" + key.replace(':', '_') + ("m4a".equals(audioFormatForKey(key)) ? ".m4a" : ".mp3");
     }
 
+    private String detectAudioFormat(File clearAudio) throws Exception {
+        if (OfflineAudioCompressor.isPlayableM4a(clearAudio)) return "m4a";
+        if (isValidMp3(clearAudio)) return "mp3";
+        throw new IllegalStateException("Decrypted audio is neither a valid M4A nor a valid MP3");
+    }
+
+    private String prepareDecryptedAudioForPlayback(String key, File encrypted) throws Exception {
+        File cacheDir = new File(getCacheDir(), "offline-audio");
+        if (!cacheDir.isDirectory() && !cacheDir.mkdirs()) throw new IllegalStateException("Cannot create private audio cache");
+        File clear = File.createTempFile("quranhub_resolve_", ".audio", getCacheDir());
+        File staged = null;
+        try {
+            OfflineAudioStore.decryptToFile(encrypted, clear);
+            String format = detectAudioFormat(clear);
+            String playbackName = "audio_" + key.replace(':', '_') + ("m4a".equals(format) ? ".m4a" : ".mp3");
+            File cached = new File(cacheDir, playbackName);
+            staged = File.createTempFile("quranhub_cache_", ".part", cacheDir);
+            try (FileInputStream input = new FileInputStream(clear); FileOutputStream output = new FileOutputStream(staged)) {
+                byte[] buffer = new byte[65536]; int count;
+                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                output.getFD().sync();
+            }
+            if (cached.exists() && !cached.delete()) throw new IllegalStateException("Cannot replace stale decrypted audio cache");
+            if (!staged.renameTo(cached)) throw new IllegalStateException("Cannot finalize decrypted audio cache");
+            staged = null;
+            cached.setLastModified(encrypted.lastModified());
+            File other = new File(cacheDir, "audio_" + key.replace(':', '_') + ("m4a".equals(format) ? ".mp3" : ".m4a"));
+            if (other.exists()) other.delete();
+            recordAudioFile(key, encrypted.getName(), encrypted.length(), format);
+            android.util.Log.i("QuranHubAudio", "Authenticated offline audio: key=" + key + " format=" + format + " clearBytes=" + clear.length());
+            return playbackName;
+        } finally {
+            clear.delete();
+            if (staged != null) staged.delete();
+        }
+    }
+
     private File decryptedAudioCache(File encrypted, String playbackName) throws Exception {
         File cacheDir = new File(getCacheDir(), "offline-audio");
         if (!cacheDir.isDirectory() && !cacheDir.mkdirs()) throw new IllegalStateException("Cannot create private audio cache");
@@ -624,12 +661,10 @@ public class MainActivity extends Activity {
         if (encryptedFiles != null) for (File encrypted : encryptedFiles) {
             String key = encrypted.getName().substring(6, encrypted.getName().length() - 4).replace('_', ':');
             try {
-                String format = audioFormatForKey(key);
                 File check = File.createTempFile("quranhub_verify_", ".audio", getCacheDir());
                 try {
                     OfflineAudioStore.decryptToFile(encrypted, check);
-                    if ("m4a".equals(format) ? !OfflineAudioCompressor.isPlayableM4a(check) : !isValidMp3(check))
-                        throw new IllegalStateException("Private encrypted audio failed validation");
+                    String format = detectAudioFormat(check);
                     recordAudioFile(key, encrypted.getName(), encrypted.length(), format);
                 } finally { check.delete(); }
             } catch (Exception error) {
@@ -659,12 +694,11 @@ public class MainActivity extends Activity {
                         if (!isValidQha(temporary) || !temporary.renameTo(destination)) throw new IllegalStateException("Could not migrate encrypted audio");
                         temporary.delete();
                     }
-                    String format = "mp3";
                     File check = File.createTempFile("quranhub_verify_", ".audio", getCacheDir());
+                    String format;
                     try {
                         OfflineAudioStore.decryptToFile(destination, check);
-                        if (OfflineAudioCompressor.isPlayableM4a(check)) format = "m4a";
-                        else if (!isValidMp3(check)) throw new IllegalStateException("Legacy encrypted audio failed validation");
+                        format = detectAudioFormat(check);
                     } finally { check.delete(); }
                     recordAudioFile(key, destination.getName(), destination.length(), format);
                     if (!old.equals(destination) && old.exists() && !old.delete())
@@ -803,12 +837,11 @@ public class MainActivity extends Activity {
                 String name = file.getName();
                 if (!name.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.qha") || !isValidQha(file)) continue;
                 String key = name.substring(6, name.length() - 4).replace('_', ':');
-                String format = "mp3";
+                String format;
                 File clear = File.createTempFile("quranhub_index_", ".audio", getCacheDir());
                 try {
                     OfflineAudioStore.decryptToFile(file, clear);
-                    if (OfflineAudioCompressor.isPlayableM4a(clear)) format = "m4a";
-                    else if (!isValidMp3(clear)) continue;
+                    format = detectAudioFormat(clear);
                 } finally { clear.delete(); }
                 JSONObject entry = new JSONObject();
                 entry.put("file", name);
@@ -834,11 +867,9 @@ public class MainActivity extends Activity {
                 throw new IllegalArgumentException("Invalid Surah/reciter key");
             File encrypted = new File(audioDirectory, indexedAudioFileName(key));
             if (!isValidQha(encrypted)) throw new IllegalStateException("Encrypted offline audio is missing or invalid");
-            String format = audioFormatForKey(key);
-            clear = File.createTempFile("quranhub_audio_test_", format.equals("m4a") ? ".m4a" : ".mp3", getCacheDir());
+            clear = File.createTempFile("quranhub_audio_test_", ".audio", getCacheDir());
             OfflineAudioStore.decryptToFile(encrypted, clear);
-            boolean valid = format.equals("m4a") ? OfflineAudioCompressor.isPlayableM4a(clear) : isValidMp3(clear);
-            if (!valid) throw new IllegalStateException("Decrypted audio failed its format validation");
+            String format = detectAudioFormat(clear);
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             long readBytes = 0;
             try (InputStream input = new FileInputStream(clear)) {
@@ -967,8 +998,13 @@ public class MainActivity extends Activity {
                 android.util.Log.i("QuranHubAudio", "Offline cache miss or invalid encrypted file: key=" + key + " indexedFile=" + saved.getName());
                 return null;
             }
-            android.util.Log.i("QuranHubAudio", "Offline cache hit: key=" + key + " encryptedBytes=" + saved.length() + " format=" + audioFormatForKey(key));
-            return HOME.substring(0, HOME.lastIndexOf('/')) + "/offline-audio/" + audioPlaybackFileNameForKey(key);
+            try {
+                String playbackName = prepareDecryptedAudioForPlayback(key, saved);
+                return HOME.substring(0, HOME.lastIndexOf('/')) + "/offline-audio/" + playbackName;
+            } catch (Exception error) {
+                android.util.Log.e("QuranHubAudio", "Offline audio authentication/retrieval failed; allowing network recovery: key=" + key, error);
+                return null;
+            }
         }
 
         @JavascriptInterface
@@ -1058,9 +1094,13 @@ public class MainActivity extends Activity {
                     String encryptedName = audioFileNameForKey(key);
                     File destination = new File(audioDirectory, encryptedName);
                     if (isValidQha(destination)) {
-                        recordAudioFile(key, encryptedName, destination.length(), audioFormatForKey(key));
-                        notifyAudioSaved(key, audioPlaybackFileNameForKey(key));
-                        return;
+                        try {
+                            String playbackName = prepareDecryptedAudioForPlayback(key, destination);
+                            notifyAudioSaved(key, playbackName);
+                            return;
+                        } catch (Exception invalidExisting) {
+                            android.util.Log.e("QuranHubAudio", "Existing encrypted file failed authentication or format detection; downloading a replacement: key=" + key, invalidExisting);
+                        }
                     }
                     connection = (HttpURLConnection) url.openConnection();
                     connection.setConnectTimeout(20000);
