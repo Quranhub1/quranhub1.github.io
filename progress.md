@@ -648,3 +648,5 @@
 - Verification pending: Android CI compilation/signature/release, then physical-device testing of both action buttons, ten-minute snooze, one-minute continuous ringing, and confirmation that no temporary 01:00/01:10 test alarm remains. The 60-second duration is implemented in code but not yet verified on the phone.
 
 - After the 60-second playback window, the service releases foreground status but leaves the actionable notification posted; this avoids keeping a media foreground service alive after audio has stopped. Snooze and Dismiss remain available from the notification.
+
+- First Android 1.3.19 CI attempt exposed two Java compile errors: a removed `ensureNotificationChannels(Context)` API still called by MainActivity, and a local PendingIntent `flags` variable shadowing the onStartCommand parameter. Restored the compatibility method (the new service uses a silent channel and direct 60-second MediaPlayer playback) and renamed the local variable to `pendingFlags`. Rebuild triggered; APK remains unpublished until compile and signing succeed.
