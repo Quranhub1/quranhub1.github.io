@@ -11,7 +11,6 @@ import java.io.InputStream;
 import java.security.KeyStore;
 
 import javax.crypto.Cipher;
-import javax.crypto.CipherInputStream;
 import javax.crypto.CipherOutputStream;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -77,50 +76,57 @@ final class OfflineAudioStore {
         if (!isEncryptedFile(destination)) throw new IllegalStateException("Encrypted audio file failed its header check");
     }
 
-    static InputStream openDecrypted(File encryptedFile) throws Exception {
-        if (!isEncryptedFile(encryptedFile)) throw new IllegalStateException("Encrypted audio file is invalid");
-        FileInputStream raw = new FileInputStream(encryptedFile);
-        try {
+    static void decryptToFile(File encrypted, File destination) throws Exception {
+        if (!isEncryptedFile(encrypted)) throw new IllegalStateException("Encrypted audio file is invalid");
+        File parent = destination.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) throw new IllegalStateException("Cannot create private audio cache");
+        File temporary = File.createTempFile("qha_decrypt_", ".part", parent);
+        File backup = null;
+        boolean published = false;
+        try (FileInputStream raw = new FileInputStream(encrypted);
+             FileOutputStream output = new FileOutputStream(temporary)) {
             byte[] header = new byte[16];
-            int offset = 0;
-            while (offset < header.length) {
-                int count = raw.read(header, offset, header.length - offset);
+            int headerOffset = 0;
+            while (headerOffset < header.length) {
+                int count = raw.read(header, headerOffset, header.length - headerOffset);
                 if (count < 0) throw new IllegalStateException("Encrypted audio header is incomplete");
-                offset += count;
+                headerOffset += count;
             }
             byte[] iv = new byte[12];
             System.arraycopy(header, 4, iv, 0, iv.length);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), new GCMParameterSpec(128, iv));
-            return new CipherInputStream(raw, cipher);
-        } catch (Exception error) {
-            raw.close();
-            throw error;
-        }
-    }
-
-    static void decryptToFile(File encrypted, File destination) throws Exception {
-        File parent = destination.getParentFile();
-        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) throw new IllegalStateException("Cannot create private audio cache");
-        File temporary = File.createTempFile("qha_decrypt_", ".part", parent);
-        boolean success = false;
-        try (InputStream input = openDecrypted(encrypted);
-             FileOutputStream output = new FileOutputStream(temporary)) {
             byte[] buffer = new byte[65536];
             int count;
-            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-            output.getFD().sync();
-            if (!temporary.renameTo(destination)) {
-                try (FileInputStream copyIn = new FileInputStream(temporary);
-                     FileOutputStream copyOut = new FileOutputStream(destination)) {
-                    while ((count = copyIn.read(buffer)) != -1) copyOut.write(buffer, 0, count);
-                    copyOut.getFD().sync();
-                }
+            while ((count = raw.read(buffer)) != -1) {
+                byte[] clear = cipher.update(buffer, 0, count);
+                if (clear != null && clear.length > 0) output.write(clear);
             }
-            success = destination.isFile() && destination.length() > 0;
+            // GCM authenticates the ciphertext and tag only at doFinal().
+            // Never publish plaintext unless this succeeds.
+            byte[] finalClear = cipher.doFinal();
+            if (finalClear != null && finalClear.length > 0) output.write(finalClear);
+            output.getFD().sync();
+            if (temporary.length() == 0) throw new IllegalStateException("Decrypted audio is empty");
+        }
+
+        // Preserve an existing cache until the complete ciphertext has authenticated.
+        try {
+            if (destination.exists()) {
+                backup = File.createTempFile("qha_cache_backup_", ".bak", parent);
+                if (!backup.delete() || !destination.renameTo(backup))
+                    throw new IllegalStateException("Cannot preserve previous decrypted cache");
+            }
+            if (!temporary.renameTo(destination)) {
+                if (backup != null && backup.exists()) backup.renameTo(destination);
+                throw new IllegalStateException("Cannot publish authenticated decrypted audio");
+            }
+            published = destination.isFile() && destination.length() > 0;
+            if (!published) throw new IllegalStateException("Published decrypted audio is empty");
+            if (backup != null) backup.delete();
         } finally {
             if (temporary.exists()) temporary.delete();
-            if (!success && destination.exists()) destination.delete();
+            if (!published && backup != null && backup.exists() && !destination.exists()) backup.renameTo(destination);
         }
     }
 }
