@@ -19,6 +19,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Environment;
 import android.media.MediaExtractor;
+import android.media.MediaPlayer;
 import android.media.MediaFormat;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -73,6 +74,7 @@ public class MainActivity extends Activity {
     private LocationListener prayerLocationListener;
     // Prayer schedules are calculated automatically after the first page load; no in-app settings are exposed.
     private boolean prayerAutoInitStarted = false;
+    private MediaPlayer prayerPreviewPlayer;
     private final ExecutorService audioExecutor = Executors.newSingleThreadExecutor();
     private static final String MEDIA_CHANNEL_ID = "quranhub_media_playback";
     private static final int MEDIA_NOTIFICATION_ID = 7301;
@@ -940,6 +942,46 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void startPrayerRingtonePreview(String id) {
+        stopPrayerRingtonePreviewInternal();
+        int resource = PrayerAlarmReceiver.ringtoneResource(this, id);
+        if (resource == 0) {
+            android.util.Log.e("QuranHubPrayer", "Prayer ringtone preview resource missing: " + id);
+            return;
+        }
+        try {
+            MediaPlayer player = MediaPlayer.create(this, resource);
+            if (player == null) throw new IllegalStateException("MediaPlayer could not open ringtone resource");
+            player.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            prayerPreviewPlayer = player;
+            player.setOnCompletionListener(completed -> {
+                completed.release();
+                if (prayerPreviewPlayer == completed) prayerPreviewPlayer = null;
+            });
+            player.setOnErrorListener((failed, what, extra) -> {
+                failed.release();
+                if (prayerPreviewPlayer == failed) prayerPreviewPlayer = null;
+                android.util.Log.e("QuranHubPrayer", "Prayer ringtone preview failed: " + id + " what=" + what + " extra=" + extra);
+                return true;
+            });
+            player.start();
+        } catch (Exception error) {
+            stopPrayerRingtonePreviewInternal();
+            android.util.Log.e("QuranHubPrayer", "Could not preview prayer ringtone: " + id, error);
+        }
+    }
+
+    private void stopPrayerRingtonePreviewInternal() {
+        MediaPlayer player = prayerPreviewPlayer;
+        prayerPreviewPlayer = null;
+        if (player != null) {
+            try { if (player.isPlaying()) player.stop(); } catch (Exception ignored) {}
+            try { player.release(); } catch (Exception ignored) {}
+        }
+    }
+
     private void requestPrayerLocation() {
         // Create notification channels while the app is foregrounded so Android can surface its system permission prompt.
         PrayerAlarmReceiver.ensureNotificationChannels(this);
@@ -1220,6 +1262,26 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String getPrayerRingtoneSelection() {
+            return PrayerAlarmReceiver.getSelectedRingtoneId(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public boolean setPrayerRingtoneSelection(String id) {
+            return PrayerAlarmReceiver.setSelectedRingtoneId(MainActivity.this, id);
+        }
+
+        @JavascriptInterface
+        public void previewPrayerRingtone(String id) {
+            runOnUiThread(() -> startPrayerRingtonePreview(id));
+        }
+
+        @JavascriptInterface
+        public void stopPrayerRingtonePreview() {
+            runOnUiThread(() -> stopPrayerRingtonePreviewInternal());
+        }
+
+        @JavascriptInterface
         public String getAudioDiagnosticsJson() {
             return inspectAudioLibrary().toString();
         }
@@ -1485,6 +1547,7 @@ public class MainActivity extends Activity {
             prayerLocationListener = null;
         }
         webViewReady = false;
+        stopPrayerRingtonePreviewInternal();
         if (playbackCommandReceiver != null) {
             try { unregisterReceiver(playbackCommandReceiver); } catch (IllegalArgumentException ignored) {}
             playbackCommandReceiver = null;
