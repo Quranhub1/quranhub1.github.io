@@ -135,10 +135,10 @@ function toggleTheme() {
     const choices = [
         { id: 'adhan', name: 'Arabic Adhan', detail: 'Traditional call to prayer', kind: 'Default' },
         { id: 'nasheed_1', name: 'Alhamdulilah', detail: 'Vocal-only nasheed · SyedsLife', kind: 'Nasheed' },
-        { id: 'nasheed_2', name: 'Fedai', detail: 'Traditional Arabic nasheed · Ali Ismail', kind: 'Nasheed' },
+        { id: 'nasheed_2', name: 'Fedai', detail: 'Palestinian patriotic nasheed · Ali Ismail', kind: 'Nasheed' },
         { id: 'nasheed_3', name: 'Ramadan Masnavi', detail: 'Devotional recitation · Saeed Hatamzadeh-Varmazyar', kind: 'Nasheed' },
         { id: 'nasheed_4', name: 'Praise God Before Dawn', detail: 'Yemeni devotional heritage chant · Yyaabb', kind: 'Nasheed' },
-        { id: 'nasheed_5', name: 'Azaan Maahur', detail: 'Persian call-to-prayer melody · Saeed Hatamzadeh-Varmazyar', kind: 'Nasheed' }
+        { id: 'nasheed_5', name: 'Azaan Maahur', detail: 'Persian Adhan melody · Saeed Hatamzadeh-Varmazyar', kind: 'Adhan style' }
     ];
     let selected = 'adhan';
     let previewing = null;
