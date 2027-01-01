@@ -170,7 +170,7 @@ Assabile catalogue: https://www.assabile.com/adhan-call-prayer
 | prayer_adhan_08 / adhan_08 | Makkah — Muhammad Khaleel Raml | `Muhammad_Khaleel_Raml_-_Al_Haram_Al_Maki_(محمد_خليل_رمل_-_الحرم_المكي).mp3` | `b61b251a0cd7374b1d0bd8d8ae88d76f3a8aa0c4` | 383744 |
 | prayer_adhan_09 / adhan_09 | Makkah — Nayf Fedah | `Nayf_Fedah_-_Al_Haram_Al_Maki_(نايف_فداح_-_الحرم_المكي).mp3` | `db377f6e5882c010a4a7b33b0b9d1cb6d37a68ae` | 421256 |
 | prayer_adhan_10 / adhan_10 | Makkah — Faruq Abdul Rahman Hadrawe | `Faruq_Abdul_Rahman_Hadrawe_-_Al_Haram_Al_Maki_(فاروق_عبدالرحمن_حضراوي_-_الحرم_المكي).mp3` | `a128988f264d8a23c3a10404c8d8d6205395de00` | 559496 |
-| prayer_adhan_11 / adhan_11 | Madinah — Assem Bukhrare | `Assem_Bukhrare_-_Al_Haram_Al_Maki_(عاصم_بخراري_-_الحرم_المكي).mp3` | `6f9696c4ea3b2036a265a91aac859e47d7c0e938` | 563672 |
+| prayer_adhan_11 / adhan_11 | Makkah — Assem Bukhrare | `Assem_Bukhrare_-_Al_Haram_Al_Maki_(عاصم_بخراري_-_الحرم_المكي).mp3` | `6f9696c4ea3b2036a265a91aac859e47d7c0e938` | 563672 |
 | prayer_adhan_12 / adhan_12 | Al-Aqsa — NurDin Hamza Al Maghriby | `NurDin_Hamza_Al_Maghriby_-_Al_Aqsa_Jerusalem_(نور_الدين_حمزة_المغربي_-_المسجد_الأقصى_القدس).mp3` | `30f5ae9ea9e3516cab257ada2558d961087982ed` | 370280 |
 | prayer_adhan_13 / adhan_13 | Al-Aqsa — Najee Qazaz | `Najee_Qazaz_-_Al_Aqsa_Jerusalem_(ناجي_قزاز_-_المسجد_الأقصى_القدس).mp3` | `771d5f3321aaa796852613102a2bc859e621a22f` | 452864 |
 | prayer_adhan_14 / adhan_14 | Al-Aqsa — Mosque Adhan | `Adhan_Al_Aqsa_-_Jerusalem_(أذان_المسجد_الأقصى_-_القدس).mp3` | `ca609a47af0277d6511ee1027f44662394d5a4d8` | 307298 |
