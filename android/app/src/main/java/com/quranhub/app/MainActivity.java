@@ -1466,7 +1466,7 @@ public class MainActivity extends Activity {
                 if (!prayerAutoInitStarted) {
                     prayerAutoInitStarted = true;
                     PrayerReminderScheduler.scheduleSaved(MainActivity.this);
-                    PrayerReminderScheduler.scheduleOneTimeTestAdhan(MainActivity.this);
+                    PrayerReminderScheduler.cancelOneTimeTestAdhan(MainActivity.this);
                     view.postDelayed(() -> requestPrayerLocation(), 1200L);
                 }
                 if (pendingMediaAction != null) {
