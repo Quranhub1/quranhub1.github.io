@@ -18,6 +18,8 @@ import android.support.v4.media.session.PlaybackStateCompat;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Environment;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.location.Location;
@@ -493,46 +495,38 @@ public class MainActivity extends Activity {
     private static final byte[] QHA_MAGIC = new byte[]{'Q', 'H', 'A', '1'};
 
     private String audioFileNameForKey(String key) {
-        return "audio_" + key.replace(':', '_') + ".mp3";
+        return "audio_" + key.replace(':', '_') + ".qha";
+    }
+
+    private String audioPlaybackFileNameForKey(String key) {
+        return "audio_" + key.replace(':', '_') + ("m4a".equals(audioFormatForKey(key)) ? ".m4a" : ".mp3");
+    }
+
+    private String audioFormatForKey(String key) {
+        try {
+            if (audioIndexFile != null && audioIndexFile.isFile()) {
+                try (InputStream input = new FileInputStream(audioIndexFile);
+                     java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[4096]; int count;
+                    while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                    JSONObject entry = new JSONObject(new String(output.toByteArray(), java.nio.charset.StandardCharsets.UTF_8)).optJSONObject(key);
+                    if (entry != null) return entry.optString("format", "mp3");
+                }
+            }
+        } catch (Exception ignored) { }
+        return "mp3";
     }
 
     private SecretKey getExistingAudioKey() throws Exception {
-        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
-        keyStore.load(null);
-        java.security.Key existing = keyStore.getKey(AUDIO_KEY_ALIAS, null);
-        if (existing instanceof SecretKey) return (SecretKey) existing;
-        throw new IllegalStateException("The original QuranHub audio key is unavailable; encrypted downloads were left untouched");
+        return OfflineAudioStore.getOrCreateKey();
     }
 
     private boolean isValidQha(File file) {
-        if (file == null || !file.isFile() || file.length() < 1032) return false;
-        try (InputStream input = new java.io.FileInputStream(file)) {
-            byte[] header = new byte[16];
-            if (input.read(header) != header.length) return false;
-            for (int i = 0; i < QHA_MAGIC.length; i++) if (header[i] != QHA_MAGIC[i]) return false;
-            return true;
-        } catch (Exception ignored) { return false; }
+        return OfflineAudioStore.isEncryptedFile(file);
     }
 
     private InputStream openDecryptedAudio(File file) throws Exception {
-        if (!isValidQha(file)) throw new IllegalStateException("Offline audio file is missing or invalid");
-        FileInputStream input = new FileInputStream(file);
-        try {
-            byte[] header = new byte[16];
-            int offset = 0;
-            while (offset < header.length) {
-                int count = input.read(header, offset, header.length - offset);
-                if (count < 0) throw new IllegalStateException("Offline audio header is incomplete");
-                offset += count;
-            }
-            byte[] iv = java.util.Arrays.copyOfRange(header, 4, 16);
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.DECRYPT_MODE, getExistingAudioKey(), new GCMParameterSpec(128, iv));
-            return new CipherInputStream(input, cipher);
-        } catch (Exception error) {
-            input.close();
-            throw error;
-        }
+        return OfflineAudioStore.openDecrypted(file);
     }
 
     // Validate the MP3 frame stream, not merely one sync word near the file
@@ -597,84 +591,96 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) { return false; }
     }
 
-    // Convert previously encrypted QHA downloads to ordinary MP3 files, then
-    // migrate older app-private MP3 downloads into the public QuranHub folder.
-    // The source is deleted only after a valid MP3 destination and index entry exist.
+    // Migrate old shared-folder and legacy downloads only after encrypted storage verifies.
     private void migrateLegacyAudioFiles() {
         if (audioDirectory == null) return;
         if (!audioDirectory.isDirectory() && !audioDirectory.mkdirs()) {
-            android.util.Log.e("QuranHub", "Could not create offline audio directory");
+            android.util.Log.e("QuranHub", "Could not create private offline audio directory");
             return;
         }
-
-        File[] encryptedFiles = audioDirectory.listFiles((dir, name) ->
-            name.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.qha"));
-        if (encryptedFiles != null) {
-            for (File encrypted : encryptedFiles) {
-                String name = encrypted.getName();
-                String key = name.substring(6, name.length() - 4).replace('_', ':');
-                File mp3 = new File(audioDirectory, audioFileNameForKey(key));
-                File temporary = null;
+        File publicDirectory = new File(new File(Environment.getExternalStorageDirectory(), "QuranHub"), "offline-audio");
+        migrateAudioDirectory(publicDirectory);
+        migrateAudioDirectory(new File(getFilesDir(), "offline-audio"));
+        File[] encryptedFiles = audioDirectory.listFiles((dir, name) -> name.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.qha"));
+        if (encryptedFiles != null) for (File encrypted : encryptedFiles) {
+            String key = encrypted.getName().substring(6, encrypted.getName().length() - 4).replace('_', ':');
+            try {
+                String format = audioFormatForKey(key);
+                File check = File.createTempFile("quranhub_verify_", ".audio", getCacheDir());
                 try {
-                    if (!isValidMp3(mp3)) {
-                        if (!isValidQha(encrypted)) throw new IllegalStateException("Encrypted file header is invalid");
-                        temporary = File.createTempFile("quranhub_decrypt_", ".part", audioDirectory);
-                        try (InputStream input = openDecryptedAudio(encrypted);
-                             FileOutputStream output = new FileOutputStream(temporary)) {
-                            byte[] buffer = new byte[65536];
-                            int count;
+                    OfflineAudioStore.decryptToFile(encrypted, check);
+                    if ("m4a".equals(format) ? !OfflineAudioCompressor.isPlayableM4a(check) : !isValidMp3(check))
+                        throw new IllegalStateException("Private encrypted audio failed validation");
+                    recordAudioFile(key, encrypted.getName(), encrypted.length(), format);
+                } finally { check.delete(); }
+            } catch (Exception error) {
+                android.util.Log.e("QuranHub", "Private audio validation failed: " + encrypted.getName(), error);
+            }
+        }
+    }
+
+    private void migrateAudioDirectory(File legacyDirectory) {
+        if (legacyDirectory == null || !legacyDirectory.isDirectory() || legacyDirectory.equals(audioDirectory)) return;
+        File[] files = legacyDirectory.listFiles();
+        if (files == null) return;
+        for (File old : files) {
+            String name = old.getName();
+            if (!name.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.(mp3|qha)")) continue;
+            String key = name.substring(6, name.lastIndexOf('.')).replace('_', ':');
+            File destination = new File(audioDirectory, audioFileNameForKey(key));
+            try {
+                if (name.endsWith(".qha")) {
+                    if (!destination.exists()) {
+                        File temporary = File.createTempFile("quranhub_move_", ".part", audioDirectory);
+                        try (InputStream input = new FileInputStream(old); FileOutputStream output = new FileOutputStream(temporary)) {
+                            byte[] buffer = new byte[65536]; int count;
                             while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
                             output.getFD().sync();
                         }
-                        if (!isValidMp3(temporary)) throw new IllegalStateException("Decrypted file is not a valid MP3");
-                        if (mp3.exists() && !mp3.delete()) throw new IllegalStateException("Could not replace invalid MP3");
-                        if (!temporary.renameTo(mp3)) throw new IllegalStateException("Could not finalize decrypted MP3");
+                        if (!isValidQha(temporary) || !temporary.renameTo(destination)) throw new IllegalStateException("Could not migrate encrypted audio");
+                        temporary.delete();
                     }
-                    if (!isValidMp3(mp3)) throw new IllegalStateException("MP3 migration validation failed");
-                    recordAudioFile(key, mp3.getName(), mp3.length());
-                    if (!encrypted.delete()) android.util.Log.w("QuranHub", "Decrypted MP3 saved, but old QHA could not be deleted: " + name);
-                } catch (Exception error) {
-                    android.util.Log.e("QuranHub", "Could not decrypt saved audio " + name, error);
-                } finally {
-                    if (temporary != null && temporary.exists()) temporary.delete();
+                    String format = "mp3";
+                    File check = File.createTempFile("quranhub_verify_", ".audio", getCacheDir());
+                    try {
+                        OfflineAudioStore.decryptToFile(destination, check);
+                        if (OfflineAudioCompressor.isPlayableM4a(check)) format = "m4a";
+                        else if (!isValidMp3(check)) throw new IllegalStateException("Legacy encrypted audio failed validation");
+                    } finally { check.delete(); }
+                    recordAudioFile(key, destination.getName(), destination.length(), format);
+                } else {
+                    if (!isValidMp3(old)) continue;
+                    File compressed = File.createTempFile("quranhub_compress_", ".m4a", getCacheDir());
+                    String format = "mp3";
+                    try {
+                        File source = old;
+                        if (OfflineAudioCompressor.compressMp3ToM4a(old, compressed)) {
+                            source = compressed;
+                            format = "m4a";
+                        }
+                        if (!destination.exists()) {
+                            File encryptedTemp = File.createTempFile("quranhub_encrypt_", ".part", audioDirectory);
+                            try {
+                                OfflineAudioStore.encrypt(source, encryptedTemp);
+                                if (!isValidQha(encryptedTemp) || !encryptedTemp.renameTo(destination))
+                                    throw new IllegalStateException("Encrypted migration file could not be finalized");
+                            } finally { encryptedTemp.delete(); }
+                        }
+                        recordAudioFile(key, destination.getName(), destination.length(), format);
+                        if (!old.delete()) android.util.Log.w("QuranHub", "Encrypted audio migrated but legacy copy remains: " + old);
+                    } finally { compressed.delete(); }
                 }
-            }
-        }
-
-        File legacyDirectory = new File(getFilesDir(), "offline-audio");
-        File[] legacyFiles = legacyDirectory.listFiles();
-        if (legacyFiles == null) return;
-        for (File oldFile : legacyFiles) {
-            String name = oldFile.getName();
-            if (!name.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.mp3") || !isValidMp3(oldFile)) continue;
-            String key = name.substring(6, name.length() - 4).replace('_', ':');
-            File destination = new File(audioDirectory, audioFileNameForKey(key));
-            File temporary = null;
-            try {
-                if (!isValidMp3(destination)) {
-                    temporary = File.createTempFile("quranhub_migrate_", ".part", audioDirectory);
-                    try (InputStream input = new FileInputStream(oldFile);
-                         FileOutputStream output = new FileOutputStream(temporary)) {
-                        byte[] buffer = new byte[65536];
-                        int count;
-                        while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-                        output.getFD().sync();
-                    }
-                    if (!isValidMp3(temporary)) throw new IllegalStateException("Legacy MP3 copy failed validation");
-                    if (destination.exists() && !destination.delete()) throw new IllegalStateException("Could not replace invalid MP3");
-                    if (!temporary.renameTo(destination)) throw new IllegalStateException("Could not finalize legacy MP3");
-                }
-                recordAudioFile(key, destination.getName(), destination.length());
-                if (!oldFile.delete()) android.util.Log.w("QuranHub", "Migrated MP3 remains in legacy folder: " + name);
             } catch (Exception error) {
-                android.util.Log.e("QuranHub", "Could not migrate legacy audio " + name, error);
-            } finally {
-                if (temporary != null && temporary.exists()) temporary.delete();
+                android.util.Log.e("QuranHub", "Could not securely migrate " + old.getName(), error);
             }
         }
     }
 
     private synchronized void recordAudioFile(String key, String fileName, long bytes) throws Exception {
+        recordAudioFile(key, fileName, bytes, "mp3");
+    }
+
+    private synchronized void recordAudioFile(String key, String fileName, long bytes, String format) throws Exception {
         JSONObject index = new JSONObject();
         if (audioIndexFile != null && audioIndexFile.isFile()) {
             try (InputStream input = new java.io.FileInputStream(audioIndexFile);
@@ -688,6 +694,7 @@ public class MainActivity extends Activity {
         entry.put("file", fileName);
         entry.put("bytes", bytes);
         entry.put("savedAt", System.currentTimeMillis());
+        entry.put("format", "m4a".equals(format) ? "m4a" : "mp3");
         index.put(key, entry);
         writeAudioIndexAtomically(index);
     }
