@@ -1,4 +1,16 @@
-<div class="modal-overlay" id="modalOverlay">
+<section id="qh-welcome-screen" class="qh-welcome-screen" role="dialog" aria-modal="true" aria-labelledby="qh-welcome-title" hidden>
+        <div class="qh-welcome-card">
+            <img src="./icon.svg" alt="" class="qh-welcome-logo" width="76" height="76">
+            <span class="qh-welcome-kicker">WELCOME TO</span>
+            <h1 id="qh-welcome-title">QuranHub</h1>
+            <p class="qh-welcome-tagline">Read. Reflect. Recite.</p>
+            <div class="qh-welcome-divider"></div>
+            <p class="qh-welcome-credit">Developed by <strong>Joes Technologies</strong></p>
+            <button type="button" class="qh-welcome-continue" onclick="dismissQuranHubWelcome()">Continue</button>
+        </div>
+    </section>
+
+    <div class="modal-overlay" id="modalOverlay">
         <div class="modal-content">
             <div class="modal-header">
                 <h3 id="modalTitle">Title</h3>
