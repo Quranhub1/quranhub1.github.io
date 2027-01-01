@@ -422,3 +422,14 @@
 - Changed `.github/workflows/qbi-review.yml` so provider unavailability is recorded as a visible GitHub Actions warning rather than failing the main application CI. The report still records that AI analysis did not complete; this does not claim that AI review is working. Failures to save/push the report remain hard failures.
 - Workflow adjustment commit: `9c2a46dea45aace760f5ccfea607198325cfa57e`. A follow-up QBI workflow run is expected from this workflow change; verify its result separately.
 - No Android source changes were made in this CI triage. Device-level prayer alarm, notification, signing compatibility and background-delivery tests remain outstanding.
+
+
+## 2027-01-01 — Android update release-readiness audit
+
+- Rechecked the Android Gradle configuration and GitHub Actions workflow before preparing the prayer-reminder update for installation.
+- Confirmed the current Android workflow runs `gradle assembleDebug` and uploads only `app-debug.apk`. The app module has no release signing configuration and no release APK artifact.
+- Confirmed the current Android app version is `versionCode 9` / `versionName 1.3.6`; a production update should increment the version code before release.
+- The successful Android build #414 proves the native prayer-reminder sources compile and package, but it does not prove that the APK can update the user's installed app. GitHub-hosted debug signing is not a dependable persistent signing identity across separate builds.
+- Do not publish or instruct installation of a newly signed APK until its signing certificate is confirmed to match the currently installed app, or the user's original signing keystore is securely configured for release builds. Never commit a keystore or passwords to the repository.
+- Required next step: obtain the original app signing keystore (or verify the installed APK's certificate against the candidate artifact), configure GitHub Actions signing secrets securely, increment Android versionCode, build and verify a signed release APK, and then provide the artifact for installation.
+- No APK has been installed on a physical device in this session. Prayer alarm sound, notification delivery, and 15-minute follow-up remain pending device verification.
