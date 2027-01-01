@@ -66,8 +66,88 @@ tasks.register('downloadVerifiedAdhanAsset') {
         target.bytes = bytes
     }
 }
+def prayerRingtoneAssets = [
+    [
+        name: 'prayer_nasheed_1',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/9/90/Jawad_Syed_-_Alhamdulilah_%28Vocal_Only_Nasheed%29.flac',
+        expectedSha1: null,
+        minimumBytes: 1000000,
+        maximumBytes: 25000000
+    ],
+    [
+        name: 'prayer_nasheed_2',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/5/5d/Fedai.ogg',
+        expectedSha1: 'f3d0e633e6a46cea9d367e2735667c2831712c5b',
+        minimumBytes: 3000000,
+        maximumBytes: 5000000
+    ],
+    [
+        name: 'prayer_nasheed_3',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/d/d7/MasnaviRamazaan-BaazKhaani160.ogg',
+        expectedSha1: 'ab87b2ef7bc8af6327dd08b5c2ffaba85f2d0550',
+        minimumBytes: 2000000,
+        maximumBytes: 3000000
+    ],
+    [
+        name: 'prayer_nasheed_4',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/9/96/Praise_God_before_dawn.wav',
+        expectedSha1: null,
+        minimumBytes: 10000000,
+        maximumBytes: 20000000
+    ],
+    [
+        name: 'prayer_nasheed_5',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/a/ae/AzaanMaahur.ogg',
+        expectedSha1: '2f6cd3bc6110a77c4f21abad33f4c0986467aebc',
+        minimumBytes: 2000000,
+        maximumBytes: 3000000
+    ]
+]
+
+tasks.register('downloadVerifiedPrayerRingtones') {
+    outputs.files(prayerRingtoneAssets.collect { layout.projectDirectory.file('src/main/res/raw/' + it.name + '.ogg') })
+    outputs.upToDateWhen { false }
+    doLast {
+        def sourceDir = layout.buildDirectory.dir('verified-prayer-ringtones/source').get().asFile
+        def rawDir = layout.projectDirectory.dir('src/main/res/raw').asFile
+        sourceDir.mkdirs()
+        rawDir.mkdirs()
+        prayerRingtoneAssets.each { asset ->
+            File source = new File(sourceDir, asset.name + '.source')
+            def connection = new URL(asset.url).openConnection()
+            connection.connectTimeout = 30000
+            connection.readTimeout = 180000
+            connection.setRequestProperty('User-Agent', 'QuranHub-Android-Build/1.0')
+            byte[] bytes = connection.getInputStream().withCloseable { it.bytes }
+            if (bytes.length < asset.minimumBytes || bytes.length > asset.maximumBytes) {
+                throw new GradleException(asset.name + ' source size outside expected bounds: ' + bytes.length)
+            }
+            def sha1 = MessageDigest.getInstance('SHA-1').digest(bytes).collect { String.format('%02x', it) }.join()
+            if (asset.expectedSha1 != null && !sha1.equalsIgnoreCase(asset.expectedSha1)) {
+                throw new GradleException(asset.name + ' source SHA-1 mismatch: ' + sha1)
+            }
+            logger.lifecycle('Verified prayer ringtone source ' + asset.name + ' bytes=' + bytes.length + ' sha1=' + sha1)
+            source.bytes = bytes
+            File target = new File(rawDir, asset.name + '.ogg')
+            def command = [
+                'ffmpeg', '-hide_banner', '-loglevel', 'error', '-y',
+                '-i', source.absolutePath, '-t', '24', '-vn', '-ac', '1', '-ar', '44100',
+                '-c:a', 'libvorbis', '-q:a', '3', target.absolutePath
+            ]
+            def process = new ProcessBuilder(command).redirectErrorStream(true).start()
+            String output = process.inputStream.getText('UTF-8')
+            int exitCode = process.waitFor()
+            if (exitCode != 0 || !target.isFile() || target.length() < 10000) {
+                throw new GradleException('Could not create trimmed ringtone ' + asset.name + ': ' + output)
+            }
+            logger.lifecycle('Bundled ' + asset.name + ' as ' + target.length() + ' byte Ogg/Vorbis ringtone')
+        }
+    }
+}
+
 tasks.named('preBuild').configure {
     dependsOn tasks.named('downloadVerifiedAdhanAsset')
+    dependsOn tasks.named('downloadVerifiedPrayerRingtones')
 }
 
 def websiteRoot = rootProject.projectDir.parentFile
