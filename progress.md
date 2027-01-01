@@ -413,3 +413,12 @@
 - Android build #414 completed successfully for final prayer-reminder source commit `a874d3c21dae8c7f88044b1d547fd0621b25b1dd`: generated page checks, inline JavaScript validation, Android APK assembly, and artifact upload all passed. Artifact `QuranHub-Android-7-plus` (ID `18365730246`, 36,147,755 bytes; SHA-256 `c07720ff4244915805c3978ffc7b23a34b020238e85c55ee419fab7781314251`) is available from the workflow run for 30 days.
 - Build run: https://github.com/Quranhub1/quranhub1.github.io/actions/runs/53050692115
 - Release gate: this workflow produces a debug APK (`assembleDebug`); whether it can update the already-installed app without uninstalling depends on matching signing certificates and has not been verified. No physical-device test has yet confirmed Adhan playback, notification delivery, or the 15-minute follow-up.
+
+
+## 2027-01-01 — CI failure triage and non-blocking QBI provider outage
+
+- Inspected repository Actions runs. Android build #414 (run `53050692115`) completed successfully for prayer-reminder source commit `a874d3c21dae8c7f88044b1d547fd0621b25b1dd`; Pages deployment #570 (run `53050863786`) also completed successfully.
+- The red run was QBI Review #67 (run `53050692177`), not the Android build. Its report was committed successfully, but the optional Groq AI analysis returned unavailable status (same external provider access/HTTP 403 issue previously observed). The final workflow step deliberately converted that provider outage into a failed check.
+- Changed `.github/workflows/qbi-review.yml` so provider unavailability is recorded as a visible GitHub Actions warning rather than failing the main application CI. The report still records that AI analysis did not complete; this does not claim that AI review is working. Failures to save/push the report remain hard failures.
+- Workflow adjustment commit: `9c2a46dea45aace760f5ccfea607198325cfa57e`. A follow-up QBI workflow run is expected from this workflow change; verify its result separately.
+- No Android source changes were made in this CI triage. Device-level prayer alarm, notification, signing compatibility and background-delivery tests remain outstanding.
