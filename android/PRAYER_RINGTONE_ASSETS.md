@@ -83,3 +83,18 @@ These hashes and sizes identify the original source files, not the trimmed Ogg r
 | Arabic recitation of 5th Kalimah | Hawk786 | 1:04 | CC BY 3.0 | 3009d64f44b7a60a4203d39675009f6291aa1a99 | 1,003,234 bytes |
 
 The Kalimah recording is an Arabic devotional recitation, not an Adhan or nasheed; it is recorded as a possible devotional audio candidate but must not be labelled as either. The existing default adhan.ogg is already the Beautiful adhan by Adam-synagda, so that source is not an additional ringtone. Large WebM files should be rejected unless a smaller verified audio rendition is available; downloading hundreds of megabytes for a 24-second alert clip is unnecessary.
+
+
+## Internet Archive Doha collection: individually identified audio files
+
+The collection page exposes five distinct Ogg Vorbis recordings and marks the item Public Domain Mark 1.0. These are five separate prayer-time performances, not alternate encodings of one file. Source-page listing and displayed sizes:
+
+| Recording | Ogg source file | Displayed size | Source URL |
+|---|---|---:|---|
+| Fajr Adhan | Adhan_Doha_Qatar_01_Fajr_Adhan.ogg | 2.1 MB | https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_01_Fajr_Adhan.ogg |
+| Dhuhr Adhan | Adhan_Doha_Qatar_02_Dhuhr_Adhan.ogg | 1.7 MB | https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_02_Dhuhr_Adhan.ogg |
+| Asr Adhan | Adhan_Doha_Qatar_03_Asr_Adhan.ogg | 1.7 MB | https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_03_Asr_Adhan.ogg |
+| Maghrib Adhan | Adhan_Doha_Qatar_04_Maghrib_Adhan.ogg | 1.8 MB | https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_04_Maghrib_Adhan.ogg |
+| Isha Adhan | Adhan_Doha_Qatar_05_Isha_Adhan.ogg | 1.7 MB | https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_05_Isha_Adhan.ogg |
+
+Collection page: https://archive.org/details/adhan.recordings.from.doha.qatar. The collection page identifies the uploader as Doha, Qatar, Arabic language, recordings made between 2013 and 2014, and displays Public Domain Mark 1.0. Individual source-byte hashes and actual download/decoder validation are still required before build integration. Do not treat the item-level mark as a substitute for retaining the collection attribution and source terms.
