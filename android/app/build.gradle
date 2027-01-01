@@ -91,7 +91,7 @@ def prayerRingtoneAssets = [
     [
         name: 'prayer_nasheed_4',
         url: 'https://upload.wikimedia.org/wikipedia/commons/9/96/Praise_God_before_dawn.wav',
-        expectedSha1: null,
+        expectedSha1: 'c0e14085809632ddcd9c273e1611917db69a8fb8',
         minimumBytes: 10000000,
         maximumBytes: 20000000
     ],
