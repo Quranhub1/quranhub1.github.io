@@ -130,6 +130,7 @@ final class OfflineAudioCompressor {
                     muxerStarted = true;
                 } else if (encodedIndex >= 0) {
                     ByteBuffer encoded = encoder.getOutputBuffer(encodedIndex);
+                    if ((encodedInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) encodedInfo.size = 0;
                     if (encodedInfo.size > 0 && encoded != null) {
                         if (!muxerStarted) throw new IllegalStateException("AAC muxer was not initialized");
                         encoded.position(encodedInfo.offset);
@@ -167,8 +168,12 @@ final class OfflineAudioCompressor {
         try {
             extractor.setDataSource(file.getAbsolutePath());
             for (int i = 0; i < extractor.getTrackCount(); i++) {
-                String mime = extractor.getTrackFormat(i).getString(MediaFormat.KEY_MIME);
-                if (mime != null && mime.startsWith("audio/")) return true;
+                MediaFormat format = extractor.getTrackFormat(i);
+                String mime = format.getString(MediaFormat.KEY_MIME);
+                if (mime != null && mime.startsWith("audio/")) {
+                    extractor.selectTrack(i);
+                    return extractor.readSampleData(ByteBuffer.allocate(4096), 0) > 0;
+                }
             }
         } catch (Exception ignored) {
         } finally {
