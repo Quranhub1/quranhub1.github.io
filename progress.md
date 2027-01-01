@@ -789,3 +789,10 @@
 - Kept the original Adhan and five existing nasheed/devotional options. Existing preferences remain unchanged; new options are offline and selected audio continues to loop for at least 60 seconds in PrayerAlertService.
 - Bumped Android version to 1.3.20 / versionCode 23 and release workflow tag to v1.3.20. The APK build will download, checksum-verify, transcode and compile the 20 audio files before signing.
 - Source and attribution details recorded in android/PRAYER_RINGTONE_ASSETS.md. Physical device verification of all previews, selection persistence, notification playback, Snooze and Dismiss remains pending.
+
+
+## 2027-01-02 — Adhan picker usability and source-label correction
+
+- Made the expanded 26-option ringtone list internally scrollable so all 20 new Adhan choices remain reachable on smaller phone screens without pushing the settings panel beyond the viewport.
+- Corrected the Assem Bukhrare label to match the actual selected source file's Al-Haram Al-Maki (Makkah) filename.
+- Release build and physical-device verification remain pending.
