@@ -653,6 +653,8 @@ public class MainActivity extends Activity {
                         else if (!isValidMp3(check)) throw new IllegalStateException("Legacy encrypted audio failed validation");
                     } finally { check.delete(); }
                     recordAudioFile(key, destination.getName(), destination.length(), format);
+                    if (!old.equals(destination) && old.exists() && !old.delete())
+                        android.util.Log.w("QuranHub", "Verified encrypted migration remains in legacy folder: " + old.getName());
                 } else {
                     if (!isValidMp3(old)) continue;
                     File compressed = File.createTempFile("quranhub_compress_", ".m4a", getCacheDir());
