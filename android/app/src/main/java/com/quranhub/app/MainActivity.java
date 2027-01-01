@@ -325,30 +325,28 @@ public class MainActivity extends Activity {
     // the requested interval with exact Content-Range/Length is required for it
     // to finish probing and then continue playback.
     private WebResourceResponse serveOfflineAudio(String fileName, java.util.Map<String, String> requestHeaders) {
-        if (fileName == null || !fileName.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.mp3")) {
-            return new WebResourceResponse("text/plain", "UTF-8",
-                new java.io.ByteArrayInputStream(new byte[0]));
+        if (fileName == null || !fileName.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.(mp3|m4a)")) {
+            return new WebResourceResponse("text/plain", "UTF-8", new java.io.ByteArrayInputStream(new byte[0]));
         }
         try {
-            File playable = new File(audioDirectory, fileName);
-            if (!isValidMp3(playable)) throw new IllegalStateException("Saved MP3 is missing or invalid: " + playable.getAbsolutePath());
+            String base = fileName.substring(0, fileName.lastIndexOf('.'));
+            File encrypted = new File(audioDirectory, base + ".qha");
+            if (!isValidQha(encrypted)) throw new IllegalStateException("Encrypted offline audio is missing or invalid");
+            File playable = decryptedAudioCache(encrypted, fileName);
+            boolean m4a = fileName.endsWith(".m4a");
+            if (m4a ? !OfflineAudioCompressor.isPlayableM4a(playable) : !isValidMp3(playable))
+                throw new IllegalStateException("Decrypted offline audio failed validation");
             final long size = playable.length();
             String rangeHeader = null;
-            if (requestHeaders != null) {
-                for (java.util.Map.Entry<String, String> entry : requestHeaders.entrySet()) {
-                    if ("Range".equalsIgnoreCase(entry.getKey())) { rangeHeader = entry.getValue(); break; }
-                }
+            if (requestHeaders != null) for (java.util.Map.Entry<String, String> entry : requestHeaders.entrySet()) {
+                if ("Range".equalsIgnoreCase(entry.getKey())) { rangeHeader = entry.getValue(); break; }
             }
-
-            long start = 0;
-            long end = size - 1;
+            long start = 0, end = size - 1;
             boolean partial = false;
             if (rangeHeader != null && rangeHeader.trim().matches("(?i)^bytes=\\d*-\\d*$")) {
-                java.util.regex.Matcher matcher = java.util.regex.Pattern
-                    .compile("(?i)^bytes=(\\d*)-(\\d*)$").matcher(rangeHeader.trim());
+                java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(?i)^bytes=(\\d*)-(\\d*)$").matcher(rangeHeader.trim());
                 if (matcher.matches()) {
-                    String first = matcher.group(1);
-                    String last = matcher.group(2);
+                    String first = matcher.group(1), last = matcher.group(2);
                     if (first.isEmpty()) {
                         long suffix = last.isEmpty() ? 0 : Long.parseLong(last);
                         if (suffix <= 0) return rangeNotSatisfiable(size);
@@ -361,26 +359,22 @@ public class MainActivity extends Activity {
                     partial = true;
                 }
             }
-
             long length = end - start + 1;
+            String mime = m4a ? "audio/mp4" : "audio/mpeg";
             java.util.Map<String, String> headers = new java.util.HashMap<>();
             headers.put("Accept-Ranges", "bytes");
             headers.put("Cache-Control", "no-store");
-            headers.put("Content-Type", "audio/mpeg");
+            headers.put("Content-Type", mime);
             headers.put("Content-Length", String.valueOf(length));
             if (partial) headers.put("Content-Range", "bytes " + start + "-" + end + "/" + size);
-
-            android.util.Log.i("QuranHubAudio", "Serving MP3 " + fileName +
-                " status=" + (partial ? 206 : 200) + " fileBytes=" + size +
-                " start=" + start + " end=" + end + " bodyBytes=" + length +
-                " requestRange=" + rangeHeader);
+            android.util.Log.i("QuranHubAudio", "Serving app-private " + (m4a ? "AAC" : "MP3") +
+                " from AES-GCM storage: " + fileName + " bytes=" + size + " range=" + rangeHeader);
             InputStream body = partial ? openLimitedFileStream(playable, start, length) : new FileInputStream(playable);
-            return new WebResourceResponse("audio/mpeg", null,
-                partial ? 206 : 200, partial ? "Partial Content" : "OK", headers, body);
+            return new WebResourceResponse(mime, null, partial ? 206 : 200,
+                partial ? "Partial Content" : "OK", headers, body);
         } catch (Exception error) {
-            android.util.Log.e("QuranHubAudio", "Saved MP3 playback failed: " + fileName, error);
-            return new WebResourceResponse("text/plain", "UTF-8",
-                new java.io.ByteArrayInputStream(new byte[0]));
+            android.util.Log.e("QuranHubAudio", "Protected audio playback failed: " + fileName, error);
+            return new WebResourceResponse("text/plain", "UTF-8", new java.io.ByteArrayInputStream(new byte[0]));
         }
     }
 
@@ -827,15 +821,14 @@ public class MainActivity extends Activity {
 
     private String indexedAudioFileName(String key) {
         if (audioIndexFile != null && audioIndexFile.isFile()) {
-            try (InputStream input = new java.io.FileInputStream(audioIndexFile);
+            try (InputStream input = new FileInputStream(audioIndexFile);
                  java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
                 byte[] buffer = new byte[4096]; int count;
                 while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-                JSONObject index = new JSONObject(new String(output.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
-                JSONObject entry = index.optJSONObject(key);
+                JSONObject entry = new JSONObject(new String(output.toByteArray(), java.nio.charset.StandardCharsets.UTF_8)).optJSONObject(key);
                 if (entry != null) {
                     String fileName = entry.optString("file", "");
-                    if (fileName.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.mp3")) return fileName;
+                    if (fileName.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.qha")) return fileName;
                 }
             } catch (Exception ignored) { }
         }
@@ -843,32 +836,7 @@ public class MainActivity extends Activity {
     }
 
     private WebViewAssetLoader.PathHandler createOfflineAudioPathHandler() {
-        return new WebViewAssetLoader.PathHandler() {
-            @Override
-            public WebResourceResponse handle(String path) {
-                try {
-                    if (path == null || !path.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.mp3")) {
-                        return new WebResourceResponse("text/plain", "UTF-8",
-                            new java.io.ByteArrayInputStream(new byte[0]));
-                    }
-                    File audioFile = new File(audioDirectory, path);
-                    if (!isValidMp3(audioFile)) {
-                        return new WebResourceResponse("text/plain", "UTF-8",
-                            new java.io.ByteArrayInputStream(new byte[0]));
-                    }
-                    java.util.Map<String, String> headers = new java.util.HashMap<>();
-                    headers.put("Content-Length", String.valueOf(audioFile.length()));
-                    headers.put("Accept-Ranges", "bytes");
-                    headers.put("Cache-Control", "no-store");
-                    return new WebResourceResponse("audio/mpeg", null, 200, "OK", headers,
-                        new java.io.FileInputStream(audioFile));
-                } catch (Exception error) {
-                    android.util.Log.e("QuranHub", "Offline MP3 could not be opened: " + path, error);
-                    return new WebResourceResponse("text/plain", "UTF-8",
-                        new java.io.ByteArrayInputStream(new byte[0]));
-                }
-            }
-        };
+        return path -> serveOfflineAudio(path, null);
     }
 
     private void notifyPrayerReminderStatus(boolean enabled, String message) {
@@ -1029,26 +997,22 @@ public class MainActivity extends Activity {
             }
             audioExecutor.execute(() -> {
                 HttpURLConnection connection = null;
-                File temporary = null;
-
+                File downloaded = null;
+                File compressed = null;
+                File encryptedTemp = null;
                 try {
                     URL url = new URL(audioUrl);
                     if (!"https".equalsIgnoreCase(url.getProtocol()) || !isAllowedAudioHost(url.getHost()))
                         throw new IllegalArgumentException("Audio host is not approved");
-                    if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                        runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE}, AUDIO_STORAGE_PERMISSION_REQUEST));
-                        throw new IllegalStateException("Allow storage access for QuranHub, then retry the download");
-                    }
                     if (audioDirectory == null || (!audioDirectory.isDirectory() && !audioDirectory.mkdirs()))
-                        throw new IllegalStateException("Cannot access Internal storage/QuranHub/offline-audio");
-                    String fileName = audioFileNameForKey(key);
-                    File destination = new File(audioDirectory, fileName);
-                    if (isValidMp3(destination)) {
-                        recordAudioFile(key, fileName, destination.length());
-                        notifyAudioSaved(key, fileName);
+                        throw new IllegalStateException("Cannot access QuranHub private offline storage");
+                    String encryptedName = audioFileNameForKey(key);
+                    File destination = new File(audioDirectory, encryptedName);
+                    if (isValidQha(destination)) {
+                        recordAudioFile(key, encryptedName, destination.length(), audioFormatForKey(key));
+                        notifyAudioSaved(key, audioPlaybackFileNameForKey(key));
                         return;
                     }
-                    if (destination.exists()) destination.delete();
                     connection = (HttpURLConnection) url.openConnection();
                     connection.setConnectTimeout(20000);
                     connection.setReadTimeout(60000);
@@ -1060,49 +1024,72 @@ public class MainActivity extends Activity {
                     int status = connection.getResponseCode();
                     if (status != HttpURLConnection.HTTP_OK)
                         throw new IllegalStateException("Audio server returned HTTP " + status + " (expected 200)");
-                    String finalAudioHost = connection.getURL().getHost();
-                    if (!isAllowedAudioHost(finalAudioHost))
-                        throw new IllegalStateException("Audio server redirected to unsupported host: " + finalAudioHost);
+                    if (!isAllowedAudioHost(connection.getURL().getHost()))
+                        throw new IllegalStateException("Audio server redirected to unsupported host");
                     String contentType = connection.getContentType();
-                    String contentEncoding = connection.getContentEncoding();
                     if (contentType != null && !(contentType.toLowerCase(java.util.Locale.US).startsWith("audio/") ||
                         contentType.toLowerCase(java.util.Locale.US).contains("octet-stream") ||
-                        contentType.toLowerCase(java.util.Locale.US).contains("application/mp3"))) {
+                        contentType.toLowerCase(java.util.Locale.US).contains("application/mp3")))
                         throw new IllegalStateException("Audio server returned non-audio content: " + contentType);
-                    }
-                    if (contentEncoding != null && !"identity".equalsIgnoreCase(contentEncoding)) {
-                        throw new IllegalStateException("Audio server returned unexpected encoding: " + contentEncoding);
-                    }
                     long total = connection.getContentLengthLong();
-                    temporary = File.createTempFile("quranhub_audio_", ".part", audioDirectory);
+                    downloaded = File.createTempFile("quranhub_download_", ".mp3", getCacheDir());
                     long loaded = 0;
-                    try (InputStream input = connection.getInputStream();
-                         FileOutputStream output = new FileOutputStream(temporary)) {
-                        byte[] buffer = new byte[65536];
-                        int count;
+                    try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(downloaded)) {
+                        byte[] buffer = new byte[65536]; int count;
                         while ((count = input.read(buffer)) != -1) {
                             output.write(buffer, 0, count);
                             loaded += count;
-                            if (loaded % (512 * 1024) < count) notifyAudioProgress(key, loaded, total > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) total);
+                            if (loaded % (512 * 1024) < count)
+                                notifyAudioProgress(key, loaded, total > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) total);
                         }
                         output.getFD().sync();
                     }
-                    if (loaded < 1024) throw new IllegalStateException("Audio response is empty or incomplete");
-                    if (total > 0 && loaded != total) throw new IllegalStateException("Audio download was incomplete: received " + loaded + " of " + total + " bytes");
-                    if (!isValidMp3(temporary)) throw new IllegalStateException("The server response is not a valid MP3 audio file");
-                    if (destination.exists() && !destination.delete()) throw new IllegalStateException("Could not replace the old audio file");
-                    if (!temporary.renameTo(destination)) throw new IllegalStateException("Could not save MP3 audio file");
-                    temporary = null;
-                    recordAudioFile(key, fileName, destination.length());
-                    notifyAudioSaved(key, fileName);
+                    if (loaded < 1024 || (total > 0 && loaded != total) || !isValidMp3(downloaded))
+                        throw new IllegalStateException("Downloaded MP3 failed completeness or integrity validation");
+
+                    File storageSource = downloaded;
+                    String format = "mp3";
+                    compressed = File.createTempFile("quranhub_aac_", ".m4a", getCacheDir());
+                    if (OfflineAudioCompressor.compressMp3ToM4a(downloaded, compressed)) {
+                        storageSource = compressed;
+                        format = "m4a";
+                    }
+                    encryptedTemp = File.createTempFile("quranhub_encrypt_", ".part", audioDirectory);
+                    OfflineAudioStore.encrypt(storageSource, encryptedTemp);
+                    if (!isValidQha(encryptedTemp)) throw new IllegalStateException("Encrypted audio validation failed");
+
+                    File verified = File.createTempFile("quranhub_verify_", format.equals("m4a") ? ".m4a" : ".mp3", getCacheDir());
+                    try {
+                        OfflineAudioStore.decryptToFile(encryptedTemp, verified);
+                        boolean valid = format.equals("m4a") ? OfflineAudioCompressor.isPlayableM4a(verified) : isValidMp3(verified);
+                        if (!valid) throw new IllegalStateException("Encrypted audio could not be verified after decryption");
+                    } finally { verified.delete(); }
+
+                    File backup = null;
+                    if (destination.exists()) {
+                        backup = new File(audioDirectory, encryptedName + ".old");
+                        if (backup.exists()) backup.delete();
+                        if (!destination.renameTo(backup)) throw new IllegalStateException("Could not preserve the previous offline audio file");
+                    }
+                    if (!encryptedTemp.renameTo(destination)) {
+                        if (backup != null && backup.exists()) backup.renameTo(destination);
+                        throw new IllegalStateException("Could not finalize encrypted offline audio");
+                    }
+                    encryptedTemp = null;
+                    recordAudioFile(key, encryptedName, destination.length(), format);
+                    if (backup != null) backup.delete();
+                    notifyAudioSaved(key, audioPlaybackFileNameForKey(key));
                 } catch (Exception error) {
-                    if (temporary != null) temporary.delete();
-                    notifyAudioFailure(key, error.getMessage() == null ? "Audio download failed" : error.getMessage());
+                    notifyAudioFailure(key, error.getMessage() == null ? "Protected audio download failed" : error.getMessage());
                 } finally {
+                    if (downloaded != null) downloaded.delete();
+                    if (compressed != null) compressed.delete();
+                    if (encryptedTemp != null) encryptedTemp.delete();
                     if (connection != null) connection.disconnect();
                 }
             });
         }
+
         @JavascriptInterface
         public String getAudioDiagnosticsJson() {
             return inspectAudioLibrary().toString();
