@@ -761,3 +761,11 @@
 - Added the exact five filenames, source URLs and displayed sizes to android/PRAYER_RINGTONE_ASSETS.md. This gives five genuinely distinct recordings rather than counting alternate formats or metadata files.
 - Source-byte downloads and SHA-1 pins are still outstanding. Direct file download through the current retrieval path was not available, so none of these assets has been marked verified or added to the APK.
 - The 20-new-ringtone target remains open; implementation is gated on successful download, checksum validation, codec review, and complete creator/licence attribution for each asset.
+
+
+## 2027-01-02 — Freesound Adhan collection research
+
+- Reviewed six further distinct prayer-call recordings: Marrakech (Redalemage, CC0), Jumeirah Mosque/Dubai (3bagbrew, CC0), Ternate (RTB45, CC BY 4.0), Minaret/Alanya (AugustSandberg, CC0), Galata/Istanbul (RTB45, CC BY 4.0), and Aaqib Azeez's Adhan (CC BY-SA 4.0).
+- Individual source pages confirm the recording descriptions, creators, durations and licences. The first four WAV sources range from 20 MB to 150.8 MB, so original-file checksum validation and audio-only compression are required before bundling.
+- Freesound original downloads currently require login; preview links are not being treated as original assets or checksum-verified source files.
+- Added source URLs and licence/size notes to android/PRAYER_RINGTONE_ASSETS.md. No ringtone resource or picker changes have been made; the 20-additional-recording requirement remains unfulfilled until original files are acquired, verified and integrated.
