@@ -947,10 +947,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String getAudioUrl(String key) {
             if (key == null || !key.matches("[0-9]{1,3}:[0-9]{1,3}") || audioDirectory == null) return null;
-            String fileName = indexedAudioFileName(key);
-            File saved = new File(audioDirectory, fileName);
-            if (!isValidMp3(saved)) return null;
-            return HOME.substring(0, HOME.lastIndexOf('/')) + "/offline-audio/" + fileName;
+            File saved = new File(audioDirectory, indexedAudioFileName(key));
+            if (!isValidQha(saved)) return null;
+            return HOME.substring(0, HOME.lastIndexOf('/')) + "/offline-audio/" + audioPlaybackFileNameForKey(key);
         }
 
         @JavascriptInterface
@@ -1210,18 +1209,10 @@ public class MainActivity extends Activity {
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
         );
         webUpdateDirectory = new File(getFilesDir(), "web-update");
-        File quranHubDirectory = new File(Environment.getExternalStorageDirectory(), "QuranHub");
-        if (!quranHubDirectory.exists()) quranHubDirectory.mkdirs();
-        audioDirectory = new File(quranHubDirectory, "offline-audio");
-        audioIndexFile = new File(quranHubDirectory, "audio-index.json");
+        audioDirectory = new File(getFilesDir(), "offline-audio");
+        audioIndexFile = new File(getFilesDir(), "audio-index.json");
         if (!audioDirectory.exists()) audioDirectory.mkdirs();
-        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE}, AUDIO_STORAGE_PERMISSION_REQUEST);
-        }
-
-        if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
-            migrateLegacyAudioFiles();
-        }
+        migrateLegacyAudioFiles();
 
         assetLoader = new WebViewAssetLoader.Builder()
             .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
