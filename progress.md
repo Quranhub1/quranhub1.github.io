@@ -827,6 +827,12 @@
 ## 2027-01-02 — Fix blank Joes Technologies welcome logo
 
 - Root cause: the welcome screen HTML still referenced the older WebP filename, while the supplied offline-bundled JPEG is `assets/joes-tech-logo.jpg.jpeg`. The exact JPEG was present in the Android APK, but the welcome screen never requested it.
-- Changed the welcome screen image source to the exact supplied JPEG and added a safe image-load failure handler so a failed request cannot leave a misleading white logo rectangle.
-- Published this as web update `1.3.84` containing only `index.html`; the JPEG is already bundled in the installed APK, so this fix is OTA-compatible and does not require an APK reinstall.
-- Pending: successful updater delivery and user confirmation that the logo renders on the phone.
+- The first attempted change was made to generated `index.html`, but the web-update workflow rebuilds that file from `index.template.html` and its included components; the generated-file edit was therefore overwritten. Do not treat update 1.3.84 as delivered.
+
+
+## 2027-01-02 — Correct the source component for the welcome logo fix
+
+- Traced the regeneration path: `scripts/build_pages.py` assembles `index.html` from `index.template.html` and `components/overlays.html`; the welcome image is authored in the latter.
+- Updated `components/overlays.html` to reference the bundled supplied JPEG `./assets/joes-tech-logo.jpg.jpeg` and hide the image element on load failure rather than displaying a blank white image tile.
+- The push-triggered web-update workflow will regenerate `index.html` and its SHA-256 manifest from the corrected source. The image is already present in the Android APK, so this remains an OTA web-asset fix.
+- Pending: successful workflow publication and user confirmation on the phone.
