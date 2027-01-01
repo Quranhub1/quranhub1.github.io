@@ -139,7 +139,27 @@ function toggleTheme() {
         { id: 'nasheed_2', name: 'Fedai', detail: 'Palestinian patriotic nasheed · Ali Ismail', kind: 'Nasheed' },
         { id: 'nasheed_3', name: 'Ramadan Masnavi', detail: 'Devotional recitation · Saeed Hatamzadeh-Varmazyar', kind: 'Nasheed' },
         { id: 'nasheed_4', name: 'Praise God Before Dawn', detail: 'Yemeni devotional heritage chant · Yyaabb', kind: 'Nasheed' },
-        { id: 'nasheed_5', name: 'Azaan Maahur', detail: 'Persian Adhan melody · Saeed Hatamzadeh-Varmazyar', kind: 'Adhan style' }
+        { id: 'nasheed_5', name: 'Azaan Maahur', detail: 'Persian Adhan melody · Saeed Hatamzadeh-Varmazyar', kind: 'Adhan style' },
+        { id: 'adhan_01', name: "Makkah — Muhammad Ramadan Saad", detail: "Makkah · Masjid al-Haram", kind: 'Adhan' },
+        { id: 'adhan_02', name: "Makkah — Ali Ibn Ahmad Mala 1", detail: "Makkah · Masjid al-Haram", kind: 'Adhan' },
+        { id: 'adhan_03', name: "Makkah — Ali Ibn Ahmad Mala 2", detail: "Makkah · Masjid al-Haram", kind: 'Adhan' },
+        { id: 'adhan_04', name: "Makkah — Ali Ibn Ahmad Mala 3", detail: "Makkah · Masjid al-Haram", kind: 'Adhan' },
+        { id: 'adhan_05', name: "Makkah — Ali Ibn Ahmad Mala 4", detail: "Makkah · Masjid al-Haram", kind: 'Adhan' },
+        { id: 'adhan_06', name: "Makkah — Ali Ibn Ahmad Mala 5", detail: "Makkah · Masjid al-Haram", kind: 'Adhan' },
+        { id: 'adhan_07', name: "Makkah — Ali Ibn Ahmad Mala 6", detail: "Makkah · Masjid al-Haram", kind: 'Adhan' },
+        { id: 'adhan_08', name: "Makkah — Muhammad Khaleel Raml", detail: "Makkah · Masjid al-Haram", kind: 'Adhan' },
+        { id: 'adhan_09', name: "Makkah — Nayf Fedah", detail: "Makkah · Masjid al-Haram", kind: 'Adhan' },
+        { id: 'adhan_10', name: "Makkah — Faruq Abdul Rahman Hadrawe", detail: "Makkah · Masjid al-Haram", kind: 'Adhan' },
+        { id: 'adhan_11', name: "Madinah — Assem Bukhrare", detail: "Madinah · Prophet's Mosque", kind: 'Adhan' },
+        { id: 'adhan_12', name: "Al-Aqsa — NurDin Hamza Al Maghriby", detail: "Jerusalem · Al-Aqsa Mosque", kind: 'Adhan' },
+        { id: 'adhan_13', name: "Al-Aqsa — Najee Qazaz", detail: "Jerusalem · Al-Aqsa Mosque", kind: 'Adhan' },
+        { id: 'adhan_14', name: "Al-Aqsa — Mosque Adhan", detail: "Jerusalem · Al-Aqsa Mosque", kind: 'Adhan' },
+        { id: 'adhan_15', name: "Madinah — Prophet's Mosque 1", detail: "Madinah · Prophet's Mosque", kind: 'Adhan' },
+        { id: 'adhan_16', name: "Madinah — Prophet's Mosque 2", detail: "Madinah · Prophet's Mosque", kind: 'Adhan' },
+        { id: 'adhan_17', name: "Fajr — Makkah Haram", detail: "Fajr · Masjid al-Haram, Makkah", kind: 'Adhan' },
+        { id: 'adhan_18', name: "Fajr — Madinah Haram", detail: "Fajr · Prophet's Mosque, Madinah", kind: 'Adhan' },
+        { id: 'adhan_19', name: "Fajr — Cairo", detail: "Fajr · Cairo, Egypt", kind: 'Adhan' },
+        { id: 'adhan_20', name: "Fajr — Algeria", detail: "Fajr · Algeria", kind: 'Adhan' }
     ];
     let selected = 'adhan';
     let previewing = null;
@@ -189,7 +209,7 @@ function toggleTheme() {
             overlay.innerHTML = '<div class="qh-prayer-tone-shell"><header class="qh-prayer-tone-header"><div><span class="qh-prayer-tone-kicker">PRAYER NOTIFICATIONS</span><h2>Adhan Settings</h2><p>Choose the ringtone used at each of the five daily prayer times.</p></div><button type="button" class="qh-prayer-tone-close" aria-label="Close" onclick="closePrayerRingtoneSettings()">×</button></header>' +
                 '<div class="qh-prayer-tone-note"><i class="fas fa-clock"></i><span>This selection applies to Fajr, Dhuhr, Asr, Maghrib and Isha. Your separate reminder 15 minutes later remains unchanged.</span></div>' +
                 '<div id="qh-prayer-ringtone-list" class="qh-prayer-tone-list"></div>' +
-                '<footer class="qh-prayer-tone-footer">Ringtones work offline. Audio credits: SyedsLife (CC BY 3.0), Ali Ismail (public domain), Saeed Hatamzadeh-Varmazyar and Yyaabb (CC BY-SA 4.0). Full source and license notices are bundled with the app.</footer></div>';
+                '<footer class="qh-prayer-tone-footer">All 26 choices work offline and loop for at least 60 seconds. Existing nasheed credits are listed in the bundled notices. The 20 added Adhan recordings are selected from the Assabile catalogue; audio files are mirrored by Kiwifu/adhan-mp3. Reuse permission for the selected recordings was confirmed by the project owner. Full source and attribution notes are bundled with the app.</footer></div>';
             document.body.appendChild(overlay);
         }
         overlay.classList.add('is-open');
