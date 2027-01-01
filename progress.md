@@ -646,3 +646,5 @@
 - Removed the temporary one-time 01:10 Adhan test scheduler. The app startup and package-update/boot receiver now cancel the old PendingIntent (request code 48999), including an already-pending 01:00/01:10 test alarm. Normal calculated prayer alarms and 15-minute reminders remain enabled.
 - Added the new service to AndroidManifest.xml and bumped the signed Android release to 1.3.19 / versionCode 22.
 - Verification pending: Android CI compilation/signature/release, then physical-device testing of both action buttons, ten-minute snooze, one-minute continuous ringing, and confirmation that no temporary 01:00/01:10 test alarm remains. The 60-second duration is implemented in code but not yet verified on the phone.
+
+- After the 60-second playback window, the service releases foreground status but leaves the actionable notification posted; this avoids keeping a media foreground service alive after audio has stopped. Snooze and Dismiss remain available from the notification.
