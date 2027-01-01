@@ -636,3 +636,13 @@
 - Reviewed Pixabay and Aswati options. Pixabay prohibits standalone redistribution of its audio assets; Aswati's licence expressly prohibits redistribution of the original audio files. Neither is suitable for direct inclusion as selectable ringtone files in the APK under the current terms.
 - A historic Arabic vocal recording, “Ala fi Sabil Allah,” is listed as public domain, but it is not a modern nasheed-style ringtone and may not meet the desired sound profile.
 - No new audio files or app code were added. Next step is to obtain a verified downloadable CC-licensed vocal nasheed or written permission covering APK bundling, trimming, and offline ringtone playback.
+
+
+## 2027-01-02 — Prayer notification actions, 60-second ringtone, and test-alarm removal
+
+- Replaced direct short notification-channel sound playback with a native foreground prayer-alert service. It plays the selected bundled Adhan/nasheed in a loop for at least 60 seconds, then stops audio while leaving the alert notification available until the user acts.
+- Added explicit **Snooze 10 min** and **Dismiss** notification actions. Snooze schedules the same prayer/reminder alert again after ten minutes; Dismiss stops playback and clears the alert. The action intents preserve the prayer and follow-up context.
+- Added a dedicated silent high-importance notification channel so Android does not truncate the ringtone to a short notification sound or play a duplicate channel sound. Ringtone audio is controlled by MediaPlayer in the service.
+- Removed the temporary one-time 01:10 Adhan test scheduler. The app startup and package-update/boot receiver now cancel the old PendingIntent (request code 48999), including an already-pending 01:00/01:10 test alarm. Normal calculated prayer alarms and 15-minute reminders remain enabled.
+- Added the new service to AndroidManifest.xml and bumped the signed Android release to 1.3.19 / versionCode 22.
+- Verification pending: Android CI compilation/signature/release, then physical-device testing of both action buttons, ten-minute snooze, one-minute continuous ringing, and confirmation that no temporary 01:00/01:10 test alarm remains. The 60-second duration is implemented in code but not yet verified on the phone.
