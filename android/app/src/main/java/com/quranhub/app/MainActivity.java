@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
     private static final int PRAYER_LOCATION_PERMISSION_REQUEST = 5101;
     private static final int PRAYER_NOTIFICATION_PERMISSION_REQUEST = 5102;
     private LocationListener prayerLocationListener;
-    // Prayer schedules are calculated automatically after the first page load; no in-app settings are exposed.
+    // Prayer scheduling is automatic; ringtone selection is available from the in-app menu.
     private boolean prayerAutoInitStarted = false;
     private MediaPlayer prayerPreviewPlayer;
     private final ExecutorService audioExecutor = Executors.newSingleThreadExecutor();
