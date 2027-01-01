@@ -110,23 +110,50 @@ final class OfflineAudioStore {
             if (temporary.length() == 0) throw new IllegalStateException("Decrypted audio is empty");
         }
 
-        // Preserve an existing cache until the complete ciphertext has authenticated.
         try {
+            // Preserve an existing cache until the complete ciphertext has authenticated.
+            try (FileInputStream raw = new FileInputStream(encrypted);
+                 FileOutputStream output = new FileOutputStream(temporary)) {
+                byte[] header = new byte[16];
+                int headerOffset = 0;
+                while (headerOffset < header.length) {
+                    int count = raw.read(header, headerOffset, header.length - headerOffset);
+                    if (count < 0) throw new IllegalStateException("Encrypted audio header is incomplete");
+                    headerOffset += count;
+                }
+                byte[] iv = new byte[12];
+                System.arraycopy(header, 4, iv, 0, iv.length);
+                Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), new GCMParameterSpec(128, iv));
+                byte[] buffer = new byte[65536];
+                int count;
+                while ((count = raw.read(buffer)) != -1) {
+                    byte[] clear = cipher.update(buffer, 0, count);
+                    if (clear != null && clear.length > 0) output.write(clear);
+                }
+                // GCM authenticates the ciphertext and tag only at doFinal().
+                // Never publish plaintext unless this succeeds.
+                byte[] finalClear = cipher.doFinal();
+                if (finalClear != null && finalClear.length > 0) output.write(finalClear);
+                output.getFD().sync();
+                if (temporary.length() == 0) throw new IllegalStateException("Decrypted audio is empty");
+            }
             if (destination.exists()) {
                 backup = File.createTempFile("qha_cache_backup_", ".bak", parent);
                 if (!backup.delete() || !destination.renameTo(backup))
                     throw new IllegalStateException("Cannot preserve previous decrypted cache");
             }
-            if (!temporary.renameTo(destination)) {
-                if (backup != null && backup.exists()) backup.renameTo(destination);
+            if (!temporary.renameTo(destination))
                 throw new IllegalStateException("Cannot publish authenticated decrypted audio");
-            }
             published = destination.isFile() && destination.length() > 0;
             if (!published) throw new IllegalStateException("Published decrypted audio is empty");
             if (backup != null) backup.delete();
         } finally {
             if (temporary.exists()) temporary.delete();
-            if (!published && backup != null && backup.exists() && !destination.exists()) backup.renameTo(destination);
+            if (!published && backup != null && backup.exists()) {
+                if (destination.exists()) destination.delete();
+                backup.renameTo(destination);
+            }
         }
     }
 }
