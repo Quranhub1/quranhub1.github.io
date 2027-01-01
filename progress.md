@@ -602,3 +602,10 @@
 - Hash mismatch errors now include manifest version, expected SHA-256, received SHA-256 and byte count, while retaining fail-closed verification (no unverified update is installed).
 - Bumped Android to versionCode 19 / versionName 1.3.16 and updated the signed release workflow tag to `v1.3.16`.
 - Pending: signed CI build, release publication and physical-device retry. The fix is native, so the existing installed app needs the compatible signed APK update; changing the web manifest alone cannot repair its downloader.
+## 2027-01-02 — Reciter MP3 false-corruption / decode repair
+
+- Traced native download validation, AAC compression fallback, AES-GCM encryption/decryption, decrypted playback cache, byte-range serving, and JavaScript Blob validation.
+- Found a deterministic false-negative in `js/audio.js:isCompleteMp3Blob()`: MPEG-2/MPEG-2.5 Layer III frames were decoded using the MPEG-1 Layer III bitrate table (32–320 kbps) instead of the correct lower-rate table (8–160 kbps). This calculates incorrect frame lengths for common low-sample-rate reciter encodings and can reject valid files as corrupt, triggering unnecessary redownloads.
+- Corrected MPEG bitrate-table selection for all MPEG versions/layers while retaining support for variable-bitrate streams and ID3v1/APEv2 trailing tags. The native MediaExtractor validation and authenticated encryption/storage pipeline remain unchanged.
+- Confirmed the corrected MPEG-2.5 Layer III 64 kbps / 11.025 kHz frame calculation yields 417-byte frames (the previous wrong table calculated 835 bytes).
+- Web update manifest generation completed successfully for version 1.3.77; Android build and Pages deployment are pending. Physical-device testing with the affected reciter/Surah combinations remains required.
