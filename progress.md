@@ -834,5 +834,5 @@
 
 - Traced the regeneration path: `scripts/build_pages.py` assembles `index.html` from `index.template.html` and `components/overlays.html`; the welcome image is authored in the latter.
 - Updated `components/overlays.html` to reference the bundled supplied JPEG `./assets/joes-tech-logo.jpg.jpeg` and hide the image element on load failure rather than displaying a blank white image tile.
-- The push-triggered web-update workflow will regenerate `index.html` and its SHA-256 manifest from the corrected source. The image is already present in the Android APK, so this remains an OTA web-asset fix.
-- Pending: successful workflow publication and user confirmation on the phone.
+- GitHub Actions web-update run #124 (`53214701069`) regenerated `index.html` from the corrected component and successfully published manifest version `1.3.86` with 12 SHA-256-verified web assets. The generated index now references the supplied JPEG and includes the image-load failure guard.
+- The JPEG is already present in Android APK 1.3.20, so the logo correction is OTA-compatible; only on-device update delivery/rendering confirmation remains pending.
