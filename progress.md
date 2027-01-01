@@ -805,3 +805,11 @@
 - APK size: 30,320,382 bytes.
 - SHA-256: 13465b6e6ff98ffbafe62ec1c2e3903db3ede44d4d11de10f763fe86aa3c2bf5.
 - Android version: 1.3.20, versionCode 23. Installation on the user's phone and physical verification of all 26 ringtone choices, one-minute looping, notification Snooze/Dismiss, and welcome branding remain pending.
+
+
+## 2027-01-02 — Fix missing Joes Technologies welcome logo in Android APK
+
+- Diagnosed the welcome-screen image placeholder: `index.html` references `./assets/joes-technologies-logo.webp`, and the image exists in the website repository, but Android's `syncQuranHubWebAssets` Gradle Copy task did not include the `assets/**` directory.
+- Added `include 'assets/**'` to `android/app/build.gradle` so the logo and other website assets are copied into `android/app/src/main/assets` before APK packaging.
+- Source commit: `58e9cdfc88279b126bfb5e38c1ec68b3583c5d8c`.
+- Pending: signed Android CI build, verify the logo exists inside the generated APK at `assets/assets/joes-technologies-logo.webp`, then install over the existing app and confirm the welcome screen renders it. Do not claim device verification until confirmed.
