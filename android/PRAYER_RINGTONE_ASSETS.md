@@ -68,3 +68,18 @@ Some Commons candidates are video containers or large WAV files; a build-time au
 | Prophet's Mosque Adhan — ejaz215 | `4aa432b9e44804e7d72af4429bd743aa5fa9e3a4` | 2,974,689 bytes | CC BY 3.0 |
 
 These hashes and sizes identify the original source files, not the trimmed Ogg resources. The build must verify the downloaded source bytes before audio extraction/transcoding. The Hargeisa and Mecca files are WebM containers; extraction must retain audio only. The Doha collection still requires selecting and pinning the five individual audio files.
+
+
+## Additional Commons candidates reviewed on 2027-01-02
+
+| Candidate | Creator / source | Duration | Licence | Source-byte SHA-1 | Source size |
+|---|---|---:|---|---|---:|
+| Adhan in Shalqar Mosque, Kazakhstan | Esetok | 2:35 | CC BY-SA 4.0 | 5d7301c0c142d8e5d8f281f4dd02846eaf05529b | 31,501,823 bytes |
+| Eid al-Fitr Fajr Azan at Malmö Mosque | Islamic Center i Malmö - Moskén | 4:08 | CC BY 3.0 | bc75d5cee271efb67f03d3f35474a9362fce103f | 78,385,315 bytes |
+| Adhan in Istanbul | Viceskeeni2 | 0:51 | CC0 1.0 | Not yet retrieved | 61.89 MB WebM |
+| Tour guide recites Adhan at Shah Mosque, Isfahan | 10EldarionElessar | 0:48 | Creative Commons YouTube release; page/licence details need final review | Not yet retrieved | 25.85 MB WebM |
+| Time of Adhan, Great Mosque of Mecca (2018) | M SOHAIL Ahmad | 3:09 | Creative Commons YouTube release; exact licence version needs final review | Not yet retrieved | 266.02 MB WebM |
+| Adhan of Master Hussein Sobhdel | Hussein Sobhdel | 8:30 | Permission statement on Commons says free use; verify exact source terms and checksum | Not yet retrieved | 236.49 MB WebM |
+| Arabic recitation of 5th Kalimah | Hawk786 | 1:04 | CC BY 3.0 | 3009d64f44b7a60a4203d39675009f6291aa1a99 | 1,003,234 bytes |
+
+The Kalimah recording is an Arabic devotional recitation, not an Adhan or nasheed; it is recorded as a possible devotional audio candidate but must not be labelled as either. The existing default adhan.ogg is already the Beautiful adhan by Adam-synagda, so that source is not an additional ringtone. Large WebM files should be rejected unless a smaller verified audio rendition is available; downloading hundreds of megabytes for a 24-second alert clip is unnecessary.
