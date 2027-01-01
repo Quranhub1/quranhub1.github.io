@@ -496,6 +496,17 @@ public class MainActivity extends Activity {
         return "audio_" + key.replace(':', '_') + ("m4a".equals(audioFormatForKey(key)) ? ".m4a" : ".mp3");
     }
 
+    private File decryptedAudioCache(File encrypted, String playbackName) throws Exception {
+        File cacheDir = new File(getCacheDir(), "offline-audio");
+        if (!cacheDir.isDirectory() && !cacheDir.mkdirs()) throw new IllegalStateException("Cannot create private audio cache");
+        File cached = new File(cacheDir, playbackName);
+        if (!cached.isFile() || cached.length() == 0 || cached.lastModified() < encrypted.lastModified()) {
+            OfflineAudioStore.decryptToFile(encrypted, cached);
+            cached.setLastModified(encrypted.lastModified());
+        }
+        return cached;
+    }
+
     private String audioFormatForKey(String key) {
         try {
             if (audioIndexFile != null && audioIndexFile.isFile()) {
@@ -614,7 +625,7 @@ public class MainActivity extends Activity {
     }
 
     private void migrateAudioDirectory(File legacyDirectory) {
-        if (legacyDirectory == null || !legacyDirectory.isDirectory() || legacyDirectory.equals(audioDirectory)) return;
+        if (legacyDirectory == null || !legacyDirectory.isDirectory()) return;
         File[] files = legacyDirectory.listFiles();
         if (files == null) return;
         for (File old : files) {
@@ -968,6 +979,8 @@ public class MainActivity extends Activity {
                 if (!fileName.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.qha")) return false;
                 File audio = new File(audioDirectory, fileName);
                 if (audio.exists() && !audio.delete()) return false;
+                File cached = new File(new File(getCacheDir(), "offline-audio"), audioPlaybackFileNameForKey(key));
+                if (cached.exists()) cached.delete();
                 try {
                     JSONObject index = new JSONObject();
                     if (audioIndexFile.isFile()) {
