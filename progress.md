@@ -519,3 +519,5 @@
 - The M4A probe buffer now uses a bounded size based on the track maximum input size (minimum 64 KiB), avoiding false-negative validation from the previous fixed 4 KiB buffer.
 - Android version bumped to 1.3.12 / versionCode 15; signed release workflow updated to publish `v1.3.12`.
 - CI compilation and physical-device tests remain pending. Existing encrypted audio is preserved until a verified replacement is ready; no physical-device result is claimed.
+
+- Additional retrieval hardening: the offline index resolver now rejects any index entry whose encrypted filename does not exactly match the requested reciter/Surah key, preventing a malformed or stale index from returning another recording under the wrong playback URL.
