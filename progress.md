@@ -609,3 +609,10 @@
 - Corrected MPEG bitrate-table selection for all MPEG versions/layers while retaining support for variable-bitrate streams and ID3v1/APEv2 trailing tags. The native MediaExtractor validation and authenticated encryption/storage pipeline remain unchanged.
 - Confirmed the corrected MPEG-2.5 Layer III 64 kbps / 11.025 kHz frame calculation yields 417-byte frames (the previous wrong table calculated 835 bytes).
 - Web update manifest generation completed successfully for version 1.3.77; Android build and Pages deployment are pending. Physical-device testing with the affected reciter/Surah combinations remains required.
+
+
+## 2027-01-02 — Temporary one-time Adhan test at 01:00
+
+- Added a temporary native diagnostic alarm that schedules once at the next device-local 01:00 when the updated app first launches. It uses the currently selected Adhan ringtone and posts a clearly labelled “Adhan test” notification; it does not alter or replace the five daily prayer alarms or the +15-minute reminders.
+- The test alarm is persisted as scheduled so app restarts do not create duplicates. It is a one-shot test and will not repeat. The test hook is intended to be removed after the user confirms the alert works.
+- Bumped Android to version 1.3.17 / versionCode 20 and updated the signed release workflow tag. Installation and device notification/audio verification are pending; the currently installed app cannot receive this new test alarm until the compatible APK update is installed and launched.
