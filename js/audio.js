@@ -225,33 +225,46 @@
         // Read native offline MP3s into a Blob before assigning them to the media element.
         // This avoids Chromium's broken HTTP byte-range probing on the appassets URL.
         // The Blob URL remains seekable locally and requires no second audio download.
+        async function isCompleteM4aBlob(blob) {
+            if (!blob || blob.size < 1024) return false;
+            try {
+                const bytes = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
+                return bytes.length >= 12 &&
+                    bytes[4] === 0x66 && bytes[5] === 0x74 &&
+                    bytes[6] === 0x79 && bytes[7] === 0x70;
+            } catch (error) { return false; }
+        }
+
         async function playNativeAudioThroughBlob(localUrl, key, name, autoStart) {
             const token = audioLoadToken;
             try {
                 const response = await fetch(localUrl, { method: 'GET', cache: 'no-store' });
                 if (!response.ok) throw new Error('Local audio read returned HTTP ' + response.status);
                 const type = response.headers.get('content-type') || 'audio/mpeg';
-                if (!/^audio\/(mpeg|mp3)/i.test(type) && !/application\/octet-stream/i.test(type)) {
+                const isM4a = /^audio\/mp4/i.test(type);
+                if (!/^audio\/(mpeg|mp3)/i.test(type) && !isM4a && !/application\/octet-stream/i.test(type)) {
                     throw new Error('Local audio returned unexpected content type: ' + type);
                 }
                 const blob = await response.blob();
                 if (!blob || blob.size < 1024) throw new Error('Local audio response was empty or incomplete');
                 if (token !== audioLoadToken) return;
-                if (!(await isCompleteMp3Blob(blob))) {
+                const valid = isM4a ? await isCompleteM4aBlob(blob) : await isCompleteMp3Blob(blob);
+                if (!valid) {
                     await discardDamagedSavedAudio(key, name, autoStart, localUrl);
                     return;
                 }
                 nativeAudioRepairAttempts.delete(key);
                 if (currentObjectUrl) { try { URL.revokeObjectURL(currentObjectUrl); } catch (e) {} }
-                currentObjectUrl = URL.createObjectURL(new Blob([blob], { type: 'audio/mpeg' }));
+                const playbackMime = isM4a ? 'audio/mp4' : 'audio/mpeg';
+                currentObjectUrl = URL.createObjectURL(new Blob([blob], { type: playbackMime }));
                 document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved offline';
                 loadAndPlay(currentObjectUrl, () => {
-                    console.error('QuranHub local MP3 Blob playback failed:', { key, bytes: blob.size, localUrl });
-                    showAudioError('The saved MP3 was read (' + formatAudioBytes(blob.size) + ') but the device could not decode it.');
+                    console.error('QuranHub local audio Blob playback failed:', { key, bytes: blob.size, localUrl, playbackMime });
+                    showAudioError('The saved audio was read (' + formatAudioBytes(blob.size) + ') but the device could not decode it.');
                 }, autoStart);
             } catch (error) {
                 if (token !== audioLoadToken) return;
-                console.error('QuranHub could not read saved MP3 into a local Blob:', { key, localUrl, error });
+                console.error('QuranHub could not read saved audio into a local Blob:', { key, localUrl, error });
                 showAudioError('Could not read the saved audio: ' + error.message);
             }
         }
