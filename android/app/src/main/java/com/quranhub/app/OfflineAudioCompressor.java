@@ -149,7 +149,12 @@ final class OfflineAudioCompressor {
                     }
                 }
             }
-            success = muxerStarted && destination.isFile() && destination.length() > 1024 &&
+            if (!muxerStarted) throw new IllegalStateException("AAC muxer produced no output track");
+            // MediaMuxer writes the finalized MP4 index/container metadata on stop().
+            // Validate only after stop(), otherwise the incomplete M4A can be rejected.
+            muxer.stop();
+            muxerStarted = false;
+            success = destination.isFile() && destination.length() > 1024 &&
                 isPlayableM4a(destination) && destination.length() < source.length();
         } catch (Exception error) {
             Log.w(TAG, "AAC compression failed; caller should retain the original MP3", error);
