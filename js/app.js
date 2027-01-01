@@ -118,6 +118,7 @@ function toggleTheme() {
             loadBookmarks();
             loadResume();
             loadDailyHadith();
+            showQuranHubWelcome();
 
             const installPromptEl = document.getElementById('installPrompt');
             const installBtn = document.getElementById('installBtn');
@@ -237,3 +238,24 @@ function toggleTheme() {
         if (document.hidden && previewing) { stopPreview(); render(); }
     });
 })();
+
+
+/* First-launch welcome screen: shown once per app storage profile. */
+window.showQuranHubWelcome = function () {
+    const screen = document.getElementById('qh-welcome-screen');
+    if (!screen) return;
+    try {
+        if (storageGet('quranhub_welcome_seen_v1') === '1') return;
+    } catch (_) {}
+    screen.hidden = false;
+    document.body.classList.add('qh-welcome-active');
+};
+
+window.dismissQuranHubWelcome = function () {
+    const screen = document.getElementById('qh-welcome-screen');
+    try { storageSet('quranhub_welcome_seen_v1', '1'); } catch (_) {}
+    if (!screen) return;
+    screen.classList.add('is-leaving');
+    document.body.classList.remove('qh-welcome-active');
+    window.setTimeout(() => { screen.hidden = true; screen.classList.remove('is-leaving'); }, 300);
+};
