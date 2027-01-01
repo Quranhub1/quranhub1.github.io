@@ -660,3 +660,21 @@ body.qh-audio-health-open{overflow:hidden}
 .qh-prayer-tone-footer{margin-top:16px;padding-top:12px;border-top:1px solid var(--border-color);color:var(--text-secondary);font-size:.73rem}
 body.qh-prayer-tone-open{overflow:hidden}
 @media(max-width:560px){.qh-prayer-ringtone-overlay{padding:0}.qh-prayer-tone-shell{min-height:100vh;border:0;border-radius:0;padding:18px 12px calc(22px + env(safe-area-inset-bottom))}.qh-prayer-tone-card{gap:8px;padding:10px 8px}.qh-prayer-tone-icon{width:32px;height:32px;flex-basis:32px}.qh-prayer-tone-actions button{min-width:76px;padding:7px 8px;font-size:.68rem}.qh-prayer-tone-copy p{font-size:.7rem}}
+
+
+/* First-launch welcome and developer credit */
+.qh-welcome-screen{position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 25%,rgba(77,168,120,.2),transparent 48%),#07170f;opacity:1;visibility:visible;transition:opacity .28s ease,visibility .28s ease}
+.qh-welcome-screen[hidden]{display:none}
+.qh-welcome-screen.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+.qh-welcome-card{width:min(100%,420px);padding:38px 28px 30px;text-align:center;border:1px solid rgba(212,168,83,.35);border-radius:26px;background:linear-gradient(155deg,#173b29,#0c2117 70%);box-shadow:0 24px 80px rgba(0,0,0,.42);color:#f7f5eb;animation:qh-welcome-rise .55s cubic-bezier(.2,.8,.2,1) both}
+.qh-welcome-logo{display:block;width:76px;height:76px;margin:0 auto 20px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.25))}
+.qh-welcome-kicker{display:block;color:#d4a853;font-size:.7rem;font-weight:850;letter-spacing:.24em}
+.qh-welcome-card h1{margin:8px 0 4px;font-size:clamp(2.5rem,10vw,3.5rem);line-height:1.08;letter-spacing:-.045em}
+.qh-welcome-tagline{margin:8px 0;color:#d7e5d9;font-size:1rem;letter-spacing:.08em}
+.qh-welcome-divider{width:64px;height:2px;margin:25px auto;background:linear-gradient(90deg,transparent,#d4a853,transparent)}
+.qh-welcome-credit{margin:0 0 26px;color:#d7e5d9;font-size:.95rem}
+.qh-welcome-credit strong{color:#e6bc6a;font-weight:850}
+.qh-welcome-continue{min-width:170px;min-height:46px;padding:12px 24px;border:0;border-radius:999px;background:#d4a853;color:#132218;font:inherit;font-weight:850;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.2)}
+.qh-welcome-continue:focus-visible{outline:3px solid #fff;outline-offset:4px}
+@keyframes qh-welcome-rise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.qh-welcome-screen,.qh-welcome-card{animation:none;transition:none}}
