@@ -103,7 +103,7 @@ public class PrayerAlertService extends Service {
             player.setLooping(true);
             player.setOnErrorListener((mp, what, extra) -> { Log.e(TAG, "Prayer ringtone playback error " + what + "/" + extra); stopRingingNow(); return true; });
             player.start();
-            stopRinging = this::stopRingingNow;
+            stopRinging = () -> { stopRingingNow(); stopForeground(false); };
             handler.postDelayed(stopRinging, RING_DURATION_MS);
         } catch (Exception error) {
             Log.e(TAG, "Could not play prayer ringtone", error);
