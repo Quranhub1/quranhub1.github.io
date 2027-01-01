@@ -696,3 +696,12 @@
 - Source research found multiple redistributable Adhan recordings on Wikimedia Commons and Freesound, including CC0 and CC BY/CC BY-SA material. However, several Freesound pages require login to download originals, and Commons categories include many non-audio files or very short pronunciation clips. A source must have a verified direct downloadable asset, explicit redistribution licence, attribution, duration, and pinned checksum before it is added to the build.
 - No new ringtone resources or picker entries were added in this pass because 20 additional distinct, rights-cleared, downloadable recordings have not yet been verified. This is intentionally not being presented as completed. Keep the requested work grouped into one release once the full catalogue is validated.
 - Joes Technologies logo is already committed and used by the welcome screen; its website attribution link remains active.
+
+
+## 2027-01-02 — Consolidated single-install release planning
+
+- User clarified the delivery target: one consolidated Android app update/install (not a standalone web-only update), containing the Joes Technologies welcome logo/link, web assets, and the expanded prayer ringtone catalogue.
+- Reconfirmed native ringtone path: PrayerAlertService loops the selected audio resource and ends playback at 60,000 ms; notification actions remain Snooze 10 min and Dismiss. Existing native selector and resource mapping support six current options.
+- Identified further candidate recordings for a legally reusable expanded catalogue: Wikimedia Commons “Beautiful adhan.ogg” (Adam-synagda, CC0, 2:35); “Call to prayer by Sabah Fakhry.mp3” (public-domain claim, 2:38); “Eid al-Fitr Fajr azan at Malmö Mosque” (WebM, 4:08); and “Adhan in Shalqar mosque” (WebM, 2:35). Each source page/licence and downloadable original still requires direct verification and checksum pinning before bundling.
+- The 20-additional-recording target is not yet met. Current verified candidates are insufficient to safely populate 20 new distinct choices. Do not publish a release or claim completion until 20 source assets, attributions/licences, resource IDs, picker entries, and build-time checksum validation are complete.
+- Delivery must remain a single signed APK update installed over the existing package with `adb install -r`; no uninstall/data wipe. Physical-device testing of audio duration and notification actions remains required.
