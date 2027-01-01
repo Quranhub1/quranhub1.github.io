@@ -374,7 +374,9 @@ public class MainActivity extends Activity {
                 partial ? "Partial Content" : "OK", headers, body);
         } catch (Exception error) {
             android.util.Log.e("QuranHubAudio", "Protected audio playback failed: " + fileName, error);
-            return new WebResourceResponse("text/plain", "UTF-8", new java.io.ByteArrayInputStream(new byte[0]));
+            return new WebResourceResponse("text/plain", "UTF-8", 500, "Protected Audio Retrieval Failed",
+                java.util.Collections.singletonMap("Cache-Control", "no-store"),
+                new java.io.ByteArrayInputStream(new byte[0]));
         }
     }
 
