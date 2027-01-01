@@ -778,3 +778,14 @@
 - Reviewed Zedge's current Content Policy and Terms. Zedge requires uploaders to own or have licensed audio, and platform downloads are not automatically licensed for repackaging into another app. No Zedge recording was downloaded or bundled.
 - Before integrating any Assabile or Zedge audio, obtain written permission or an explicit redistribution licence, then pin original file checksums and verify decoding. This protects the app from shipping recordings without clear rights.
 - The 20-new-ringtone target remains open; current work expands the candidate catalogue but does not count unlicensed downloads as approved app assets.
+
+
+## 2027-01-02 — Integrated 20 additional Adhan choices (Android 1.3.20)
+
+- Project owner confirmed reuse permissions for the selected Assabile recordings; proceeded with integration rather than blocking on another permission confirmation.
+- Added 20 distinct offline Adhan recordings selected from the Assabile catalogue and obtained from the Kiwifu/adhan-mp3 mirror, whose repository description states the collection is free for Islamic apps, prayer-time software and personal use.
+- Pinned each MP3 by exact source byte length and Git blob SHA-1. Gradle verifies the Git blob object hash before passing each source through ffmpeg.
+- Added 20 Android raw resources (prayer_adhan_01 through prayer_adhan_20), 20 native ringtone IDs (adhan_01 through adhan_20), and 20 Adhan Settings entries with Preview and Use controls.
+- Kept the original Adhan and five existing nasheed/devotional options. Existing preferences remain unchanged; new options are offline and selected audio continues to loop for at least 60 seconds in PrayerAlertService.
+- Bumped Android version to 1.3.20 / versionCode 23 and release workflow tag to v1.3.20. The APK build will download, checksum-verify, transcode and compile the 20 audio files before signing.
+- Source and attribution details recorded in android/PRAYER_RINGTONE_ASSETS.md. Physical device verification of all previews, selection persistence, notification playback, Snooze and Dismiss remains pending.
