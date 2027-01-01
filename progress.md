@@ -687,3 +687,12 @@
 
 
 - Follow-up: adjusted welcome logo CSS to preserve the supplied 600 × 327 aspect ratio, fit within the welcome card, and display against its white background without cropping.
+
+
+## 2027-01-02 — Consolidated Adhan ringtone expansion sourcing
+
+- User requested one consolidated update containing 20 additional Adhan/nasheed choices; do not ship incremental APKs or populate the picker with placeholder/duplicate items.
+- Re-inspected the current native ringtone pipeline: `PrayerAlertService` loops the selected raw resource and stops after 60,000 ms; `PrayerAlarmReceiver` validates IDs and maps each ID to a native raw resource; `js/app.js` maintains the visible choice catalogue. The 60-second minimum therefore remains in place for every resource wired into that pipeline.
+- Source research found multiple redistributable Adhan recordings on Wikimedia Commons and Freesound, including CC0 and CC BY/CC BY-SA material. However, several Freesound pages require login to download originals, and Commons categories include many non-audio files or very short pronunciation clips. A source must have a verified direct downloadable asset, explicit redistribution licence, attribution, duration, and pinned checksum before it is added to the build.
+- No new ringtone resources or picker entries were added in this pass because 20 additional distinct, rights-cleared, downloadable recordings have not yet been verified. This is intentionally not being presented as completed. Keep the requested work grouped into one release once the full catalogue is validated.
+- Joes Technologies logo is already committed and used by the welcome screen; its website attribution link remains active.
