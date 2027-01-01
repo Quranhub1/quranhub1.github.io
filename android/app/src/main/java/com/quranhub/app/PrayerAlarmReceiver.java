@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
@@ -45,7 +46,7 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
             .setAutoCancel(true).setContentIntent(tap);
         if (Build.VERSION.SDK_INT < 26 && !followUp) {
             Uri sound = ringtoneUri(context, selected);
-            if (sound != null) builder.setSound(sound, alarmAudioAttributes());
+            if (sound != null) builder.setSound(sound, AudioManager.STREAM_ALARM);
         }
         android.app.Notification notification = builder.build();
         try { NotificationManagerCompat.from(context).notify((int)(alarmAt / 60000L), notification); }
