@@ -676,3 +676,11 @@
 - The user-confirmed 60-second minimum remains implemented in PrayerAlertService.java: selected audio loops and the alert service stops playback only after 60,000 ms. This applies to every ringtone currently present in the native resource catalogue. Device-level playback verification remains outstanding.
 - The request for 20 additional Adhan/nasheed choices is not yet complete. Only sources with a verified redistribution licence, stable downloadable source, and checksum can be bundled. Do not mark the expanded catalogue as delivered until all 20 have been sourced, integrated into the native resource map and picker, and build-verified.
 - The supplied company logo still needs to be added as a binary repository asset and substituted for the generic QuranHub icon in the welcome overlay; the current repository connector supports text file updates but did not expose a binary attachment-to-repository upload path during this pass. The clickable attribution link is implemented independently.
+
+
+## 2027-01-02 — Supplied company logo added to welcome screen
+
+- Added the user's uploaded Joes Technologies logo to the repository at `assets/joes-technologies-logo.webp` (optimized WebP, 600 × 327).
+- Replaced the generic QuranHub icon in the first-launch welcome overlay with the supplied company logo and descriptive alt text. The Joes Technologies attribution remains linked to https://joestechnologies.linkpc.net.
+- Logo binary commit: `d1540ca941f12919e3a28eee682da7853008e378`; welcome markup commit: `53b83dc3e70fff07a12ab687e310d907a3a5a098`.
+- The 20-additional-ringtone request remains open. Only individually verified audio assets with redistribution-compatible licences and checksums will be bundled; do not create duplicate/fabricated menu entries. Existing 60-second looping playback is retained.
