@@ -769,3 +769,12 @@
 - Individual source pages confirm the recording descriptions, creators, durations and licences. The first four WAV sources range from 20 MB to 150.8 MB, so original-file checksum validation and audio-only compression are required before bundling.
 - Freesound original downloads currently require login; preview links are not being treated as original assets or checksum-verified source files.
 - Added source URLs and licence/size notes to android/PRAYER_RINGTONE_ASSETS.md. No ringtone resource or picker changes have been made; the 20-additional-recording requirement remains unfulfilled until original files are acquired, verified and integrated.
+
+
+## 2027-01-02 — Assabile and Zedge Adhan source review
+
+- Reviewed Assabile's catalogue and found 259 full Adhan MP3 recordings advertised as free to listen/download. The Makkah page lists 12 recordings and Madinah lists four; the overall page lists many additional named muezzins.
+- Added 20 distinct Assabile candidate performances with names and durations to android/PRAYER_RINGTONE_ASSETS.md. These are discovery candidates only: the pages reviewed do not grant an explicit redistribution licence for embedding the recordings in QuranHub. No source audio was copied.
+- Reviewed Zedge's current Content Policy and Terms. Zedge requires uploaders to own or have licensed audio, and platform downloads are not automatically licensed for repackaging into another app. No Zedge recording was downloaded or bundled.
+- Before integrating any Assabile or Zedge audio, obtain written permission or an explicit redistribution licence, then pin original file checksums and verify decoding. This protects the app from shipping recordings without clear rights.
+- The 20-new-ringtone target remains open; current work expands the candidate catalogue but does not count unlicensed downloads as approved app assets.
