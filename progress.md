@@ -475,3 +475,12 @@
 - This is Android version `1.3.7` / versionCode `10`, containing the native automatic prayer-reminder implementation. The artifact is signed with the newly generated release identity (expected SHA-256 certificate fingerprint `80:DF:D9:C5:AC:EB:CB:95:EB:7F:AA:05:DC:55:0F:A6:50:1A:3F:AC:5F:1E:98:0B:CF:8C:D7:DC:C2:87:E2:B3`).
 - IMPORTANT RELEASE GATE: do not install over the current QuranHub app until the installed APK's signing-certificate fingerprint is read from the phone and compared with the expected fingerprint above. A mismatch means Android will reject an in-place update; preserve the current installation and recover its original signing key if needed.
 - Physical-device verification of Adhan audio, location permission, notification delivery, background scheduling, reboot/time-change recovery, and the 15-minute follow-up remains outstanding.
+
+
+## 2027-01-01 — Direct Android release delivery configured
+
+- Bumped the Android release to version 1.3.8 / versionCode 11 so the new delivery build cannot collide with the existing historical v1.3.7 release tag.
+- Updated the Android Actions workflow so a manually dispatched, successfully signed release build is published as a permanent GitHub Release asset named `QuranHub-Android-1.3.8.apk`, alongside the normal CI artifact.
+- The release asset is a direct HTTPS APK download suitable for opening on the Android phone; Android's package installer still requires the user to approve installation.
+- This is a delivery pipeline, not silent installation. Android enforces signature compatibility and user consent. The existing app certificate has not yet been verified, so installation over the current app remains blocked until that check is completed.
+- Next: trigger the Android workflow manually, verify the release asset and its signature, then compare the release certificate with the installed phone app before installation.
