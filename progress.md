@@ -571,3 +571,11 @@
 - Separated WebView `NotAllowedError` / user-gesture rejection from file corruption. When the saved audio is ready but WebView rejects delayed automatic playback, QuranHub now keeps the loaded source, marks it ready, and prompts the user to tap Play; it no longer reports the valid file as corrupt.
 - Existing native WebView configuration already disables the media user-gesture requirement for explicit in-app playback, but the JS fallback now handles devices/WebView builds that still enforce it.
 - AAC compression failures remain non-fatal: the app retains the validated MP3 source. Device verification is still required for automatic replacement of a genuinely unreadable saved file and the subsequent manual Play tap.
+
+## 2027-01-02 — Audio Health dashboard and manual damaged-file repair
+
+- Replaced the floating plain-text diagnostics panel with a dedicated Audio Health dashboard opened from the main navigation menu.
+- Added saved-file, repair-needed and storage summaries; All / Needs repair / Stored filters; online/offline repair availability; per-file storage checks; individual redownload controls; and sequential bulk repair for files already marked damaged.
+- Playback read/decode failures now persist a small local issue marker before the damaged encrypted copy is removed. Audio Health can therefore still list the missing Surah/reciter entry and offer a direct redownload.
+- Manual repair removes the old encrypted file and IndexedDB copy, downloads the selected Surah/reciter again through the existing native MP3 validation, compression fallback, AES-GCM encryption and post-storage verification path, then clears the issue marker only after the native storage check succeeds.
+- Web-only assets and the shared header/CSS are delivered through the checksummed in-app updater; no APK reinstall is required. Device-side UI, offline and real corrupted-file repair tests remain pending.
