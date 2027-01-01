@@ -65,79 +65,202 @@
             if (panel) setTimeout(() => { panel.style.display = 'none'; }, success ? 2200 : 5000);
         }
 
-        function ensureOfflineAudioDiagnostics() {
-            if (!window.QuranHubNative || typeof window.QuranHubNative.getAudioDiagnosticsJson !== 'function') return;
-            if (document.getElementById('qh-audio-diagnostics-trigger')) return;
-            const trigger = document.createElement('button');
-            trigger.id = 'qh-audio-diagnostics-trigger';
-            trigger.type = 'button';
-            trigger.textContent = 'Audio health';
-            trigger.style.cssText = 'position:fixed;right:12px;bottom:76px;z-index:11990;border:1px solid var(--accent,#d4a853);border-radius:20px;padding:9px 13px;background:var(--card-bg,#173326);color:var(--text-primary,#fff);font-weight:700;font-size:12px;box-shadow:0 3px 14px rgba(0,0,0,.25)';
-            trigger.addEventListener('click', openOfflineAudioDiagnostics);
-            document.body.appendChild(trigger);
+        const AUDIO_HEALTH_ISSUES_KEY = 'quranhub_audio_health_issues_v1';
+        let audioHealthEntries = [];
+        let audioHealthFilter = 'all';
+        function getAudioHealthIssues() {
+            try { return JSON.parse(localStorage.getItem(AUDIO_HEALTH_ISSUES_KEY) || '{}') || {}; }
+            catch (_) { return {}; }
         }
-
-        function openOfflineAudioDiagnostics() {
-            const bridge = window.QuranHubNative;
-            if (!bridge || typeof bridge.getAudioDiagnosticsJson !== 'function') {
-                alert('Offline audio diagnostics are available in the installed Android app.');
+        function saveAudioHealthIssues(issues) {
+            try { localStorage.setItem(AUDIO_HEALTH_ISSUES_KEY, JSON.stringify(issues)); } catch (_) {}
+        }
+        function markAudioHealthIssue(key, reason) {
+            const issues = getAudioHealthIssues();
+            issues[key] = { reason: String(reason || 'Playback or integrity check failed').slice(0, 180), markedAt: Date.now() };
+            saveAudioHealthIssues(issues);
+        }
+        function clearAudioHealthIssue(key) {
+            const issues = getAudioHealthIssues();
+            if (issues[key]) { delete issues[key]; saveAudioHealthIssues(issues); }
+        }
+        function audioHealthIdentity(key) {
+            const parts = String(key).split(':').map(Number);
+            const reciter = RECITERS.find(item => item.id === parts[0]);
+            const surah = surahs[parts[1] - 1];
+            return {
+                reciterId: parts[0], surahNumber: parts[1],
+                reciterName: reciter ? reciter.name : 'Reciter ' + parts[0],
+                surahName: surah ? surah.name : 'Surah ' + parts[1]
+            };
+        }
+        function audioHealthEscape(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+        function showAudioHealth() {
+            if (!window.QuranHubNative || typeof window.QuranHubNative.getAudioDiagnosticsJson !== 'function') {
+                showModal('Audio Health', '<p>Audio Health management is available in the installed Android app.</p>');
                 return;
             }
-            let panel = document.getElementById('qh-audio-diagnostics-panel');
-            if (!panel) {
-                panel = document.createElement('div');
-                panel.id = 'qh-audio-diagnostics-panel';
-                panel.style.cssText = 'position:fixed;inset:12% 5% auto;max-height:76vh;overflow:auto;z-index:12010;background:var(--card-bg,#173326);color:var(--text-primary,#fff);border:1px solid var(--accent,#d4a853);border-radius:14px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.55)';
-                panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><strong>Offline audio diagnostics</strong><button id="qh-audio-diagnostics-close" type="button">Close</button></div><pre id="qh-audio-diagnostics-output" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.5;margin:12px 0"></pre><div style="display:flex;flex-wrap:wrap;gap:8px"><button id="qh-audio-diagnostics-refresh" type="button">Scan files</button><button id="qh-audio-diagnostics-repair" type="button">Rebuild library index</button><button id="qh-audio-diagnostics-test" type="button">Test current Surah</button></div>';
-                document.body.appendChild(panel);
-                panel.querySelector('#qh-audio-diagnostics-close').addEventListener('click', () => panel.remove());
-                panel.querySelector('#qh-audio-diagnostics-refresh').addEventListener('click', refreshOfflineAudioDiagnostics);
-                panel.querySelector('#qh-audio-diagnostics-repair').addEventListener('click', () => {
-                    try {
-                        const result = JSON.parse(bridge.repairAudioIndex());
-                        refreshOfflineAudioDiagnostics();
-                        document.getElementById('qh-audio-diagnostics-output').textContent += '\n\nIndex repair: ' + JSON.stringify(result, null, 2);
-                    } catch (error) { document.getElementById('qh-audio-diagnostics-output').textContent = 'Index repair failed: ' + error.message; }
-                });
-                panel.querySelector('#qh-audio-diagnostics-test').addEventListener('click', () => {
-                    if (!currentSurahNumber || !currentReciterId) {
-                        document.getElementById('qh-audio-diagnostics-output').textContent = 'Select a Surah and reciter first, then run this test.';
-                        return;
-                    }
-                    try {
-                        const key = currentReciterId + ':' + currentSurahNumber;
-                        const result = JSON.parse(bridge.testSavedAudio(key));
-                        document.getElementById('qh-audio-diagnostics-output').textContent = 'Playback file test:\n' + JSON.stringify(result, null, 2);
-                    } catch (error) { document.getElementById('qh-audio-diagnostics-output').textContent = 'Audio test failed: ' + error.message; }
-                });
+            let overlay = document.getElementById('qh-audio-health-overlay');
+            if (!overlay) {
+                overlay = document.createElement('section');
+                overlay.id = 'qh-audio-health-overlay';
+                overlay.className = 'qh-audio-health-overlay';
+                overlay.innerHTML = '<div class="qh-audio-health-shell"><header class="qh-audio-health-header"><div><span class="qh-audio-health-kicker">QURANHUB STORAGE</span><h2>Audio Health</h2><p>Inspect saved recitations and repair damaged downloads.</p></div><button type="button" class="qh-audio-health-close" aria-label="Close Audio Health" onclick="closeAudioHealth()">×</button></header><div class="qh-audio-health-summary" id="qh-audio-health-summary"><div class="qh-audio-health-stat"><strong>—</strong><span>Saved files</span></div><div class="qh-audio-health-stat"><strong>—</strong><span>Need repair</span></div><div class="qh-audio-health-stat"><strong>—</strong><span>Storage used</span></div></div><div class="qh-audio-health-toolbar"><div class="qh-audio-health-filters" role="group" aria-label="Filter audio files"><button type="button" data-audio-filter="all" class="is-active" onclick="setAudioHealthFilter(\'all\')">All files</button><button type="button" data-audio-filter="issues" onclick="setAudioHealthFilter(\'issues\')">Needs repair</button><button type="button" data-audio-filter="stored" onclick="setAudioHealthFilter(\'stored\')">Stored</button></div><button type="button" class="qh-audio-health-scan" onclick="refreshAudioHealth()">↻ Scan</button></div><div class="qh-audio-health-notice" id="qh-audio-health-notice">Files marked for repair are listed first. A storage check verifies the encrypted copy; playback errors are also recorded here.</div><div class="qh-audio-health-actions"><button type="button" class="qh-audio-health-bulk" id="qh-audio-health-bulk" onclick="repairAllAudioHealthIssues()">Repair all damaged files</button><span id="qh-audio-health-connectivity"></span></div><div class="qh-audio-health-list" id="qh-audio-health-list"><div class="qh-audio-health-empty">Scanning saved audio…</div></div><footer class="qh-audio-health-footer"><span id="qh-audio-health-footnote">Audio remains stored privately on this device.</span></footer></div>';
+                document.body.appendChild(overlay);
             }
-            panel.style.display = 'block';
-            refreshOfflineAudioDiagnostics();
+            overlay.classList.add('is-open');
+            document.body.classList.add('qh-audio-health-open');
+            refreshAudioHealth();
         }
-
-        function refreshOfflineAudioDiagnostics() {
+        function closeAudioHealth() {
+            const overlay = document.getElementById('qh-audio-health-overlay');
+            if (overlay) overlay.classList.remove('is-open');
+            document.body.classList.remove('qh-audio-health-open');
+        }
+        function setAudioHealthFilter(filter) {
+            audioHealthFilter = ['all','issues','stored'].includes(filter) ? filter : 'all';
+            const overlay = document.getElementById('qh-audio-health-overlay');
+            if (overlay) overlay.querySelectorAll('[data-audio-filter]').forEach(button => button.classList.toggle('is-active', button.dataset.audioFilter === audioHealthFilter));
+            renderAudioHealthEntries();
+        }
+        function refreshAudioHealth() {
             const bridge = window.QuranHubNative;
-            const output = document.getElementById('qh-audio-diagnostics-output');
-            if (!bridge || !output) return;
+            const list = document.getElementById('qh-audio-health-list');
+            if (!bridge || !list) return;
+            list.innerHTML = '<div class="qh-audio-health-empty"><i class="fas fa-spinner fa-spin"></i> Scanning encrypted audio library…</div>';
             try {
-                const report = JSON.parse(bridge.getAudioDiagnosticsJson());
-                output.textContent = 'Library status: ' + report.status +
-                    '\nSaved files: ' + report.savedFiles +
-                    '\nVerified files: ' + report.verifiedFiles +
-                    '\nCorrupt files: ' + report.corruptFiles +
-                    '\nFiles missing from index: ' + report.unindexedFiles +
-                    '\nInterrupted temporary files: ' + report.temporaryFiles +
-                    '\nStorage used: ' + formatAudioBytes(report.totalBytes) +
-                    '\nDirectory: ' + report.directory +
-                    (report.error ? '\nError: ' + report.error : '');
-            } catch (error) { output.textContent = 'Could not read diagnostics: ' + error.message; }
+                const report = JSON.parse(bridge.getAudioDiagnosticsJson() || '{}');
+                const issues = getAudioHealthIssues();
+                const entries = Array.isArray(report.files) ? report.files.map(file => {
+                    const identity = audioHealthIdentity(file.key);
+                    const issue = issues[file.key];
+                    return Object.assign({}, file, identity, {
+                        needsRepair: !file.valid || !!issue,
+                        reason: !file.valid ? 'Encrypted file failed its integrity check' : (issue ? issue.reason : ''),
+                        saved: true
+                    });
+                }) : [];
+                Object.keys(issues).forEach(key => {
+                    if (!entries.some(entry => entry.key === key)) {
+                        const identity = audioHealthIdentity(key);
+                        entries.push(Object.assign({ key, bytes: 0, valid: false, needsRepair: true, reason: issues[key].reason, saved: false }, identity));
+                    }
+                });
+                entries.sort((a,b) => Number(b.needsRepair)-Number(a.needsRepair) || a.surahNumber-b.surahNumber || a.reciterId-b.reciterId);
+                audioHealthEntries = entries;
+                const saved = entries.filter(entry => entry.saved).length;
+                const damaged = entries.filter(entry => entry.needsRepair).length;
+                const bytes = entries.reduce((sum,entry) => sum + (Number(entry.bytes)||0),0);
+                const summary = document.getElementById('qh-audio-health-summary');
+                if (summary) summary.innerHTML = '<div class="qh-audio-health-stat"><strong>' + saved + '</strong><span>Saved files</span></div><div class="qh-audio-health-stat ' + (damaged ? 'is-warning' : 'is-good') + '"><strong>' + damaged + '</strong><span>Need repair</span></div><div class="qh-audio-health-stat"><strong>' + formatAudioBytes(bytes) + '</strong><span>Storage used</span></div>';
+                const connection = document.getElementById('qh-audio-health-connectivity');
+                if (connection) connection.innerHTML = navigator.onLine ? '<i class="fas fa-wifi"></i> Online · repairs available' : '<i class="fas fa-cloud-slash"></i> Offline · reconnect to repair';
+                const bulk = document.getElementById('qh-audio-health-bulk');
+                if (bulk) { bulk.disabled = !navigator.onLine || damaged === 0; bulk.textContent = damaged ? 'Repair all damaged files (' + damaged + ')' : 'All saved files look healthy'; }
+                const footnote = document.getElementById('qh-audio-health-footnote');
+                if (footnote) footnote.textContent = (report.unindexedFiles || 0) + ' unindexed · ' + (report.temporaryFiles || 0) + ' temporary files · encrypted app-private storage';
+                renderAudioHealthEntries();
+            } catch (error) {
+                list.innerHTML = '<div class="qh-audio-health-empty is-error">Could not scan audio library: ' + audioHealthEscape(error.message) + '</div>';
+            }
         }
-
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', ensureOfflineAudioDiagnostics, { once: true });
-        } else {
-            ensureOfflineAudioDiagnostics();
+        function renderAudioHealthEntries() {
+            const list = document.getElementById('qh-audio-health-list');
+            if (!list) return;
+            const entries = audioHealthEntries.filter(entry => audioHealthFilter === 'all' || (audioHealthFilter === 'issues' ? entry.needsRepair : !entry.needsRepair));
+            if (!entries.length) {
+                list.innerHTML = '<div class="qh-audio-health-empty"><i class="fas fa-check-circle"></i><strong>' + (audioHealthFilter === 'issues' ? 'No damaged files found' : 'No saved audio here yet') + '</strong><span>' + (audioHealthFilter === 'issues' ? 'Your saved library has no files currently marked for repair.' : 'Download a Surah to see it listed here.') + '</span></div>';
+                return;
+            }
+            list.innerHTML = entries.map(entry => {
+                const key = audioHealthEscape(entry.key);
+                const state = entry.needsRepair ? '<span class="qh-audio-health-status is-bad"><i class="fas fa-exclamation-circle"></i> Needs repair</span>' : '<span class="qh-audio-health-status is-neutral"><i class="fas fa-lock"></i> Stored</span>';
+                const detail = entry.reason ? '<small class="qh-audio-health-reason">' + audioHealthEscape(entry.reason) + '</small>' : '<small>' + (entry.saved ? formatAudioBytes(Number(entry.bytes)||0) + ' · protected on device' : 'Saved copy missing') + '</small>';
+                const action = entry.needsRepair ? '<button type="button" class="qh-audio-health-repair" data-repair-key="' + key + '" onclick="repairAudioHealthFile(\'' + key + '\')" ' + (!navigator.onLine ? 'disabled' : '') + '>↻ Redownload</button>' : '<button type="button" class="qh-audio-health-check" onclick="verifyAudioHealthFile(\'' + key + '\')">Check file</button>';
+                return '<article class="qh-audio-health-row"><div class="qh-audio-health-row-icon"><i class="fas fa-music"></i></div><div class="qh-audio-health-row-main"><div class="qh-audio-health-row-title"><strong>' + audioHealthEscape(entry.surahName) + '</strong><span>#' + entry.surahNumber + '</span></div><small>' + audioHealthEscape(entry.reciterName) + '</small>' + detail + '</div><div class="qh-audio-health-row-side">' + state + action + '</div></article>';
+            }).join('');
         }
+        async function verifyAudioHealthFile(key) {
+            const bridge = window.QuranHubNative;
+            if (!bridge || typeof bridge.testSavedAudio !== 'function') return;
+            const button = document.querySelector('[onclick="verifyAudioHealthFile(\\'' + key + '\\')"]');
+            if (button) { button.disabled = true; button.textContent = 'Checking…'; }
+            try {
+                const result = JSON.parse(bridge.testSavedAudio(key) || '{}');
+                if (result.success) {
+                    showToast('Encrypted audio storage check passed. Playback decoding is checked when you play the Surah.');
+                } else {
+                    markAudioHealthIssue(key, result.error || 'Saved audio failed its storage integrity check');
+                    showToast('This saved file is damaged. It is now marked for redownload.');
+                }
+            } catch (error) {
+                markAudioHealthIssue(key, error.message);
+                showToast('Audio check failed. The file has been marked for repair.');
+            }
+            refreshAudioHealth();
+        }
+        async function repairAudioHealthFile(key, silent) {
+            const bridge = window.QuranHubNative;
+            if (!navigator.onLine) { showToast('Connect to the internet before repairing audio.'); return false; }
+            if (!bridge || typeof bridge.deleteAudio !== 'function' || typeof bridge.downloadAudio !== 'function') {
+                showToast('Native audio repair is unavailable in this app version.'); return false;
+            }
+            const identity = audioHealthIdentity(key);
+            const surah = surahs[identity.surahNumber - 1];
+            if (!surah || !identity.reciterId) { showToast('Could not identify this Surah or reciter.'); return false; }
+            const list = document.getElementById('qh-audio-health-list');
+            if (list) {
+                const row = Array.from(list.querySelectorAll('.qh-audio-health-row')).find(item => item.querySelector('[data-repair-key]')?.getAttribute('data-repair-key') === key);
+                if (row) { const action = row.querySelector('button'); if (action) { action.disabled = true; action.textContent = 'Repairing…'; } }
+            }
+            try {
+                const removed = bridge.deleteAudio(key);
+                if (!removed) throw new Error('Could not remove the damaged saved copy');
+                await deleteAudioBlob(key);
+                const previousReciterName = currentReciterName;
+                currentReciterName = identity.reciterName;
+                markAudioHealthIssue(key, 'Replacement download in progress');
+                await loadReciterAudio(identity.reciterId, identity.surahNumber, surah.name, false, 0);
+                currentReciterName = previousReciterName;
+                await new Promise(resolve => setTimeout(resolve, 900));
+                const check = JSON.parse(bridge.testSavedAudio(key) || '{}');
+                if (!check.success || !bridge.getAudioUrl(key)) throw new Error(check.error || 'Replacement was not saved and verified');
+                clearAudioHealthIssue(key);
+                if (!silent) showToast('Surah ' + surah.name + ' was redownloaded and its encrypted storage check passed.');
+                refreshAudioHealth();
+                return true;
+            } catch (error) {
+                currentReciterName = typeof previousReciterName === 'string' ? previousReciterName : currentReciterName;
+                markAudioHealthIssue(key, error.message || 'Redownload failed');
+                if (!silent) showToast('Repair failed: ' + (error.message || 'Unknown error'));
+                refreshAudioHealth();
+                return false;
+            }
+        }
+        async function repairAllAudioHealthIssues() {
+            const damaged = audioHealthEntries.filter(entry => entry.needsRepair).map(entry => entry.key);
+            if (!damaged.length || !navigator.onLine) return;
+            if (!window.confirm('Redownload ' + damaged.length + ' damaged Surah file(s)? This uses mobile data if Wi-Fi is not connected.')) return;
+            const button = document.getElementById('qh-audio-health-bulk');
+            if (button) { button.disabled = true; button.textContent = 'Repairing 0 / ' + damaged.length + '…'; }
+            let repaired = 0;
+            for (const key of damaged) {
+                if (await repairAudioHealthFile(key, true)) repaired++;
+                if (button) button.textContent = 'Repairing ' + repaired + ' / ' + damaged.length + '…';
+            }
+            showToast('Audio repair finished: ' + repaired + ' of ' + damaged.length + ' repaired.');
+            refreshAudioHealth();
+        }
+        window.addEventListener('online', () => {
+            const overlay = document.getElementById('qh-audio-health-overlay');
+            if (overlay && overlay.classList.contains('is-open')) refreshAudioHealth();
+        });
+        window.addEventListener('offline', () => {
+            const overlay = document.getElementById('qh-audio-health-overlay');
+            if (overlay && overlay.classList.contains('is-open')) refreshAudioHealth();
+        });
 
         function recoverNativeAudioPlayback(key, name, autoStart) {
             const bridge = window.QuranHubNative;
@@ -222,10 +345,12 @@
                 }
                 try { await deleteAudioBlob(key); } catch (error) { console.warn('Could not remove failed replacement browser cache:', error); }
                 nativeAudioRepairAttempts.delete(key);
-                showAudioError('The Surah was redownloaded once, but this replacement also failed to decode. The damaged copy was removed; try again later.');
+                markAudioHealthIssue(key, 'Replacement download also failed playback decoding');
+                showAudioError('The Surah was redownloaded once, but this replacement also failed to decode. The damaged copy was removed; use Audio Health to retry later.');
                 return;
             }
             nativeAudioRepairAttempts.add(key);
+            markAudioHealthIssue(key, 'Saved audio failed local read or decoder validation');
             const bridge = window.QuranHubNative;
             if (!bridge || typeof bridge.deleteAudio !== 'function' || !bridge.deleteAudio(key)) {
                 nativeAudioRepairAttempts.delete(key);
