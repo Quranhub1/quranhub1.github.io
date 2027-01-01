@@ -114,3 +114,37 @@ These Freesound records were reviewed through their individual sound pages. They
 | The Adhan - Muslim Call to Prayer | Atcovi / Aaqib Azeez | 1:26 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3 | 1.38 MB MP3 |
 
 The Marrakech, Dubai and Ternate pages describe recordings made at actual prayer calls; Minaret is a nearby-mosque field recording. The Freesound original WAVs are large, so the build pipeline must download and checksum originals before trimming/transcoding. Do not use the third-party MP3 previews as checksum substitutes. The Aaqib Azeez file is CC BY-SA 4.0 according to current independent credits; preserve attribution and share-alike notices if selected.
+
+
+## Assabile catalogue — 20 additional Adhan candidates (discovery only)
+
+Assabile's Adhan catalogue advertises 259 full-length MP3 recordings, free to listen to and download. The Makkah category lists 12 performances, Madinah lists four, and the overall catalogue includes many named muezzins and mosque recordings. The pages do not expose an explicit redistribution licence for each recording in the material reviewed. Therefore these are discovery candidates only; they must not be copied into QuranHub until Assabile and the relevant recording/performance rightsholders grant permission or a suitable reuse licence is documented.
+
+| # | Recording / muezzin as listed by Assabile | Duration | Catalogue/source page | Rights status |
+|---:|---|---:|---|---|
+| 1 | Muhammad Ramadan Saad — Makkah | 3:39 | https://www.assabile.com/adhan-call-prayer/makkah | Permission required / unverified |
+| 2 | Ali Ibn Ahmad Mala — Makkah | 4:06 | https://www.assabile.com/adhan-call-prayer/makkah | Permission required / unverified |
+| 3 | Ali Ibn Ahmad Mala — Makkah (recording 2) | 3:34 | https://www.assabile.com/adhan-call-prayer/makkah | Permission required / unverified |
+| 4 | Ali Ibn Ahmad Mala — Makkah (recording 3) | 3:24 | https://www.assabile.com/adhan-call-prayer/makkah | Permission required / unverified |
+| 5 | Ali Ibn Ahmad Mala — Makkah (recording 4) | 2:38 | https://www.assabile.com/adhan-call-prayer/makkah | Permission required / unverified |
+| 6 | Ali Ibn Ahmad Mala — Makkah (recording 5) | 3:22 | https://www.assabile.com/adhan-call-prayer/makkah | Permission required / unverified |
+| 7 | Ali Ibn Ahmad Mala — Makkah (recording 6) | 2:55 | https://www.assabile.com/adhan-call-prayer/makkah | Permission required / unverified |
+| 8 | Ali Ibn Ahmad Mala — Makkah (recording 7) | 1:08 | https://www.assabile.com/adhan-call-prayer/makkah | Permission required / unverified |
+| 9 | Muhammad Khaleel Raml — Makkah | 3:11 | https://www.assabile.com/adhan-call-prayer/makkah | Permission required / unverified |
+| 10 | Nayf Fedah — Makkah | 3:30 | https://www.assabile.com/adhan-call-prayer/makkah | Permission required / unverified |
+| 11 | Faruq Abdul Rahman Hadrawe — Makkah | 4:39 | https://www.assabile.com/adhan-call-prayer/makkah | Permission required / unverified |
+| 12 | Assem Bukhrare — Madinah | 4:41 | https://www.assabile.com/adhan-call-prayer/madinah | Permission required / unverified |
+| 13 | Unidentified muezzin — Madinah (recording 2) | 3:09 | https://www.assabile.com/adhan-call-prayer/madinah | Permission required / unverified |
+| 14 | Unidentified muezzin — Madinah (recording 3) | 3:55 | https://www.assabile.com/adhan-call-prayer/madinah | Permission required / unverified |
+| 15 | Unidentified muezzin — Madinah (recording 4) | 4:38 | https://www.assabile.com/adhan-call-prayer/madinah | Permission required / unverified |
+| 16 | Rabeh Ibn Darah Al Jazairi — Algeria | 2:53 | https://www.assabile.com/adhan-call-prayer | Permission required / unverified |
+| 17 | Ahmed El Kourdi | 3:17 | https://www.assabile.com/adhan-call-prayer | Permission required / unverified |
+| 18 | Adham Al Sharqawe | 2:33 | https://www.assabile.com/adhan-call-prayer | Permission required / unverified |
+| 19 | Hamza Al Majale | 2:54 | https://www.assabile.com/adhan-call-prayer | Permission required / unverified |
+| 20 | Muhammad Al Damradash | 2:56 | https://www.assabile.com/adhan-call-prayer | Permission required / unverified |
+
+These are 20 individually listed performances, not 20 approved app assets. Assabile's catalogue page describes them as free MP3 downloads but does not, by itself, grant permission to redistribute the files inside another application. The original source file URL, exact file checksum, performer/recording attribution and redistribution permission must be captured before build integration.
+
+## Zedge source assessment
+
+Zedge is retained as a discovery-only source. Its published Content Policy says uploaders must own or have obtained rights to uploaded audio; its Terms restrict copying/distribution of platform content except where expressly permitted. A free ringtone download from Zedge is not a licence for QuranHub to repackage it. No Zedge audio has been downloaded or approved for inclusion.
