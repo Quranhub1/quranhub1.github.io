@@ -537,6 +537,20 @@ public class MainActivity extends Activity {
     // Validate the MP3 frame stream, not merely one sync word near the file
     // beginning. This rejects HTML/error bodies, truncated downloads and old
     // files whose first frame looked valid but whose remaining bytes were damaged.
+    private String describeAudioPayload(File file) {
+        if (file == null || !file.isFile()) return "missing-file";
+        try (FileInputStream input = new FileInputStream(file)) {
+            byte[] sample = new byte[16]; int count = input.read(sample);
+            StringBuilder hex = new StringBuilder(); StringBuilder ascii = new StringBuilder();
+            for (int i = 0; i < Math.max(0, count); i++) {
+                if (i > 0) hex.append(' ');
+                hex.append(String.format(java.util.Locale.US, "%02X", sample[i] & 0xff));
+                int value = sample[i] & 0xff; ascii.append(value >= 32 && value <= 126 ? (char) value : '.');
+            }
+            return "bytes=" + file.length() + " signature=" + hex + " ascii=" + ascii;
+        } catch (Exception error) { return "bytes=" + file.length() + " signature-read-error=" + error.getClass().getSimpleName(); }
+    }
+
     private boolean isValidMp3(File file) {
         if (file == null || !file.isFile() || file.length() < 1024) return false;
         final int[][] bitrates = {
@@ -949,7 +963,11 @@ public class MainActivity extends Activity {
         public String getAudioUrl(String key) {
             if (key == null || !key.matches("[0-9]{1,3}:[0-9]{1,3}") || audioDirectory == null) return null;
             File saved = new File(audioDirectory, indexedAudioFileName(key));
-            if (!isValidQha(saved)) return null;
+            if (!isValidQha(saved)) {
+                android.util.Log.i("QuranHubAudio", "Offline cache miss or invalid encrypted file: key=" + key + " indexedFile=" + saved.getName());
+                return null;
+            }
+            android.util.Log.i("QuranHubAudio", "Offline cache hit: key=" + key + " encryptedBytes=" + saved.length() + " format=" + audioFormatForKey(key));
             return HOME.substring(0, HOME.lastIndexOf('/')) + "/offline-audio/" + audioPlaybackFileNameForKey(key);
         }
 
@@ -1032,6 +1050,7 @@ public class MainActivity extends Activity {
                 File encryptedTemp = null;
                 try {
                     URL url = new URL(audioUrl);
+                    android.util.Log.i("QuranHubAudio", "Download start: key=" + key + " host=" + url.getHost() + " path=" + url.getPath());
                     if (!"https".equalsIgnoreCase(url.getProtocol()) || !isAllowedAudioHost(url.getHost()))
                         throw new IllegalArgumentException("Audio host is not approved");
                     if (audioDirectory == null || (!audioDirectory.isDirectory() && !audioDirectory.mkdirs()))
@@ -1052,6 +1071,7 @@ public class MainActivity extends Activity {
                     connection.setRequestProperty("Accept-Encoding", "identity");
                     connection.setUseCaches(false);
                     int status = connection.getResponseCode();
+                    android.util.Log.i("QuranHubAudio", "HTTP response: key=" + key + " status=" + status + " finalHost=" + connection.getURL().getHost() + " contentType=" + connection.getContentType() + " contentLength=" + connection.getContentLengthLong() + " contentEncoding=" + connection.getContentEncoding());
                     if (status != HttpURLConnection.HTTP_OK)
                         throw new IllegalStateException("Audio server returned HTTP " + status + " (expected 200)");
                     if (!isAllowedAudioHost(connection.getURL().getHost()))
@@ -1074,8 +1094,10 @@ public class MainActivity extends Activity {
                         }
                         output.getFD().sync();
                     }
-                    if (loaded < 1024 || (total > 0 && loaded != total) || !isValidMp3(downloaded))
-                        throw new IllegalStateException("Downloaded MP3 failed completeness or integrity validation");
+                    boolean mp3Valid = isValidMp3(downloaded);
+                    android.util.Log.i("QuranHubAudio", "Download body received: key=" + key + " bytesRead=" + loaded + " expectedBytes=" + total + " mp3Valid=" + mp3Valid + " " + describeAudioPayload(downloaded));
+                    if (loaded < 1024 || (total > 0 && loaded != total) || !mp3Valid)
+                        throw new IllegalStateException("Downloaded MP3 failed completeness or integrity validation; bytes=" + loaded + "; expected=" + total + "; signature=" + describeAudioPayload(downloaded));
 
                     File storageSource = downloaded;
                     String format = "mp3";
@@ -1087,6 +1109,7 @@ public class MainActivity extends Activity {
                     } else {
                         android.util.Log.i("QuranHubAudio", "AAC compression unavailable or not smaller; retaining MP3 source");
                     }
+                    android.util.Log.i("QuranHubAudio", "Storage format selected: key=" + key + " format=" + format + " sourceBytes=" + storageSource.length());
                     encryptedTemp = File.createTempFile("quranhub_encrypt_", ".part", audioDirectory);
                     OfflineAudioStore.encrypt(storageSource, encryptedTemp);
                     if (!isValidQha(encryptedTemp)) throw new IllegalStateException("Encrypted audio validation failed");
@@ -1111,8 +1134,10 @@ public class MainActivity extends Activity {
                     encryptedTemp = null;
                     recordAudioFile(key, encryptedName, destination.length(), format);
                     if (backup != null) backup.delete();
+                    android.util.Log.i("QuranHubAudio", "Download stored successfully: key=" + key + " encryptedBytes=" + destination.length() + " playbackFile=" + audioPlaybackFileNameForKey(key));
                     notifyAudioSaved(key, audioPlaybackFileNameForKey(key));
                 } catch (Exception error) {
+                    android.util.Log.e("QuranHubAudio", "Download failed: key=" + key + " reason=" + (error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage()), error);
                     notifyAudioFailure(key, error.getMessage() == null ? "Protected audio download failed" : error.getMessage());
                 } finally {
                     if (downloaded != null) downloaded.delete();
@@ -1277,7 +1302,19 @@ public class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
         webView.addJavascriptInterface(new QuranHubBridge(), "QuranHubNative");
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(android.webkit.ConsoleMessage message) {
+                if (message != null) {
+                    String text = message.message();
+                    if (text != null && text.contains("QuranHubAudio")) {
+                        int priority = message.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR ? android.util.Log.ERROR : android.util.Log.INFO;
+                        android.util.Log.println(priority, "QuranHubAudioJS", "line=" + message.lineNumber() + " " + text);
+                    }
+                }
+                return true;
+            }
+        });
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
