@@ -7,6 +7,13 @@ import android.os.Build;
 import android.util.Log;
 
 public class PrayerAlarmReceiver extends BroadcastReceiver {
+    private static final String PREFS = "quranhub_prayer_reminders";
+    private static final String RINGTONE_PREF = "adhan_ringtone";
+    public static final String DEFAULT_RINGTONE = "adhan";
+    private static final String[] RINGTONE_IDS = {
+        "adhan", "nasheed_1", "nasheed_2", "nasheed_3", "nasheed_4", "nasheed_5"
+    };
+
     @Override public void onReceive(Context context, Intent intent) {
         if (intent == null) return;
         String prayer = intent.getStringExtra("prayer");
@@ -27,5 +34,28 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
             !intent.getBooleanExtra("snoozed", false)) {
             PrayerReminderScheduler.scheduleSaved(context);
         }
+    }
+
+    public static boolean isValidRingtoneId(String id) {
+        if (id == null) return false;
+        for (String value : RINGTONE_IDS) if (value.equals(id)) return true;
+        return false;
+    }
+
+    public static String getSelectedRingtoneId(Context context) {
+        String value = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(RINGTONE_PREF, DEFAULT_RINGTONE);
+        return isValidRingtoneId(value) ? value : DEFAULT_RINGTONE;
+    }
+
+    public static boolean setSelectedRingtoneId(Context context, String id) {
+        if (!isValidRingtoneId(id) || ringtoneResource(context, id) == 0) return false;
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(RINGTONE_PREF, id).apply();
+        return true;
+    }
+
+    public static int ringtoneResource(Context context, String id) {
+        if (!isValidRingtoneId(id)) return 0;
+        String resource = DEFAULT_RINGTONE.equals(id) ? "adhan" : "prayer_" + id;
+        return context.getResources().getIdentifier(resource, "raw", context.getPackageName());
     }
 }
