@@ -128,4 +128,112 @@ function toggleTheme() {
                 if (installPromptEl) installPromptEl.style.display = 'none';
             });
         });
-    
+
+
+/* Prayer-time notification ringtone selector */
+(function () {
+    const choices = [
+        { id: 'adhan', name: 'Arabic Adhan', detail: 'Traditional call to prayer', kind: 'Default' },
+        { id: 'nasheed_1', name: 'Alhamdulilah', detail: 'Vocal-only nasheed · SyedsLife', kind: 'Nasheed' },
+        { id: 'nasheed_2', name: 'Fedai', detail: 'Traditional Arabic nasheed · Ali Ismail', kind: 'Nasheed' },
+        { id: 'nasheed_3', name: 'Ramadan Masnavi', detail: 'Devotional recitation · Saeed Hatamzadeh-Varmazyar', kind: 'Nasheed' },
+        { id: 'nasheed_4', name: 'Praise God Before Dawn', detail: 'Yemeni devotional heritage chant · Yyaabb', kind: 'Nasheed' },
+        { id: 'nasheed_5', name: 'Azaan Maahur', detail: 'Persian call-to-prayer melody · Saeed Hatamzadeh-Varmazyar', kind: 'Nasheed' }
+    ];
+    let selected = 'adhan';
+    let previewing = null;
+    let previewTimer = null;
+    const nativeBridge = () => window.QuranHubNative || null;
+
+    function stopPreview() {
+        if (previewTimer) clearTimeout(previewTimer);
+        previewTimer = null;
+        const native = nativeBridge();
+        if (previewing && native && typeof native.stopPrayerRingtonePreview === 'function') native.stopPrayerRingtonePreview();
+        previewing = null;
+    }
+    function render() {
+        const list = document.getElementById('qh-prayer-ringtone-list');
+        if (!list) return;
+        list.innerHTML = choices.map(item => {
+            const active = selected === item.id;
+            const playing = previewing === item.id;
+            return '<article class="qh-prayer-tone-card ' + (active ? 'is-selected' : '') + '">' +
+                '<div class="qh-prayer-tone-icon"><i class="fas fa-music"></i></div>' +
+                '<div class="qh-prayer-tone-copy"><div class="qh-prayer-tone-title">' + item.name +
+                (active ? '<span class="qh-prayer-tone-current"><i class="fas fa-check"></i> Selected</span>' : '') +
+                '</div><p>' + item.detail + '</p><small>' + item.kind + '</small></div>' +
+                '<div class="qh-prayer-tone-actions"><button type="button" class="qh-prayer-tone-preview" onclick="previewPrayerRingtone(\'' + item.id + '\')">' +
+                (playing ? '<i class="fas fa-stop"></i> Stop' : '<i class="fas fa-play"></i> Preview') +
+                '</button><button type="button" class="qh-prayer-tone-select" onclick="selectPrayerRingtone(\'' + item.id + '\')" ' +
+                (active ? 'disabled' : '') + '>' + (active ? 'In use' : 'Use') + '</button></div></article>';
+        }).join('');
+    }
+
+    window.showPrayerRingtoneSettings = function () {
+        const native = nativeBridge();
+        if (!native || typeof native.getPrayerRingtoneSelection !== 'function') {
+            if (typeof showToast === 'function') showToast('Prayer ringtone selection is available in the installed Android app.');
+            return;
+        }
+        try {
+            const current = native.getPrayerRingtoneSelection();
+            selected = choices.some(item => item.id === current) ? current : 'adhan';
+        } catch (_) { selected = 'adhan'; }
+        let overlay = document.getElementById('qh-prayer-ringtone-overlay');
+        if (!overlay) {
+            overlay = document.createElement('section');
+            overlay.id = 'qh-prayer-ringtone-overlay';
+            overlay.className = 'qh-prayer-ringtone-overlay';
+            overlay.innerHTML = '<div class="qh-prayer-tone-shell"><header class="qh-prayer-tone-header"><div><span class="qh-prayer-tone-kicker">PRAYER NOTIFICATIONS</span><h2>Prayer Ringtone</h2><p>Choose the sound used at each of the five daily prayer times.</p></div><button type="button" class="qh-prayer-tone-close" aria-label="Close" onclick="closePrayerRingtoneSettings()">×</button></header>' +
+                '<div class="qh-prayer-tone-note"><i class="fas fa-clock"></i><span>This selection applies to Fajr, Dhuhr, Asr, Maghrib and Isha. Your separate reminder 15 minutes later remains unchanged.</span></div>' +
+                '<div id="qh-prayer-ringtone-list" class="qh-prayer-tone-list"></div>' +
+                '<footer class="qh-prayer-tone-footer">Ringtones are bundled in the app and work without an internet connection.</footer></div>';
+            document.body.appendChild(overlay);
+        }
+        overlay.classList.add('is-open');
+        document.body.classList.add('qh-prayer-tone-open');
+        render();
+    };
+
+    window.closePrayerRingtoneSettings = function () {
+        stopPreview();
+        const overlay = document.getElementById('qh-prayer-ringtone-overlay');
+        if (overlay) overlay.classList.remove('is-open');
+        document.body.classList.remove('qh-prayer-tone-open');
+    };
+
+    window.previewPrayerRingtone = function (id) {
+        const native = nativeBridge();
+        if (!choices.some(item => item.id === id) || !native) return;
+        if (previewing === id) { stopPreview(); render(); return; }
+        stopPreview();
+        if (typeof native.previewPrayerRingtone !== 'function') {
+            if (typeof showToast === 'function') showToast('Ringtone preview is unavailable in this app version.');
+            return;
+        }
+        native.previewPrayerRingtone(id);
+        previewing = id;
+        render();
+        previewTimer = setTimeout(() => { previewing = null; previewTimer = null; render(); }, 26000);
+    };
+
+    window.selectPrayerRingtone = function (id) {
+        const native = nativeBridge();
+        if (!choices.some(item => item.id === id) || !native || typeof native.setPrayerRingtoneSelection !== 'function') return;
+        try {
+            if (!native.setPrayerRingtoneSelection(id)) throw new Error('The selected ringtone is not available in this app build.');
+            stopPreview();
+            selected = id;
+            render();
+            const item = choices.find(value => value.id === id);
+            if (typeof showToast === 'function') showToast(item.name + ' is now your prayer-time ringtone.');
+        } catch (error) {
+            if (typeof showToast === 'function') showToast(error.message || 'Could not save prayer ringtone.');
+        }
+    };
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && previewing) { stopPreview(); render(); }
+    });
+})();
