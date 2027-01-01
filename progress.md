@@ -822,3 +822,11 @@
 - Updated the welcome-screen image source in `index.html` to use the exact supplied JPEG asset; retained the original root source file.
 - The previously committed Gradle `assets/**` packaging fix ensures the new image is bundled in future Android APK builds.
 - Build and device rendering verification remain pending.
+
+
+## 2027-01-02 — Fix blank Joes Technologies welcome logo
+
+- Root cause: the welcome screen HTML still referenced the older WebP filename, while the supplied offline-bundled JPEG is `assets/joes-tech-logo.jpg.jpeg`. The exact JPEG was present in the Android APK, but the welcome screen never requested it.
+- Changed the welcome screen image source to the exact supplied JPEG and added a safe image-load failure handler so a failed request cannot leave a misleading white logo rectangle.
+- Published this as web update `1.3.84` containing only `index.html`; the JPEG is already bundled in the installed APK, so this fix is OTA-compatible and does not require an APK reinstall.
+- Pending: successful updater delivery and user confirmation that the logo renders on the phone.
