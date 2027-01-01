@@ -668,3 +668,11 @@
 - Reviewed royalty-free nasheed libraries (Pixabay and Aswati). Their current terms do not permit redistribution of original audio files as standalone bundled assets; do not copy them into the APK without written permission covering app bundling/offline redistribution. A few Commons nasheed leads require stronger rights/download verification.
 - No additional 20 audio files have been added. Do not pad the picker with unrelated, unverified, or improperly licensed audio. Continue rights verification and obtain a complete set of 20 redistributable nasheeds (or explicit permission) before bundling.
 - Next implementation steps: commit the supplied logo as a real asset and update the welcome overlay to display it; expand ringtone IDs, native resource mapping, selector metadata, Gradle source/checksum/codec validation, and attribution records only after each new audio source is verified; keep all alerts looping for at least 60 seconds.
+
+
+## 2027-01-02 — Joes Technologies website attribution link
+
+- Updated the first-launch welcome screen so the **Joes Technologies** company name is a clickable external link to https://joestechnologies.linkpc.net, opening in a separate browser context with noopener/noreferrer protection.
+- The user-confirmed 60-second minimum remains implemented in PrayerAlertService.java: selected audio loops and the alert service stops playback only after 60,000 ms. This applies to every ringtone currently present in the native resource catalogue. Device-level playback verification remains outstanding.
+- The request for 20 additional Adhan/nasheed choices is not yet complete. Only sources with a verified redistribution licence, stable downloadable source, and checksum can be bundled. Do not mark the expanded catalogue as delivered until all 20 have been sourced, integrated into the native resource map and picker, and build-verified.
+- The supplied company logo still needs to be added as a binary repository asset and substituted for the generic QuranHub icon in the welcome overlay; the current repository connector supports text file updates but did not expose a binary attachment-to-repository upload path during this pass. The clickable attribution link is implemented independently.
