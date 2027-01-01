@@ -715,3 +715,10 @@
 - Additional source candidates include Beautiful adhan (CC0), Azan by Andrewler (CC BY-SA 4.0), Muslim calling to prayer (CC0), Call to prayer by Isaacayodele32 (CC BY-SA 4.0), Sabah Fakhry (marked public domain; legal basis still requires review), Adhan in Istanbul (CC0 WebM), Mecca Great Mosque (CC BY 3.0), Hargeisa Ali Matan Mosque (CC BY-SA 4.0), Hassan II Mosque (CC BY-SA 4.0), and Prophet's Mosque recording by ejaz215 (CC BY 3.0).
 - No new ringtone resources or picker IDs were added yet: source extraction, original-byte checksum pinning, codec validation, and all 20 distinct additional recordings remain incomplete. This is intentional; do not ship unverified files or count alternate formats as separate sounds.
 - Consolidated delivery remains one signed Android APK update installed over the existing package with adb install -r, preserving app data. Web welcome/logo changes must be synced into the APK assets as part of that same release.
+
+
+## 2027-01-02 — Further audio candidate validation
+
+- Located four additional distinct audio candidates on Wikimedia Commons: Aishatu98's Adhan announcement (CC0, 42 seconds), Iqamah/second call (CC0, 1:33), Mahfoudou's Islamic call-to-worship recording (CC BY-SA 4.0, 3:30), and the historical traditional sung poem “Ala fi Sabil Allah” by Sheikh Sayed El-Safti (public domain, 3:25).
+- Added these candidates and their source/licence pages to android/PRAYER_RINGTONE_ASSETS.md. They remain research candidates, not app resources. The 42-second Adhan would need looping to meet the 60-second alert duration; the other candidates require content review to confirm suitability as prayer ringtones.
+- The 20-additional-recording requirement remains open. Next implementation gate: confirm 20 distinct, suitable recordings and exact source-byte hashes, then add native resource IDs, picker entries, attribution notices and Gradle checksum verification together before one signed APK build.
