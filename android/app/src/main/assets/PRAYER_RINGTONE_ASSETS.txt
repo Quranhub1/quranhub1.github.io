@@ -1,0 +1,42 @@
+QuranHub Prayer Ringtone Audio Credits
+
+The Android app bundles five 24-second excerpts, trimmed and transcoded to mono Ogg/Vorbis (44.1 kHz) from the source recordings below. The source recordings remain subject to their stated licenses.
+
+1. Alhamdulilah (vocal-only nasheed)
+   Author/attribution: SyedsLife (recording uploaded as Jawad Syed)
+   Source: https://commons.wikimedia.org/wiki/File:Jawad_Syed_-_Alhamdulilah_(Vocal_Only_Nasheed).flac
+   License: Creative Commons Attribution 3.0 Unported
+   License URL: https://creativecommons.org/licenses/by/3.0/
+   Changes: excerpt trimmed to 24 seconds and transcoded to Ogg/Vorbis.
+
+2. Fedai (فدائي)
+   Author: Ali Ismail
+   Source: https://commons.wikimedia.org/wiki/File:Fedai.ogg
+   Status: released into the public domain by the author.
+   Changes: excerpt trimmed to 24 seconds and transcoded to Ogg/Vorbis.
+
+3. Ramadan Masnavi recitation
+   Author: Saeed Hatamzadeh-Varmazyar
+   Source: https://commons.wikimedia.org/wiki/File:MasnaviRamazaan-BaazKhaani160.ogg
+   License: Creative Commons Attribution-ShareAlike 4.0 International
+   License URL: https://creativecommons.org/licenses/by-sa/4.0/
+   Changes: excerpt trimmed to 24 seconds and transcoded to Ogg/Vorbis. This adapted excerpt is distributed under CC BY-SA 4.0.
+
+4. Praise God Before Dawn
+   Author: Yyaabb
+   Source: https://commons.wikimedia.org/wiki/File:Praise_God_before_dawn.wav
+   License: Creative Commons Attribution-ShareAlike 4.0 International
+   License URL: https://creativecommons.org/licenses/by-sa/4.0/
+   Changes: excerpt trimmed to 24 seconds and transcoded to Ogg/Vorbis. This adapted excerpt is distributed under CC BY-SA 4.0.
+
+5. Azaan Maahur
+   Author: Saeed Hatamzadeh-Varmazyar
+   Source: https://commons.wikimedia.org/wiki/File:AzaanMaahur.ogg
+   License: Creative Commons Attribution-ShareAlike 4.0 International
+   License URL: https://creativecommons.org/licenses/by-sa/4.0/
+   Changes: excerpt trimmed to 24 seconds and transcoded to Ogg/Vorbis. This adapted excerpt is distributed under CC BY-SA 4.0.
+
+The default Arabic Adhan recording is a separate CC0 asset documented in ADHAN_ASSET.md:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The creators do not endorse QuranHub.
