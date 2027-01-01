@@ -448,3 +448,11 @@
 - The release-signing preparation step stopped before decoding or using a keystore because GitHub Actions supplied an empty value for the expected `ANDROID_KEYSTORE_BASE64` input. The workflow did not print or expose any secret value.
 - This means the currently configured secret names/scope do not match the names referenced by this workflow, or the values are stored as environment secrets without the corresponding job environment. No signed APK was produced and no release artifact should be installed.
 - Next: map the workflow to the exact existing secret names and scope, then rerun the signed release build. Do not ask for or paste secret values into chat.
+
+## 2027-01-01 — New Android release signing identity generated
+
+- Generated a new RSA-2048 Android release keystore with alias `quranhub-release`, valid for 25 years. The private keystore and secret values are packaged separately for the repository owner; they are not committed to Git.
+- Certificate SHA-256 fingerprint: `80:DF:D9:C5:AC:EB:CB:95:EB:7F:AA:05:DC:55:0F:A6:50:1A:3F:AC:5F:1E:98:0B:CF:8C:D7:DC:C2:87:E2:B3`.
+- The current Android workflow expects four repository Actions secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. The first signed-release attempt failed because the first expected secret was not configured; no signed APK was produced.
+- The generated key is a new signing identity. It must not be used to replace the installed app until its certificate is compared with the installed app's signing certificate. A mismatch prevents an in-place Android update.
+- Pending: owner adds the four secret values from the private setup bundle, verifies certificate compatibility with the installed app, then reruns the signed release workflow and checks the resulting APK.
