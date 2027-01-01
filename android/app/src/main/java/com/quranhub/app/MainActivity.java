@@ -496,7 +496,7 @@ public class MainActivity extends Activity {
         return "audio_" + key.replace(':', '_') + ("m4a".equals(audioFormatForKey(key)) ? ".m4a" : ".mp3");
     }
 
-    private File decryptedAudioCache(File encrypted, String playbackName) throws Exception {
+    private synchronized File decryptedAudioCache(File encrypted, String playbackName) throws Exception {
         File cacheDir = new File(getCacheDir(), "offline-audio");
         if (!cacheDir.isDirectory() && !cacheDir.mkdirs()) throw new IllegalStateException("Cannot create private audio cache");
         File cached = new File(cacheDir, playbackName);
