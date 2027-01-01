@@ -518,3 +518,12 @@
 - Hardened the private playback cache: cached audio is checked against the encrypted source modification time and its actual MP3/M4A structure before reuse. Stale, truncated, or invalid cached output is discarded and decrypted again.
 - Existing AES-GCM file format (QHA1 header + 12-byte IV + ciphertext/tag) and Android Keystore alias are unchanged, preserving compatibility with existing valid downloads.
 - Verification status: source edits committed on branch `fix/encrypted-audio-gcm-playback`; Android Gradle build, GitHub Actions, and physical-device playback are still pending. Do not mark the issue resolved until CI succeeds and an installed device plays a newly downloaded and an existing encrypted Surah.
+
+
+## 2027-01-01 — Concurrent encrypted-audio cache request hardening
+
+- Re-reviewed the authenticated decryption repair and its WebView range-serving call path after Android CI completed successfully.
+- Identified a race: WebView may issue metadata and byte-range requests concurrently. Two request threads could both observe a cache miss, decrypt to separate temporary files, then delete/replace the same final cache path while another request is opening or reading it.
+- Serialized cache validation, stale-file removal, authenticated decryption, format validation, and cache publication on the MainActivity instance. Concurrent requests now reuse the first validated cache result instead of racing to replace it.
+- Android pull-request workflow #445 (run `53185983251`) passed all executed steps, including generated-page checks, inline JavaScript validation, and debug APK assembly/upload. The workflow intentionally skips signed release steps for pull requests; the uploaded artifact is debug-signed and is not certified as an in-place update.
+- Physical-device playback and range-seek testing remain required; CI compilation is not proof of device playback.
