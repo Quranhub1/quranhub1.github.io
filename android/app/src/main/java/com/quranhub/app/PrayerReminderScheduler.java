@@ -67,6 +67,23 @@ public final class PrayerReminderScheduler {
         prefs.edit().putString("one_time_test_adhan_scheduled_at", target).apply();
         Log.i(TAG, "One-time Adhan test scheduled for " + test.getTime());
     }
+    public static void cancelOneTimeTestAdhan(Context context) {
+        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        Intent intent = new Intent(context, PrayerAlarmReceiver.class);
+        intent.setAction("com.quranhub.app.PRAYER_ALARM");
+        int flags = PendingIntent.FLAG_NO_CREATE;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent pending = PendingIntent.getBroadcast(context, 48999, intent, flags);
+        if (pending != null) {
+            if (alarms != null) alarms.cancel(pending);
+            pending.cancel();
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove("one_time_test_adhan_scheduled")
+            .remove("one_time_test_adhan_scheduled_at").apply();
+        Log.i(TAG, "Removed temporary one-time Adhan test alarm");
+    }
+
     public static void scheduleSaved(Context context) {
         android.content.SharedPreferences p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (p.getBoolean("enabled", false)) schedule(context, p.getFloat("latitude", 0), p.getFloat("longitude", 0));
