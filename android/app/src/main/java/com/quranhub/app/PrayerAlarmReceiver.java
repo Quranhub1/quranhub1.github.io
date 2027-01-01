@@ -36,6 +36,10 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
         }
     }
 
+    public static void ensureNotificationChannels(Context context) {
+        // PrayerAlertService owns a single silent notification channel; audio is played directly for 60 seconds.
+    }
+
     public static boolean isValidRingtoneId(String id) {
         if (id == null) return false;
         for (String value : RINGTONE_IDS) if (value.equals(id)) return true;
