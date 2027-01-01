@@ -90,10 +90,11 @@ final class OfflineAudioCompressor {
                         ByteBuffer decoded = decoder.getOutputBuffer(outputIndex);
                         if (decodedInfo.size > 0 && decoded != null) {
                             int encoderInputIndex = encoder.dequeueInputBuffer(10000);
-                            if (encoderInputIndex < 0) {
-                                decoder.releaseOutputBuffer(outputIndex, false);
-                                continue;
+                            int inputWaits = 0;
+                            while (encoderInputIndex < 0 && inputWaits++ < 10) {
+                                encoderInputIndex = encoder.dequeueInputBuffer(10000);
                             }
+                            if (encoderInputIndex < 0) throw new IllegalStateException("AAC encoder did not release an input buffer");
                             ByteBuffer encoderInput = encoder.getInputBuffer(encoderInputIndex);
                             if (encoderInput == null || decodedInfo.size > encoderInput.capacity()) {
                                 decoder.releaseOutputBuffer(outputIndex, false);
