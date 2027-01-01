@@ -744,3 +744,12 @@
 - Revalidated source pages for four clear Adhan candidates: Beautiful adhan (CC0, 2:34), Azan by Andrewler (CC BY-SA 4.0, 3:03), Muslim calling to prayer by Aishatu98 (CC0, 1:42), and Call to prayer by Isaacayodele32 (CC BY-SA 4.0, 1:05). Source pages and durations are recorded in the audio research table; original-file checksum pins are still required before build integration.
 - The previous list's six SHA-1 pins are useful metadata but do not by themselves prove successful download, audio decoding, or app integration.
 - No APK build or device install was started. Do not bump Android version or publish until the full 20 additional suitable recordings are approved, downloaded, checksum-verified, transcoded, mapped to native IDs, attributed, and tested.
+
+
+## 2027-01-02 — Further Adhan source verification
+
+- Added additional distinct mosque Adhan sources from Shalqar Mosque and Malmö Mosque, including Commons source-byte SHA-1 and exact file sizes; the Malmö source is CC BY 3.0 and Shalqar is CC BY-SA 4.0.
+- Found further possible recordings from Istanbul, the Shah Mosque in Isfahan, the Great Mosque of Mecca (2018), and Master Hussein Sobhdel. These remain unapproved until licence and source-byte verification are complete.
+- Confirmed the already bundled default Adhan is Beautiful adhan by Adam-synagda, so it cannot be counted again as a new choice.
+- Identified one 64-second Arabic 5th Kalimah recitation (CC BY 3.0) but kept it clearly separate from Adhan/nasheed categories.
+- No audio resources, ringtone IDs, or picker options have been changed. The 20-additional-recording requirement remains open; large video-only files and unverified licensing are not being accepted just to reach the count.
