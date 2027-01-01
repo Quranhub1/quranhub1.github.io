@@ -9,7 +9,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.security.KeyStore;
-import java.security.SecureRandom;
 
 import javax.crypto.Cipher;
 import javax.crypto.CipherInputStream;
@@ -57,10 +56,12 @@ final class OfflineAudioStore {
 
     static void encrypt(File source, File destination) throws Exception {
         SecretKey key = getOrCreateKey();
-        byte[] iv = new byte[12];
-        new SecureRandom().nextBytes(iv);
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(128, iv));
+        // The key requires randomized encryption, so Android Keystore must generate
+        // the nonce. Supplying our own IV here can be rejected by the Keystore provider.
+        cipher.init(Cipher.ENCRYPT_MODE, key);
+        byte[] iv = cipher.getIV();
+        if (iv == null || iv.length != 12) throw new IllegalStateException("Android Keystore returned an invalid GCM IV");
         File parent = destination.getParentFile();
         if (parent != null && !parent.isDirectory() && !parent.mkdirs()) throw new IllegalStateException("Cannot create private audio directory");
         try (FileOutputStream raw = new FileOutputStream(destination)) {
