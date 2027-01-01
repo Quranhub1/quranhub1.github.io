@@ -626,3 +626,13 @@
 - Replaced the previous boolean-only scheduling guard with a stored target-time marker. On upgrade, the new 01:10 target reuses the same PendingIntent identity and replaces the previously scheduled 01:00 test alarm instead of silently retaining it.
 - Left calculated five-daily-prayer alarms, 15-minute follow-up reminders, selected ringtone behavior, and normal prayer scheduling unchanged.
 - Bumped Android version to 1.3.18 (versionCode 21) for native scheduler delivery. Physical alarm/audio verification remains pending; installation of the compatible signed APK is required before the updated schedule can run on the device.
+
+
+## 2027-01-02 — Adhan ringtone / nasheed library research
+
+- Searched web-indexed Google-style results for additional instrument-free nasheeds and checked the redistribution terms before considering APK bundling.
+- Promising lead: Ihsan Nasheeds' “Free Nasheed No Music” video description claims an original AI-generated vocal-only recording under CC BY 4.0 with attribution to Ihsan Nasheeds. The original downloadable audio and uploader's rights still need verification before inclusion.
+- Reviewed a Tawhid Jamil nasheed on Wikimedia Commons listed as CC BY 3.0, but its page is flagged for licence review and the source WebM is approximately 319 MB; excluded pending stronger rights verification and a practical audio source.
+- Reviewed Pixabay and Aswati options. Pixabay prohibits standalone redistribution of its audio assets; Aswati's licence expressly prohibits redistribution of the original audio files. Neither is suitable for direct inclusion as selectable ringtone files in the APK under the current terms.
+- A historic Arabic vocal recording, “Ala fi Sabil Allah,” is listed as public domain, but it is not a modern nasheed-style ringtone and may not meet the desired sound profile.
+- No new audio files or app code were added. Next step is to obtain a verified downloadable CC-licensed vocal nasheed or written permission covering APK bundling, trimming, and offline ringtone playback.
