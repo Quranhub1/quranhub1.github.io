@@ -185,19 +185,43 @@
         async function verifyAudioHealthFile(key) {
             const bridge = window.QuranHubNative;
             if (!bridge || typeof bridge.testSavedAudio !== 'function') return;
-            const button = document.querySelector('[onclick="verifyAudioHealthFile(\\'' + key + '\\')"]');
-            if (button) { button.disabled = true; button.textContent = 'Checking…'; }
             try {
-                const result = JSON.parse(bridge.testSavedAudio(key) || '{}');
-                if (result.success) {
-                    showToast('Encrypted audio storage check passed. Playback decoding is checked when you play the Surah.');
-                } else {
-                    markAudioHealthIssue(key, result.error || 'Saved audio failed its storage integrity check');
-                    showToast('This saved file is damaged. It is now marked for redownload.');
-                }
+                const integrity = JSON.parse(bridge.testSavedAudio(key) || '{}');
+                if (!integrity.success) throw new Error(integrity.error || 'Encrypted audio failed its integrity check');
+                const localUrl = bridge.getAudioUrl(key);
+                if (!localUrl) throw new Error('Saved audio cannot be opened from protected storage');
+                const response = await fetch(localUrl, { method: 'GET', cache: 'no-store' });
+                if (!response.ok) throw new Error('Protected audio read returned HTTP ' + response.status);
+                const type = response.headers.get('content-type') || 'audio/mpeg';
+                const blob = await response.blob();
+                if (!blob || blob.size < 1024) throw new Error('Saved audio is empty or incomplete');
+                const probeUrl = URL.createObjectURL(new Blob([blob], { type }));
+                const probe = new Audio();
+                probe.preload = 'auto';
+                const playable = await new Promise((resolve, reject) => {
+                    const timer = setTimeout(() => reject(new Error('Audio decoder check timed out')), 15000);
+                    const finish = (error) => {
+                        clearTimeout(timer);
+                        probe.removeEventListener('canplay', onReady);
+                        probe.removeEventListener('error', onError);
+                        if (error) reject(error); else resolve(true);
+                    };
+                    const onReady = () => finish();
+                    const onError = () => finish(new Error('Audio decoder could not read this saved file'));
+                    probe.addEventListener('canplay', onReady, { once: true });
+                    probe.addEventListener('error', onError, { once: true });
+                    probe.src = probeUrl;
+                    probe.load();
+                }).finally(() => {
+                    probe.pause();
+                    probe.removeAttribute('src');
+                    probe.load();
+                    URL.revokeObjectURL(probeUrl);
+                });
+                if (playable) showToast('Audio passed encrypted-storage and decoder checks.');
             } catch (error) {
-                markAudioHealthIssue(key, error.message);
-                showToast('Audio check failed. The file has been marked for repair.');
+                markAudioHealthIssue(key, error.message || 'Audio integrity or decoder check failed');
+                showToast('This recording failed its health check and is now marked for redownload.');
             }
             refreshAudioHealth();
         }
@@ -215,11 +239,11 @@
                 const row = Array.from(list.querySelectorAll('.qh-audio-health-row')).find(item => item.querySelector('[data-repair-key]')?.getAttribute('data-repair-key') === key);
                 if (row) { const action = row.querySelector('button'); if (action) { action.disabled = true; action.textContent = 'Repairing…'; } }
             }
+            const previousReciterName = currentReciterName;
             try {
                 const removed = bridge.deleteAudio(key);
                 if (!removed) throw new Error('Could not remove the damaged saved copy');
                 await deleteAudioBlob(key);
-                const previousReciterName = currentReciterName;
                 currentReciterName = identity.reciterName;
                 markAudioHealthIssue(key, 'Replacement download in progress');
                 await loadReciterAudio(identity.reciterId, identity.surahNumber, surah.name, false, 0);
@@ -232,7 +256,7 @@
                 refreshAudioHealth();
                 return true;
             } catch (error) {
-                currentReciterName = typeof previousReciterName === 'string' ? previousReciterName : currentReciterName;
+                currentReciterName = previousReciterName;
                 markAudioHealthIssue(key, error.message || 'Redownload failed');
                 if (!silent) showToast('Repair failed: ' + (error.message || 'Unknown error'));
                 refreshAudioHealth();
