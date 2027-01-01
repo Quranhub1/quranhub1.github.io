@@ -579,10 +579,6 @@ public class MainActivity extends Activity {
         return OfflineAudioStore.isEncryptedFile(file);
     }
 
-    private InputStream openDecryptedAudio(File file) throws Exception {
-        return OfflineAudioStore.openDecrypted(file);
-    }
-
     // Validate the MP3 frame stream, not merely one sync word near the file
     // beginning. This rejects HTML/error bodies, truncated downloads and old
     // files whose first frame looked valid but whose remaining bytes were damaged.
