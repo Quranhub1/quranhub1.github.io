@@ -441,3 +441,10 @@
 - Updated the Android workflow to decode the repository's `ANDROID_KEYSTORE_BASE64` secret into the runner's temporary directory, pass the other signing secrets to Gradle, build `assembleRelease`, verify the APK signature with `apksigner`, and upload `QuranHub-Android-Signed-Release`.
 - Pull-request builds remain debug-only and do not receive signing secrets.
 - Workflow and Gradle changes are committed. A successful signed-release CI run and certificate comparison with the installed app are still required before installation; do not install the older debug artifact as the release update.
+
+## 2027-01-01 — Signed release CI secret-name mismatch identified
+
+- Android release workflow #416 ran after the signing configuration was committed. Source generation and JavaScript validation passed.
+- The release-signing preparation step stopped before decoding or using a keystore because GitHub Actions supplied an empty value for the expected `ANDROID_KEYSTORE_BASE64` input. The workflow did not print or expose any secret value.
+- This means the currently configured secret names/scope do not match the names referenced by this workflow, or the values are stored as environment secrets without the corresponding job environment. No signed APK was produced and no release artifact should be installed.
+- Next: map the workflow to the exact existing secret names and scope, then rerun the signed release build. Do not ask for or paste secret values into chat.
