@@ -169,17 +169,32 @@ final class OfflineAudioCompressor {
     }
 
     static boolean isPlayableM4a(File file) {
+        if (file == null || !file.isFile() || file.length() < 1024) return false;
         MediaExtractor extractor = new MediaExtractor();
         try {
             extractor.setDataSource(file.getAbsolutePath());
             for (int i = 0; i < extractor.getTrackCount(); i++) {
                 MediaFormat format = extractor.getTrackFormat(i);
                 String mime = format.getString(MediaFormat.KEY_MIME);
-                if (mime != null && mime.startsWith("audio/")) {
-                    extractor.selectTrack(i);
-                    int capacity = format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE) ? Math.max(65536, format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)) : 262144;
-                    return extractor.readSampleData(ByteBuffer.allocateDirect(Math.min(capacity, 1048576)), 0) > 0;
+                if (mime == null || !mime.startsWith("audio/")) continue;
+                extractor.selectTrack(i);
+                int capacity = format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)
+                    ? Math.max(65536, format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)) : 262144;
+                ByteBuffer sample = ByteBuffer.allocateDirect(Math.min(capacity, 1048576));
+                int samples = 0;
+                long previousPts = -1;
+                while (true) {
+                    sample.clear();
+                    int sampleBytes = extractor.readSampleData(sample, 0);
+                    if (sampleBytes < 0) break;
+                    if (sampleBytes == 0) return false;
+                    long pts = extractor.getSampleTime();
+                    if (pts >= 0 && previousPts >= 0 && pts < previousPts) return false;
+                    if (pts >= 0) previousPts = pts;
+                    samples++;
+                    if (!extractor.advance()) break;
                 }
+                return samples >= 3 && previousPts >= 0;
             }
         } catch (Exception ignored) {
         } finally {
