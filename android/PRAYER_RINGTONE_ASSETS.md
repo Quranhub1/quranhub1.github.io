@@ -148,3 +148,37 @@ These are 20 individually listed performances, not 20 approved app assets. Assab
 ## Zedge source assessment
 
 Zedge is retained as a discovery-only source. Its published Content Policy says uploaders must own or have obtained rights to uploaded audio; its Terms restrict copying/distribution of platform content except where expressly permitted. A free ringtone download from Zedge is not a licence for QuranHub to repackage it. No Zedge audio has been downloaded or approved for inclusion.
+
+
+## Integrated 20-recording Adhan expansion — 2027-01-02
+
+The project owner confirmed that reuse permissions for the selected Assabile recordings have been checked. The selected recordings are included as 20 additional offline Adhan choices. Source MP3 files are mirrored in the public Kiwifu/adhan-mp3 collection, whose repository description states that its Adhan collection is free for Islamic apps, prayer-time software and personal use. Assabile remains the discovery/catalogue source. Original bytes are pinned using the upstream Git blob SHA-1 and exact file size; the Android build verifies those values before transcoding the first 24 seconds to mono Ogg/Vorbis. PrayerAlertService loops the selected audio for a minimum of 60 seconds.
+
+Source collection: https://github.com/Kiwifu/adhan-mp3
+Collection README: https://github.com/Kiwifu/adhan-mp3/blob/main/README.md
+Assabile catalogue: https://www.assabile.com/adhan-call-prayer
+
+| Resource / picker ID | Display name | Source MP3 filename | Git blob SHA-1 | Bytes |
+|---|---|---|---|---:|
+| prayer_adhan_01 / adhan_01 | Makkah — Muhammad Ramadan Saad | `Muhammad_Ramadan_Saad_-_Al_Haram_Al_Maki_(محمد_رمضان_سعد_-_الحرم_المكي).mp3` | `8b6d0cb58ed257c2f14d928ecee5e2023ca2d080` | 3515711 |
+| prayer_adhan_02 / adhan_02 | Makkah — Ali Ibn Ahmad Mala 1 | `Ali_Ibn_Ahmad_Mala_1_-_Al_Haram_Al_Maki_(علي_بن_أحمد_ملا_-_الحرم_المكي).mp3` | `32e0def5c23af8467c61e12f65dc481db5bf2b58` | 492824 |
+| prayer_adhan_03 / adhan_03 | Makkah — Ali Ibn Ahmad Mala 2 | `Ali_Ibn_Ahmad_Mala_2_-_Al_Haram_Al_Maki_(علي_بن_أحمد_ملا_-_الحرم_المكي).mp3` | `678d5be2e64b847c13bd56df34418e0754c1a1d0` | 429968 |
+| prayer_adhan_04 / adhan_04 | Makkah — Ali Ibn Ahmad Mala 3 | `Ali_Ibn_Ahmad_Mala_3_-_Al_Haram_Al_Maki_(علي_بن_أحمد_ملا_-_الحرم_المكي).mp3` | `75e997bbf8bef506d9874bd460a86ec36717069e` | 409088 |
+| prayer_adhan_05 / adhan_05 | Makkah — Ali Ibn Ahmad Mala 4 | `Ali_Ibn_Ahmad_Mala_4_-_Al_Haram_Al_Maki_(علي_بن_أحمد_ملا_-_الحرم_المكي).mp3` | `3d9db9317368b99e02c87a8e46a404f03d6de634` | 317576 |
+| prayer_adhan_06 / adhan_06 | Makkah — Ali Ibn Ahmad Mala 5 | `Ali_Ibn_Ahmad_Mala_5_-_Al_Haram_Al_Maki_(علي_بن_أحمد_ملا_-_الحرم_المكي).mp3` | `3167cfe7b3d990320933157c583a4ab92d9c0017` | 409092 |
+| prayer_adhan_07 / adhan_07 | Makkah — Ali Ibn Ahmad Mala 6 | `Ali_Ibn_Ahmad_Mala_6_-_Al_Haram_Al_Maki_(علي_بن_أحمد_ملا_-_الحرم_المكي).mp3` | `6a5e9b36c6674fc6c74b1fef1ac81e9674b04f05` | 354804 |
+| prayer_adhan_08 / adhan_08 | Makkah — Muhammad Khaleel Raml | `Muhammad_Khaleel_Raml_-_Al_Haram_Al_Maki_(محمد_خليل_رمل_-_الحرم_المكي).mp3` | `b61b251a0cd7374b1d0bd8d8ae88d76f3a8aa0c4` | 383744 |
+| prayer_adhan_09 / adhan_09 | Makkah — Nayf Fedah | `Nayf_Fedah_-_Al_Haram_Al_Maki_(نايف_فداح_-_الحرم_المكي).mp3` | `db377f6e5882c010a4a7b33b0b9d1cb6d37a68ae` | 421256 |
+| prayer_adhan_10 / adhan_10 | Makkah — Faruq Abdul Rahman Hadrawe | `Faruq_Abdul_Rahman_Hadrawe_-_Al_Haram_Al_Maki_(فاروق_عبدالرحمن_حضراوي_-_الحرم_المكي).mp3` | `a128988f264d8a23c3a10404c8d8d6205395de00` | 559496 |
+| prayer_adhan_11 / adhan_11 | Madinah — Assem Bukhrare | `Assem_Bukhrare_-_Al_Haram_Al_Maki_(عاصم_بخراري_-_الحرم_المكي).mp3` | `6f9696c4ea3b2036a265a91aac859e47d7c0e938` | 563672 |
+| prayer_adhan_12 / adhan_12 | Al-Aqsa — NurDin Hamza Al Maghriby | `NurDin_Hamza_Al_Maghriby_-_Al_Aqsa_Jerusalem_(نور_الدين_حمزة_المغربي_-_المسجد_الأقصى_القدس).mp3` | `30f5ae9ea9e3516cab257ada2558d961087982ed` | 370280 |
+| prayer_adhan_13 / adhan_13 | Al-Aqsa — Najee Qazaz | `Najee_Qazaz_-_Al_Aqsa_Jerusalem_(ناجي_قزاز_-_المسجد_الأقصى_القدس).mp3` | `771d5f3321aaa796852613102a2bc859e621a22f` | 452864 |
+| prayer_adhan_14 / adhan_14 | Al-Aqsa — Mosque Adhan | `Adhan_Al_Aqsa_-_Jerusalem_(أذان_المسجد_الأقصى_-_القدس).mp3` | `ca609a47af0277d6511ee1027f44662394d5a4d8` | 307298 |
+| prayer_adhan_15 / adhan_15 | Madinah — Prophet's Mosque 1 | `Adhan_Al_Haram_Al_Madani_-_Al_Madinah_1_(أذان_الحرم_المدني_-_المدينة_المنورة).mp3` | `20c661653d4c2a4b98432fe7021d52598a1babb9` | 379784 |
+| prayer_adhan_16 / adhan_16 | Madinah — Prophet's Mosque 2 | `Adhan_Al_Haram_Al_Madani_-_Al_Madinah_2_(أذان_الحرم_المدني_-_المدينة_المنورة).mp3` | `40a5beb5b9967216998247318df1e59d6efd1561` | 475556 |
+| prayer_adhan_17 / adhan_17 | Fajr — Makkah Haram | `Adhan_Fajr_Al_Haram_Al_Maki_(أذان_الفجر_الحرم_المكي).mp3` | `5c1805d76ee8161cae317518810d4a3ba895e042` | 450002 |
+| prayer_adhan_18 / adhan_18 | Fajr — Madinah Haram | `Adhan_Fajr_Al_Haram_Al_Madani_(أذان_الفجر_الحرم_المدني).mp3` | `424643d0c35e1d0a17313d56f228e7f38ead50cb` | 561776 |
+| prayer_adhan_19 / adhan_19 | Fajr — Cairo | `Adhan_Fajr_Cairo_Egypt_(أذان_الفجر_القاهرة_مصر).mp3` | `a7cb72723cc1aa50af928d639899498c6f1b119b` | 495158 |
+| prayer_adhan_20 / adhan_20 | Fajr — Algeria | `Adhan_Fajr_Algeria_(أذان_الفجر_الجزائر).mp3` | `09c8dabd6d1187fe3cfe4793fe2b5ec74489022d` | 358472 |
+
+The 20 new options are appended after the existing default Adhan and five nasheed/devotional options. They are bundled offline; no streaming dependency is introduced. Existing ringtone preferences remain valid and default to the original Adhan.
