@@ -733,10 +733,10 @@ public class MainActivity extends Activity {
             if (entries != null) for (File file : entries) {
                 String name = file.getName();
                 if (name.endsWith(".part") || name.startsWith("quranhub_audio_")) { temporary++; continue; }
-                if (!name.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.mp3")) continue;
+                if (!name.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.qha")) continue;
                 bytes += file.length();
                 String key = name.substring(6, name.length() - 4).replace('_', ':');
-                boolean validFile = isValidMp3(file);
+                boolean validFile = isValidQha(file);
                 if (validFile) valid++; else corrupt++;
                 JSONObject item = new JSONObject();
                 item.put("key", key);
@@ -773,7 +773,7 @@ public class MainActivity extends Activity {
             File[] entries = audioDirectory.listFiles();
             if (entries != null) for (File file : entries) {
                 String name = file.getName();
-                if (!name.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.mp3") || !isValidMp3(file)) continue;
+                if (!name.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.qha") || !isValidQha(file)) continue;
                 String key = name.substring(6, name.length() - 4).replace('_', ':');
                 JSONObject entry = new JSONObject();
                 entry.put("file", name);
@@ -792,31 +792,36 @@ public class MainActivity extends Activity {
 
     private synchronized JSONObject testSavedAudio(String key) {
         JSONObject result = new JSONObject();
+        File clear = null;
         try {
             if (key == null || !key.matches("[0-9]{1,3}:[0-9]{1,3}"))
                 throw new IllegalArgumentException("Invalid Surah/reciter key");
-            if (audioDirectory == null) throw new IllegalStateException("Offline audio directory is unavailable");
-            File file = new File(audioDirectory, indexedAudioFileName(key));
-            if (!file.isFile()) throw new IllegalStateException("Saved MP3 file is missing");
-            if (!isValidMp3(file)) throw new IllegalStateException("MP3 header is invalid or file is too small");
+            File encrypted = new File(audioDirectory, indexedAudioFileName(key));
+            if (!isValidQha(encrypted)) throw new IllegalStateException("Encrypted offline audio is missing or invalid");
+            String format = audioFormatForKey(key);
+            clear = File.createTempFile("quranhub_audio_test_", format.equals("m4a") ? ".m4a" : ".mp3", getCacheDir());
+            OfflineAudioStore.decryptToFile(encrypted, clear);
+            boolean valid = format.equals("m4a") ? OfflineAudioCompressor.isPlayableM4a(clear) : isValidMp3(clear);
+            if (!valid) throw new IllegalStateException("Decrypted audio failed its format validation");
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             long readBytes = 0;
-            try (InputStream input = new FileInputStream(file)) {
+            try (InputStream input = new FileInputStream(clear)) {
                 byte[] buffer = new byte[65536]; int count;
                 while ((count = input.read(buffer)) != -1) { digest.update(buffer, 0, count); readBytes += count; }
             }
-            if (readBytes != file.length()) throw new IllegalStateException("File read was incomplete");
             StringBuilder checksum = new StringBuilder();
             for (byte value : digest.digest()) checksum.append(String.format(java.util.Locale.US, "%02x", value & 0xff));
             result.put("success", true);
             result.put("key", key);
-            result.put("file", file.getName());
-            result.put("bytes", readBytes);
+            result.put("file", encrypted.getName());
+            result.put("format", format);
+            result.put("bytes", encrypted.length());
+            result.put("decryptedBytes", readBytes);
             result.put("sha256", checksum.toString());
-            result.put("message", "MP3 header and complete file read passed");
+            result.put("message", "AES-GCM authentication and audio validation passed");
         } catch (Exception error) {
             try { result.put("success", false); result.put("key", key == null ? "" : key); result.put("error", error.getMessage()); } catch (Exception ignored) { }
-        }
+        } finally { if (clear != null) clear.delete(); }
         return result;
     }
 
@@ -970,9 +975,9 @@ public class MainActivity extends Activity {
                         JSONObject entry = index.optJSONObject(key);
                         if (entry == null) continue;
                         String fileName = entry.optString("file", "");
-                        if (!fileName.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.mp3")) continue;
+                        if (!fileName.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.qha")) continue;
                         File audio = new File(audioDirectory, fileName);
-                        if (!isValidMp3(audio)) continue;
+                        if (!isValidQha(audio)) continue;
                         JSONObject item = new JSONObject();
                         item.put("key", key);
                         item.put("bytes", audio.length());
@@ -992,7 +997,7 @@ public class MainActivity extends Activity {
             synchronized (MainActivity.this) {
                 if (audioDirectory == null || audioIndexFile == null) return false;
                 String fileName = indexedAudioFileName(key);
-                if (!fileName.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.mp3")) return false;
+                if (!fileName.matches("audio_[0-9]{1,3}_[0-9]{1,3}\\.qha")) return false;
                 File audio = new File(audioDirectory, fileName);
                 if (audio.exists() && !audio.delete()) return false;
                 try {
