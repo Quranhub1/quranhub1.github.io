@@ -500,8 +500,18 @@ public class MainActivity extends Activity {
         File cacheDir = new File(getCacheDir(), "offline-audio");
         if (!cacheDir.isDirectory() && !cacheDir.mkdirs()) throw new IllegalStateException("Cannot create private audio cache");
         File cached = new File(cacheDir, playbackName);
-        if (!cached.isFile() || cached.length() == 0 || cached.lastModified() < encrypted.lastModified()) {
+        boolean m4a = playbackName.toLowerCase(java.util.Locale.US).endsWith(".m4a");
+        boolean cacheCurrent = cached.isFile() && cached.length() > 0 &&
+            cached.lastModified() == encrypted.lastModified() &&
+            (m4a ? OfflineAudioCompressor.isPlayableM4a(cached) : isValidMp3(cached));
+        if (!cacheCurrent) {
+            if (cached.exists() && !cached.delete()) throw new IllegalStateException("Cannot remove stale decrypted audio cache");
             OfflineAudioStore.decryptToFile(encrypted, cached);
+            boolean valid = m4a ? OfflineAudioCompressor.isPlayableM4a(cached) : isValidMp3(cached);
+            if (!valid) {
+                cached.delete();
+                throw new IllegalStateException("Authenticated decrypted audio failed format validation");
+            }
             cached.setLastModified(encrypted.lastModified());
         }
         return cached;
