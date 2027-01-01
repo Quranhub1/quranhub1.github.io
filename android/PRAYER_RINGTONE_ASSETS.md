@@ -55,3 +55,16 @@ The Doha collection contains five distinct Fajr/Dhuhr/Asr/Maghrib/Isha recording
 | Adhan wiki (Arabic Sunni call) | Jarih | 0:27 | GNU Free Documentation License 1.2+ | https://commons.wikimedia.org/wiki/File:Adhan_wiki.oga |
 
 Some Commons candidates are video containers or large WAV files; a build-time audio-only extraction and checksum verification step will be required. The 20-additional-recording requirement remains open until 20 distinct, usable, properly attributed assets are selected and integrated.
+
+## Source-byte checksum pins verified from Commons metadata
+
+| Recording | SHA-1 | Source size | Licence |
+|---|---|---:|---|
+| Azan — Andrewler | `ada13592b01c12b0128af40035ed7a803e08b563` | 1,473,809 bytes | CC BY-SA 4.0 |
+| Adhan announcement — Aishatu98 | `b86432f1581e11f898de1dc3402af0d541af110e` | 338,741 bytes | CC0 1.0 |
+| Iqamah — Aishatu98 | `563ec4bbc12c8a67ddb5c96adce597fdb526f988` | 748,447 bytes | CC0 1.0 |
+| Adhan, Great Mosque of Mecca — Seyfula Islam | `818becd553dde887095641bd1c86549db44060bc` | 9,359,941 bytes | CC BY 3.0 |
+| Ali Matan Mosque Adhan, Hargeisa — Gerard van de Bruinhorst / African Studies Centre Leiden | `8b8d88a45f89ffad226fa9e9430ae2e8a8b2e727` | 27,322,789 bytes | CC BY-SA 4.0 |
+| Prophet's Mosque Adhan — ejaz215 | `4aa432b9e44804e7d72af4429bd743aa5fa9e3a4` | 2,974,689 bytes | CC BY 3.0 |
+
+These hashes and sizes identify the original source files, not the trimmed Ogg resources. The build must verify the downloaded source bytes before audio extraction/transcoding. The Hargeisa and Mecca files are WebM containers; extraction must retain audio only. The Doha collection still requires selecting and pinning the five individual audio files.
