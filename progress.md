@@ -684,3 +684,6 @@
 - Replaced the generic QuranHub icon in the first-launch welcome overlay with the supplied company logo and descriptive alt text. The Joes Technologies attribution remains linked to https://joestechnologies.linkpc.net.
 - Logo binary commit: `d1540ca941f12919e3a28eee682da7853008e378`; welcome markup commit: `53b83dc3e70fff07a12ab687e310d907a3a5a098`.
 - The 20-additional-ringtone request remains open. Only individually verified audio assets with redistribution-compatible licences and checksums will be bundled; do not create duplicate/fabricated menu entries. Existing 60-second looping playback is retained.
+
+
+- Follow-up: adjusted welcome logo CSS to preserve the supplied 600 × 327 aspect ratio, fit within the welcome card, and display against its white background without cropping.
