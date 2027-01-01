@@ -31,7 +31,7 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
         createChannels(context);
         String selected = getSelectedRingtoneId(context);
         String channel = followUp ? REMINDER_CHANNEL : adhanChannelId(selected);
-        String title = followUp ? prayer + " prayer reminder" : prayer + " Adhan";
+        String title = followUp ? prayer + " prayer reminder" : prayer + " prayer time";
         String body = followUp ? "It has been 15 minutes since " + prayer + " time." : "It is time for " + prayer + ".";
         Intent open = new Intent(context, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -96,6 +96,17 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
     }
 
+    private static String ringtoneLabel(String id) {
+        switch (id) {
+            case "nasheed_1": return "Alhamdulilah";
+            case "nasheed_2": return "Fedai";
+            case "nasheed_3": return "Ramadan Masnavi";
+            case "nasheed_4": return "Praise God Before Dawn";
+            case "nasheed_5": return "Azaan Maahur";
+            default: return "Arabic Adhan";
+        }
+    }
+
     private static void createChannels(Context context) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager manager = context.getSystemService(NotificationManager.class);
@@ -103,7 +114,7 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
         String selected = getSelectedRingtoneId(context);
         String channelId = adhanChannelId(selected);
         Uri sound = ringtoneUri(context, selected);
-        String channelName = DEFAULT_RINGTONE.equals(selected) ? "Arabic Adhan" : "Prayer Nasheed " + selected.substring("nasheed_".length());
+        String channelName = "Prayer ringtone · " + ringtoneLabel(selected);
         NotificationChannel azan = new NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_HIGH);
         azan.setDescription("Selected sound for the five daily prayer-time notifications");
         if (sound != null) azan.setSound(sound, alarmAudioAttributes());
