@@ -2,6 +2,7 @@
         // and reports completion through onNativeAudioSaved/onNativeAudioFailed.
         const pendingAndroidAudioDownloads = new Map();
         window.onNativeAudioSaved = function(key, localUrl) {
+            console.info('[QuranHubAudio] Native download saved', { key, hasLocalUrl: !!localUrl });
             // Always resolve the saved file against the WebView app origin. Android normally
             // returns an absolute appassets URL; this also supports older installed bridges.
             if (localUrl && localUrl.charAt(0) === '/') localUrl = new URL(localUrl, window.location.href).href;
@@ -12,6 +13,7 @@
             pending.resolve(localUrl);
         };
         window.onNativeAudioFailed = function(key, message) {
+            console.error('[QuranHubAudio] Native download failed', { key, message: message || 'unknown error' });
             const pending = pendingAndroidAudioDownloads.get(key);
             if (!pending) return;
             clearTimeout(pending.timeout);
@@ -239,8 +241,9 @@
             const token = audioLoadToken;
             try {
                 const response = await fetch(localUrl, { method: 'GET', cache: 'no-store' });
+                const type = response.headers.get('content-type') || 'unknown';
+                console.info('[QuranHubAudio] Protected local read response', { key, status: response.status, contentType: type, contentLength: response.headers.get('content-length') });
                 if (!response.ok) throw new Error('Local audio read returned HTTP ' + response.status);
-                const type = response.headers.get('content-type') || 'audio/mpeg';
                 const isM4a = /^audio\/mp4/i.test(type);
                 if (!/^audio\/(mpeg|mp3)/i.test(type) && !isM4a && !/application\/octet-stream/i.test(type)) {
                     throw new Error('Local audio returned unexpected content type: ' + type);
@@ -249,6 +252,7 @@
                 if (!blob || blob.size < 1024) throw new Error('Local audio response was empty or incomplete');
                 if (token !== audioLoadToken) return;
                 const valid = isM4a ? await isCompleteM4aBlob(blob) : await isCompleteMp3Blob(blob);
+                console.info('[QuranHubAudio] Protected local payload checked', { key, bytes: blob.size, format: isM4a ? 'm4a' : 'mp3', valid });
                 if (!valid) {
                     await discardDamagedSavedAudio(key, name, autoStart, localUrl);
                     return;
@@ -264,7 +268,7 @@
                 }, autoStart);
             } catch (error) {
                 if (token !== audioLoadToken) return;
-                console.error('QuranHub could not read saved audio into a local Blob:', { key, localUrl, error });
+                console.error('[QuranHubAudio] Could not read protected offline audio', { key, error: error && error.message ? error.message : String(error) });
                 showAudioError('Could not read the saved audio: ' + error.message);
             }
         }
@@ -421,12 +425,14 @@
             recoveryAttempt = Number.isFinite(recoveryAttempt) ? recoveryAttempt : 0;
             const key = reciterId + ':' + number;
             let streamUrl = null;
+            console.info('[QuranHubAudio] Playback requested', { key, reciterId: Number(reciterId), surah: Number(number), retry: recoveryAttempt });
             try {
                 // Native Android files are the primary offline store. Play them directly
                 // instead of copying large MP3s into IndexedDB a second time.
                 if (window.QuranHubNative && typeof window.QuranHubNative.getAudioUrl === 'function') {
                     const nativeUrl = window.QuranHubNative.getAudioUrl(key);
                     if (nativeUrl) {
+                        console.info('[QuranHubAudio] Using indexed protected offline file', { key });
                         document.getElementById('audioPlayerSubtitle').textContent = name + ' • saved on this device';
                         playNativeAudioThroughBlob(nativeUrl, key, name, autoStart);
                         return;
@@ -446,6 +452,7 @@
                 // Always use the selected reciter's complete chapter recording.
                 if (!blob) {
                     streamUrl = await getChapterAudioUrl(reciterId, number);
+                    try { const u = new URL(streamUrl); console.info('[QuranHubAudio] Download source resolved', { key, host: u.host, path: u.pathname }); } catch (_) { console.warn('[QuranHubAudio] Download source URL could not be parsed', { key }); }
                     document.getElementById('audioPlayerSubtitle').textContent = 'Downloading complete Surah by ' + name + '…';
 
                     try {
@@ -487,8 +494,10 @@
                         if (token !== audioLoadToken) return;
                         if (window.QuranHubIntelligence) window.QuranHubIntelligence.record('audio_download_failed', { count: recoveryAttempt + 1, reciterId: Number(reciterId) || 0, surahNumber: Number(number) || 0 });
                         const maxRetries = window.QuranHubNative ? 2 : 1;
+                        console.error('[QuranHubAudio] Download attempt failed', { key, attempt: recoveryAttempt + 1, maxRetries, error: downloadError && downloadError.message ? downloadError.message : String(downloadError) });
                         if (recoveryAttempt < maxRetries) {
                             const delay = recoveryAttempt === 0 ? 1200 : 3000;
+                            console.warn('[QuranHubAudio] Scheduling automatic retry', { key, nextAttempt: recoveryAttempt + 2, delayMs: delay });
                             document.getElementById('audioPlayerSubtitle').textContent = name + ' · repairing audio download (' + (recoveryAttempt + 1) + '/' + maxRetries + ')…';
                             await new Promise(resolve => setTimeout(resolve, delay));
                             if (token !== audioLoadToken) return;
