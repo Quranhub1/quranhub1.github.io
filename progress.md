@@ -484,3 +484,13 @@
 - The release asset is a direct HTTPS APK download suitable for opening on the Android phone; Android's package installer still requires the user to approve installation.
 - This is a delivery pipeline, not silent installation. Android enforces signature compatibility and user consent. The existing app certificate has not yet been verified, so installation over the current app remains blocked until that check is completed.
 - Next: trigger the Android workflow manually, verify the release asset and its signature, then compare the release certificate with the installed phone app before installation.
+
+## 2027-01-01 — Compressed and protected offline recitation storage (Android 1.3.9)
+
+- Added on-device best-effort MP3-to-AAC-LC/M4A compression using Android MediaCodec/MediaMuxer. Mono output targets 64 kbps and stereo 96 kbps; the original MP3 is retained as the playback format whenever conversion fails or does not produce a smaller, validated file.
+- Added AES-GCM encryption using a 256-bit Android Keystore key. Downloaded audio is written as encrypted `.qha` files in the app-private `getFilesDir()/offline-audio` directory; the library index is also app-private. Other applications cannot enumerate or open the stored recitations through shared Music/Downloads storage.
+- The player receives audio through an app-private decrypted cache, which is cleared when the app process starts. The cache is never placed in shared storage. Playback continues through the existing internal WebView audio route.
+- Added background migration of legacy MP3 and QHA downloads. The old copy is deleted only after the encrypted destination has been decrypted and validated and the private index entry is written. Migration runs on the audio executor rather than the UI thread.
+- Added protected-file validation to the audio health test and format-aware indexing so AAC/M4A and MP3 fallbacks can both be played.
+- Bumped Android version to 1.3.9 / versionCode 12 and updated the release workflow tag/asset name.
+- Validation still required: CI compilation, codec behavior on physical Android hardware, storage reduction measurements, playback/range seeking, legacy migration, and update-signature compatibility. If device codec conversion is unsupported, the app safely retains and encrypts the original MP3 rather than deleting it.
