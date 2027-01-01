@@ -508,3 +508,13 @@
 - Kept automatic retry behavior unchanged; diagnostics will identify whether retries follow HTTP failure, invalid MP3 body, offline cache miss, or local protected-file playback failure.
 - Bumped Android to version 1.3.11 / versionCode 14 and updated the signed release workflow to publish `v1.3.11`.
 - Validation pending: CI compilation/signature verification and a fresh device capture. No device playback fix is claimed until new logs identify the failure.
+
+
+## 2027-01-01 — Harden encrypted reciter audio decryption and playback cache
+
+- Inspected the complete Android download → compression → AES-GCM encryption → encrypted-file verification → private storage → decryption → WebView playback path.
+- Identified a critical authenticated-encryption weakness: the playback decryptor used Java `CipherInputStream` for AES-GCM. Authenticated modes must explicitly surface the final tag-verification failure; stream wrappers can obscure authentication errors on some runtimes. Replaced the file decrypt path with bounded streaming `Cipher.update()` plus mandatory `Cipher.doFinal()`, which verifies the GCM authentication tag before a plaintext file is published.
+- Decryption now writes to a temporary file, fsyncs it, rejects empty output, and only atomically publishes the authenticated plaintext. A failed authentication never leaves a playable-looking partial cache file.
+- Hardened the private playback cache: cached audio is checked against the encrypted source modification time and its actual MP3/M4A structure before reuse. Stale, truncated, or invalid cached output is discarded and decrypted again.
+- Existing AES-GCM file format (QHA1 header + 12-byte IV + ciphertext/tag) and Android Keystore alias are unchanged, preserving compatibility with existing valid downloads.
+- Verification status: source edits committed on branch `fix/encrypted-audio-gcm-playback`; Android Gradle build, GitHub Actions, and physical-device playback are still pending. Do not mark the issue resolved until CI succeeds and an installed device plays a newly downloaded and an existing encrypted Surah.
