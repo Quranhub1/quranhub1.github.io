@@ -320,19 +320,41 @@
             const bytes = new Uint8Array(await blob.arrayBuffer());
             const size = bytes.length;
             let end = size;
-            if (size >= 128 && bytes[size - 128] === 0x54 && bytes[size - 127] === 0x41 && bytes[size - 126] === 0x47) end -= 128;
-            let offset = 0;
-            if (size >= 10 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
-                const tagSize = ((bytes[6] & 0x7f) << 21) | ((bytes[7] & 0x7f) << 14) | ((bytes[8] & 0x7f) << 7) | (bytes[9] & 0x7f);
-                offset = 10 + tagSize + ((bytes[5] & 0x10) ? 10 : 0);
+            const hasTag = (at, text) => at >= 0 && at + text.length <= size &&
+                text.split('').every((character, index) => bytes[at + index] === character.charCodeAt(0));
+            const readLe32 = (at) => (bytes[at] | (bytes[at + 1] << 8) |
+                (bytes[at + 2] << 16) | (bytes[at + 3] << 24)) >>> 0;
+
+            // Common trailing tags must not be mistaken for broken MPEG frames.
+            if (end >= 128 && hasTag(end - 128, 'TAG')) end -= 128; // ID3v1
+            if (end >= 32 && hasTag(end - 32, 'APETAGEX')) {
+                const apeSize = readLe32(end - 20);
+                if (apeSize < 32 || apeSize > end) return false;
+                end -= apeSize;
             }
+
+            let offset = 0;
+            if (hasTag(0, 'ID3')) {
+                if (size < 10) return false;
+                const tagSize = ((bytes[6] & 0x7f) << 21) |
+                    ((bytes[7] & 0x7f) << 14) |
+                    ((bytes[8] & 0x7f) << 7) | (bytes[9] & 0x7f);
+                if ((bytes[6] | bytes[7] | bytes[8] | bytes[9]) & 0x80) return false;
+                offset = 10 + tagSize + ((bytes[5] & 0x10) ? 10 : 0);
+                if (offset >= end) return false;
+            }
+
+            // MPEG-1 and MPEG-2/2.5 have different Layer III bitrate tables.
+            // In particular, MPEG-2/2.5 Layer III uses 8–160 kbps, not the
+            // 32–320 kbps MPEG-1 table. Confusing these tables miscalculates
+            // frame lengths and falsely rejects otherwise valid reciter files.
             const bitrates = [
-                [0,32,40,48,56,64,80,96,112,128,160,192,224,256,320,0],
-                [0,32,48,56,64,80,96,112,128,160,192,224,256,320,384,0],
-                [0,32,64,96,128,160,192,224,256,288,320,352,384,416,448,0],
-                [0,8,16,24,32,40,48,56,64,80,96,112,128,144,160,0],
-                [0,8,16,24,32,40,48,56,64,80,96,112,128,144,160,0],
-                [0,32,40,48,56,64,80,96,112,128,160,192,224,256,320,0]
+                [0,32,40,48,56,64,80,96,112,128,160,192,224,256,320,0], // MPEG-1 Layer III
+                [0,32,48,56,64,80,96,112,128,160,192,224,256,320,384,0], // MPEG-1 Layer II
+                [0,32,64,96,128,160,192,224,256,288,320,352,384,416,448,0], // MPEG-1 Layer I
+                [0,8,16,24,32,40,48,56,64,80,96,112,128,144,160,0], // MPEG-2/2.5 Layer III
+                [0,8,16,24,32,40,48,56,64,80,96,112,128,144,160,0], // MPEG-2/2.5 Layer II
+                [0,32,64,96,128,160,192,224,256,288,320,352,384,416,448,0] // MPEG-2/2.5 Layer I
             ];
             const rates = [44100, 48000, 32000];
             let frames = 0, firstVersion = -1, firstLayer = -1, firstRate = -1;
@@ -344,14 +366,29 @@
                 const bitrateIndex = (b3 >> 4) & 15;
                 const sampleIndex = (b3 >> 2) & 3;
                 const padding = (b3 >> 1) & 1;
-                if (version === 1 || layer === 0 || bitrateIndex === 0 || bitrateIndex === 15 || sampleIndex === 3) return false;
-                const table = version === 3 ? (layer === 3 ? 2 : layer === 2 ? 1 : 0) : (layer === 3 ? 5 : 3);
+                if (version === 1 || layer === 0 || bitrateIndex === 0 ||
+                    bitrateIndex === 15 || sampleIndex === 3) return false;
+
+                const table = version === 3
+                    ? (layer === 3 ? 2 : layer === 2 ? 1 : 0)
+                    : (layer === 3 ? 5 : layer === 2 ? 4 : 3);
                 const bitrate = bitrates[table][bitrateIndex] * 1000;
-                const sampleRate = rates[sampleIndex] / (version === 3 ? 1 : version === 2 ? 2 : 4);
-                const frameLength = layer === 3 ? (Math.floor(12 * bitrate / sampleRate) + padding) * 4 : Math.floor((version === 3 || layer === 2 ? 144 : 72) * bitrate / sampleRate) + padding;
+                const sampleRate = rates[sampleIndex] /
+                    (version === 3 ? 1 : version === 2 ? 2 : 4);
+                const frameLength = layer === 3
+                    ? (Math.floor(12 * bitrate / sampleRate) + padding) * 4
+                    : Math.floor((version === 3 || layer === 2 ? 144 : 72) *
+                        bitrate / sampleRate) + padding;
                 if (frameLength < 24 || offset + frameLength > end) return false;
-                if (frames === 0) { firstVersion = version; firstLayer = layer; firstRate = sampleRate; }
-                else if (version !== firstVersion || layer !== firstLayer || sampleRate !== firstRate) return false;
+
+                if (frames === 0) {
+                    firstVersion = version;
+                    firstLayer = layer;
+                    firstRate = sampleRate;
+                } else if (version !== firstVersion || layer !== firstLayer ||
+                    sampleRate !== firstRate) {
+                    return false;
+                }
                 frames++;
                 offset += frameLength;
             }
