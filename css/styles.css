@@ -644,7 +644,7 @@ body.qh-audio-health-open{overflow:hidden}
 .qh-prayer-tone-close{width:42px;height:42px;flex:0 0 42px;border:1px solid var(--border-color);border-radius:12px;background:var(--background);color:var(--text-primary);font-size:1.6rem;cursor:pointer}
 .qh-prayer-tone-note{display:flex;gap:10px;align-items:flex-start;margin:16px 0;padding:12px 14px;border:1px solid var(--border-color);border-radius:12px;background:var(--background);color:var(--text-secondary);font-size:.82rem;line-height:1.5}
 .qh-prayer-tone-note i{color:var(--accent);margin-top:2px}
-.qh-prayer-tone-list{display:flex;flex-direction:column;gap:9px}
+.qh-prayer-tone-list{display:flex;flex-direction:column;gap:9px;max-height:min(56vh,620px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
 .qh-prayer-tone-card{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--border-color);border-radius:14px;background:var(--background);min-width:0}
 .qh-prayer-tone-card.is-selected{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .qh-prayer-tone-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:12px;background:rgba(77,168,120,.12);color:var(--accent)}
