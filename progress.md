@@ -722,3 +722,10 @@
 - Located four additional distinct audio candidates on Wikimedia Commons: Aishatu98's Adhan announcement (CC0, 42 seconds), Iqamah/second call (CC0, 1:33), Mahfoudou's Islamic call-to-worship recording (CC BY-SA 4.0, 3:30), and the historical traditional sung poem “Ala fi Sabil Allah” by Sheikh Sayed El-Safti (public domain, 3:25).
 - Added these candidates and their source/licence pages to android/PRAYER_RINGTONE_ASSETS.md. They remain research candidates, not app resources. The 42-second Adhan would need looping to meet the 60-second alert duration; the other candidates require content review to confirm suitability as prayer ringtones.
 - The 20-additional-recording requirement remains open. Next implementation gate: confirm 20 distinct, suitable recordings and exact source-byte hashes, then add native resource IDs, picker entries, attribution notices and Gradle checksum verification together before one signed APK build.
+
+
+## 2027-01-02 — Additional mosque Adhan sources
+
+- Identified further distinct mosque recordings: Adhan in Shalqar Mosque (2:35, CC BY-SA 4.0), Maghrib Adhan at Masjid al-Haram (5:01; exact licence version requires confirmation), Adhan during the 2019 Tripoli protests (28 seconds; licence still to be confirmed), and the Arabic Adhan wiki recording (27 seconds, GNU FDL 1.2+).
+- Added source pages and known durations/licence status to android/PRAYER_RINGTONE_ASSETS.md. Unconfirmed licence candidates are not cleared for bundling.
+- The additional 20 ringtone target is still not implemented. The next step is to filter the candidate pool to 20 suitable distinct recordings, verify original-file checksums and licensing individually, then add all resource mappings and picker options in one coordinated native change.
