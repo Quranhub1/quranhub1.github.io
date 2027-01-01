@@ -504,7 +504,7 @@ public class MainActivity extends Activity {
         throw new IllegalStateException("Decrypted audio is neither a valid M4A nor a valid MP3");
     }
 
-    private String prepareDecryptedAudioForPlayback(String key, File encrypted) throws Exception {
+    private synchronized String prepareDecryptedAudioForPlayback(String key, File encrypted) throws Exception {
         File cacheDir = new File(getCacheDir(), "offline-audio");
         if (!cacheDir.isDirectory() && !cacheDir.mkdirs()) throw new IllegalStateException("Cannot create private audio cache");
         File clear = File.createTempFile("quranhub_resolve_", ".audio", getCacheDir());
